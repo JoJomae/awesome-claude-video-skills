@@ -1,0 +1,566 @@
+<title>Horror Command Centre</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications","menu-bar"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* IDEA: the channel's night-shift evidence locker. Every agent is a labelled tape; the tournament is a tally on the wall.
+   One committed dark look (horror channel), all colours explicit.
+   LAYOUT: sticky live strip, header with case figures and tabs, then one view at a time. */
+:root{
+  color-scheme:dark;
+  --bg:#0d1013;          /* cold blue-black */
+  --panel:#151a1f;
+  --panel2:#1b2127;
+  --ink:#e7e1d5;         /* bone */
+  --mute:#8f979f;
+  --line:#28313a;
+  --amber:#e4a73a;       /* sodium streetlight: what matters */
+  --amberInk:#17120a;
+  --red:#d9554a;         /* critical / deleted */
+  --ok:#76c58f;
+  --f-display:"Special Elite","Courier New",monospace;
+  --f-body:"Work Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel2)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:400 clamp(32px,5vw,54px)/1.02 var(--f-display);margin:0;text-wrap:balance;letter-spacing:.01em}
+h2{font:400 26px/1.15 var(--f-display);margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:0;font-weight:700}
+p{margin:0}
+.sub{color:var(--mute);max-width:70ch;margin-top:8px}
+.small{font-size:13px;color:var(--mute)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+a{color:var(--amber)}
+header{padding-block:28px 6px}
+.tape{display:inline-flex;gap:10px;align-items:center;font:600 12px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.rec{width:10px;height:10px;border-radius:50%;background:var(--red)}
+.stats{display:flex;flex-wrap:wrap;gap:12px 30px;margin-top:18px}
+.stats div b{display:block;font:600 24px/1.1 var(--f-mono);font-variant-numeric:tabular-nums}
+.slab{background:var(--amber);color:var(--amberInk);padding:0 7px;border-radius:3px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:20px}
+nav a{padding:9px 15px;border-radius:999px;text-decoration:none;color:var(--ink);border:1px solid var(--line);font-weight:600;min-height:42px;display:inline-flex;align-items:center;font-size:15px}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav a.hot{border-color:var(--amber)}
+main{padding-block:20px 48px}
+.view{display:none}.view.on{display:block}
+.live{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel2);border-bottom:1px solid var(--line);padding-block:9px;font-size:14px}
+.live .in{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
+.pulse{width:9px;height:9px;border-radius:50%;background:#59626b;flex:none}
+.live.busy{box-shadow:inset 0 -2px 0 var(--amber)}.live.busy .pulse{background:var(--amber)}
+.live .sp{margin-left:auto;display:flex;gap:8px}
+.live button{font:600 13px var(--f-body);min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 8px;margin-bottom:28px}
+.pipe::before{content:"";position:absolute;left:6%;right:6%;top:45px;height:2px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 14px)}
+.st{text-align:center;position:relative;padding:0 3px}
+.dot{width:48px;height:48px;border-radius:50%;margin:0 auto 8px;background:var(--bg);border:2px solid var(--ink);display:grid;place-items:center;font:600 16px var(--f-mono);position:relative;z-index:1}
+.st.arena .dot{background:var(--amber);color:var(--amberInk);border-color:var(--amber)}
+.st .nm{font-weight:700;font-size:14px}
+.tok{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px}
+.tok button{font:600 12px var(--f-body);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:3px 9px;cursor:pointer;min-height:30px}
+.tok button.dead{text-decoration:line-through;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.card:hover,.card:focus-visible{border-color:var(--ink)}
+.card.anim{border-top:3px solid var(--amber)}
+.card.dead{opacity:.55;border-top-color:var(--red)}
+.card .nmx{font:400 22px/1.1 var(--f-display)}
+.role{font-size:13px;color:var(--mute);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg);white-space:nowrap}
+.chip.ess{background:var(--amber);color:var(--amberInk);border-color:var(--amber);font-weight:700}
+.chip.dr{border-style:dashed;color:var(--amber);border-color:var(--amber)}
+.chip.sug{border-style:dashed;color:var(--mute)}
+.pill{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.pill.alive{color:var(--ok)}.pill.dead{color:var(--red)}.pill.run{color:var(--amber)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+button.b{font:700 15px var(--f-body);min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.b.g{background:transparent;color:var(--ink)}
+button.b.y{background:var(--amber);border-color:var(--amber);color:var(--amberInk)}
+button.b.r{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+input,select,textarea{font:16px var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+label{font-weight:600;font-size:14px;display:block;margin:12px 0 4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+td.c,th.c{text-align:center}td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.on-dot{display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--ink)}.on-dot.ess{background:var(--amber)}.on-dot.dr{background:transparent;border:2px dashed var(--amber)}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline;font-size:14px}
+.s-running{color:var(--amber);font-weight:700}.s-done{color:var(--ok);font-weight:700}.s-failed,.s-stalled{color:var(--red);font-weight:700}.s-stopped{color:var(--mute);font-weight:700}
+/* tournament */
+.arena{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start}
+.board td.agent b{font:400 19px var(--f-display)}
+.tally{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.tally div{border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center;font:600 13px var(--f-mono);background:var(--panel)}
+.tally div.done{background:var(--panel2);color:var(--mute)}
+.tally div.cur{border-color:var(--amber);color:var(--amber)}
+.tally div.cut{box-shadow:inset 0 -3px 0 var(--red)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--amber)}
+.warn{border:1px solid var(--red);background:color-mix(in srgb,var(--red) 12%,var(--panel));border-radius:12px;padding:14px 16px;margin:14px 0}
+.note{border-left:3px solid var(--amber);padding-left:12px;color:var(--mute);font-size:14px}
+.rulebook{columns:2 300px;column-gap:28px}
+.rulebook section{break-inside:avoid;margin-bottom:16px}
+.rulebook h3{font:600 12px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--amber);margin-bottom:6px}
+.rulebook ol{margin:0;padding-left:26px;font-size:14px}
+.rulebook li{margin-bottom:5px}
+.sev{font:600 11px var(--f-mono);padding:1px 6px;border-radius:4px;margin-left:4px;vertical-align:1px}
+.sev.c{background:var(--red);color:#fff}.sev.m{border:1px solid var(--amber);color:var(--amber)}
+details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:32px}
+#rlog{font:13px/1.5 var(--f-mono);white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:240px;overflow:auto;margin-top:12px}
+/* ideas */
+.idea .src{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
+.idea dl{margin:0;font-size:14px;display:grid;gap:4px}
+.idea dt{font-weight:700;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.idea dd{margin:0 0 4px}
+/* sandbox */
+.sb{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:22px}
+#out{white-space:pre-wrap;min-height:220px;max-height:520px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0;font:15px/1.6 var(--f-body)}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.ck{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}.ck b{display:block;font:600 19px var(--f-mono)}
+.big{font:600 clamp(34px,6vw,50px)/1 var(--f-mono)}
+mark{background:var(--amber);color:var(--amberInk);border-radius:3px;padding:0 3px}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--red);font-weight:700}
+.empty{color:var(--mute);padding:20px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+dialog{border:1px solid var(--line);border-radius:14px;padding:0;max-width:720px;width:calc(100% - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000b}
+.dlg{padding:22px}.x{float:right}
+.need li{margin-bottom:8px}
+@media(max-width:960px){.cols,.arena,.sb{grid-template-columns:minmax(0,1fr)}.pipe{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:18px}.pipe::before{display:none}}
+@media(max-width:600px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.tally{grid-template-columns:repeat(5,minmax(0,1fr))}table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.live.busy .pulse,.rec{animation:blink 1.4s ease-in-out infinite}@keyframes blink{50%{opacity:.25}}}
+</style>
+
+<div class="live gut" id="live" role="status" aria-live="polite"><div class="wrap in"><span class="pulse"></span><span id="liveT">Connecting to live activity...</span><span class="sp"><button id="alerts" hidden>Turn on alerts</button><button id="inst" hidden>Install as app</button></span></div></div>
+
+<header class="gut"><div class="wrap">
+<div class="tape"><span class="rec"></span>Night archive · tape 01</div>
+<h1>Horror Command Centre</h1>
+<p class="sub">The agents behind the horror stories channel: who finds the stories, who writes them, the five animators fighting for one seat, and the Critic who decides. <span id="dbst" class="small"></span></p>
+<div class="stats" id="stats"></div>
+<nav id="nav"><a href="#roster">Agents</a><a href="#arena" class="hot">Tournament</a><a href="#ideas">Story ideas</a><a href="#skills">Skills</a><a href="#sandbox">Training sandbox</a><a href="#log">Training log</a><a href="#setup">Setup</a></nav>
+</div></header>
+
+<main class="gut"><div class="wrap">
+
+<section id="v-roster" class="view">
+<h2>Episode pipeline</h2>
+<div class="pipe" id="pipe"></div>
+<div class="cols"><div>
+<div class="row between" style="margin-bottom:12px"><h2 style="margin:0">Agents</h2><button class="b g" id="addA">Add agent</button></div>
+<div class="grid" id="cards"></div></div>
+<aside class="pane"><h2>Live activity</h2><ul class="feed" id="feed"></ul></aside></div>
+</section>
+
+<section id="v-arena" class="view">
+<div class="arena"><div>
+<h2>The Last Frame: 5 animators, 10 rounds, 1 survivor</h2>
+<p class="sub" style="margin-top:0">Every round, the surviving animators get the same brief. Warden scores each entry out of 100. Each Critical rule breach costs 10 tournament points. The lowest total is deleted after rounds 3, 5, 7 and 10. The animators know this.</p>
+<div class="tally" id="tally"></div>
+<p class="small">Red underline = a deletion happens after that round.</p>
+<div id="elim"></div>
+<h3 style="margin-top:18px">Standings</h3>
+<div class="scroll"><table class="board" id="board"></table></div>
+<h3 style="margin-top:22px">Round <span id="rn" class="mono"></span> brief</h3>
+<p id="rbrief" style="margin-top:4px"></p><p class="small" id="rtest"></p>
+<div class="row" style="margin-top:14px"><button class="b y" id="runR">Run this round in the sandbox</button><button class="b g" id="stopR" disabled>Stop</button></div>
+<p class="small" style="margin-top:8px">The sandbox round has each animator write a shot plan and Warden critique it. Real renders are judged in Claude Code and their scores entered below.</p>
+<div id="rlog" hidden></div>
+<details><summary>Enter a score from a real render</summary>
+<form id="mf" class="pane" style="margin-top:10px">
+<div class="row"><div style="flex:1 1 140px"><label for="mA">Animator</label><select id="mA"></select></div><div style="flex:1 1 90px"><label for="mR">Round</label><input id="mR" type="number" min="1" max="10" required></div></div>
+<div class="row"><div style="flex:1 1 90px"><label for="mS">Warden score</label><input id="mS" type="number" min="0" max="100" required></div><div style="flex:1 1 90px"><label for="mC">Critical breaches</label><input id="mC" type="number" min="0" max="9" value="0" required></div><div style="flex:2 1 180px"><label for="mD">Decision</label><select id="mD"><option>APPROVED</option><option>APPROVED WITH MINOR FIXES</option><option selected>REVISION REQUIRED</option><option>REJECTED</option></select></div></div>
+<label for="mN">Critique summary or link to the report</label><textarea id="mN" rows="2" maxlength="2000"></textarea>
+<div class="row" style="margin-top:12px"><button class="b">Save score</button><span class="small" id="mMsg"></span></div>
+</form></details>
+<h3 style="margin-top:22px">Entries</h3>
+<div class="scroll"><table id="ents"></table></div>
+</div>
+<aside>
+<div class="pane"><h2>Warden's rulebook</h2><p class="small" style="margin-bottom:12px">Given to the Critic and to every animator. <span class="sev c">C</span> Critical: blocks approval, caps the round at 59, minus 10 tournament points. <span class="sev m">M</span> Major.</p><div class="rulebook" id="rules"></div>
+<h3 style="margin-top:6px">Scoring (100 points)</h3><div class="scroll"><table id="rubric"></table></div></div>
+</aside></div>
+</section>
+
+<section id="v-ideas" class="view">
+<div class="row between"><h2 style="margin:0">Story ideas</h2><div class="row"><select id="ifil" style="max-width:200px" aria-label="Filter by source"><option value="">All sources</option><option>Reddit</option><option>YouTube</option><option>Web</option><option>Original</option></select><button class="b g" id="addI">Add idea</button></div></div>
+<p class="sub" style="margin-bottom:16px">Lurker's finds from Reddit and the most-viewed YouTube horror and animated shorts, broken down into hook, structure and why it worked. Quill builds original scripts from the structure, never the plot. Adapting a story needs the author's written permission.</p>
+<div class="grid" id="ilist"></div>
+</section>
+
+<section id="v-skills" class="view">
+<h2>Skills by agent</h2>
+<p class="small" style="margin-bottom:12px">Solid dot: installed in your Claude account. Dashed dot: drafted for this channel, in the project folder, waiting for you to install.</p>
+<div class="row" style="margin-bottom:12px"><input id="q" placeholder="Search skills" style="max-width:320px" aria-label="Search skills"><select id="grp" style="max-width:200px" aria-label="Group"></select></div>
+<div class="scroll"><table id="mx"></table></div>
+<h2 style="margin-top:28px">Suggested from GitHub</h2>
+<p class="small" style="margin-bottom:12px">From your awesome-claude-video-skills list, matched to each animator's style. Nothing is installed without your go-ahead.</p>
+<div class="grid" id="sug"></div>
+</section>
+
+<section id="v-sandbox" class="view">
+<h2>Training sandbox</h2>
+<div class="sb">
+<div class="pane">
+<label for="sa">Agent</label><select id="sa"></select>
+<label for="st">Task</label><textarea id="st" rows="8"></textarea>
+<div class="row"><div style="flex:1"><label for="tw">Target words</label><input id="tw" type="number" min="0" step="10"></div>
+<div style="flex:1"><label for="tier">Model</label><select id="tier"><option value="quick">Quick</option><option value="default" selected>Standard</option><option value="complex">Deep</option></select></div></div>
+<label style="font-weight:400"><input type="checkbox" id="useL" checked style="width:auto;min-height:0"> Apply this agent's lessons</label>
+<div class="row" style="margin-top:14px"><button class="b" id="run">Run test</button><button class="b g" id="stop" disabled>Stop</button><button class="b g" id="preset">Reset task</button></div>
+<p class="note" style="margin-top:14px">Sandbox runs have no tools, no internet and cannot post. Output is text only, scored by script and kept in the training log.</p>
+</div>
+<div class="pane">
+<div class="row between"><h3 id="oh">Output</h3><span id="ost" class="small"></span></div>
+<pre id="out" style="margin-top:10px"><span class="small">Pick an agent and run a test. The output appears here.</span></pre>
+<div class="row between" style="margin-top:14px"><div><div class="small">Script score</div><div class="big" id="sc">--</div></div>
+<div class="row"><button class="b" id="loop" hidden></button><button class="b y" id="hum" disabled>Run through Humanizer</button><button class="b g" id="judge" disabled>Ask Claude to grade</button></div></div>
+<div class="checks" id="cks"></div>
+<div id="jd" class="small" style="margin-top:10px"></div>
+<h3 style="margin-top:18px">Train this agent</h3>
+<label for="note">Lesson for next time</label><textarea id="note" rows="2" placeholder="Example: put the wrong detail in the first six words"></textarea>
+<div class="row" style="margin-top:10px"><button class="b" id="pass" disabled>Mark pass</button><button class="b g" id="fail" disabled>Mark fail</button><button class="b g" id="copy" disabled>Copy output</button></div>
+<div id="lsn" style="margin-top:14px"></div>
+</div></div>
+</section>
+
+<section id="v-log" class="view">
+<h2>Training log</h2>
+<div class="grid" id="avg" style="margin-bottom:22px"></div>
+<div class="scroll"><table id="runs"></table></div>
+</section>
+
+<section id="v-setup" class="view">
+<div class="cols"><div>
+<h2>What's ready</h2>
+<ul class="need">
+<li>This command centre: 13 agents, the pipeline, the tournament with live standings, the story ideas board, the sandbox and the training log. Everything you do here is saved.</li>
+<li>Project folder <span class="mono">horror-command-centre/</span> on branch <span class="mono">ccr-94769495-qdii96</span> of awesome-claude-video-skills: the Critic's rulebook, tournament rules, the two research scripts and three drafted skills.</li>
+<li>Agents reuse your installed skills: Humanizer, Deep research, Docs, Voice director, Video validator, Animation critic, Skill creator.</li>
+</ul>
+<h2 style="margin-top:26px">What you need to do</h2>
+<ol class="need">
+<li><b>Allow Reddit and YouTube for the research bot.</b> In claude.ai, open this cloud environment's settings, then Network, and add www.reddit.com, old.reddit.com, www.youtube.com and youtube.com. Or run the two research scripts on your PC.</li>
+<li><b>Install the three drafted skills</b> (horror-research, horror-script, horror-animation-rules) from the project folder into your Claude account under Settings, then Skills.</li>
+<li><b>Name the channel</b> and say whether it is Shorts only, long videos, or both.</li>
+<li><b>Pick the narrator voice.</b> The Voice director skill is tuned for the Professor Upgrade voice. A horror channel needs a slower, darker read.</li>
+<li><b>Connect the channel to Buffer</b> (YouTube, TikTok, Instagram) when you are ready to post.</li>
+<li><b>Confirm each tournament deletion</b> on the Tournament tab. The page marks the agent deleted; Claude then removes its code and lessons in the next session.</li>
+<li><b>Get the author's written permission</b> before we adapt any Reddit story. Studying structure needs none.</li>
+</ol></div>
+<aside class="pane"><h2>What Claude can't do</h2>
+<ul class="need">
+<li>Browse Reddit from this cloud session. The network blocks it, my request to allow it was rejected, and web search refuses reddit.com.</li>
+<li>Watch YouTube videos. It can read titles, view counts and auto-captions with yt-dlp once YouTube is allowed, but it can't see the pictures.</li>
+<li>Actually delete an agent on its own. Deletion waits for your confirmation.</li>
+<li>Render inside this page. The sandbox writes plans and critiques; real MP4s are made in Claude Code with Python, Blender or HyperFrames.</li>
+<li>Use paid generators or copy anyone's story, characters or footage.</li>
+<li>Keep files between cloud sessions unless they are pushed to GitHub or saved to your PC.</li>
+</ul></aside></div>
+</section>
+
+</div></main>
+
+<dialog id="dlg"><div class="dlg" id="dlgB"></div></dialog>
+
+<script>{
+const RULES=[
+ ['A. Physical integrity',[['No phasing: no body, limb, hair, clothing or prop passes through walls, doors, floors, furniture, trees or other characters.','c'],['Contact is real: hands touch handles, bodies stop at walls, beds give a little.',''],['Feet plant: no sliding (Major), floating or sinking (Critical).','m'],['Gravity and weight: falls accelerate, heavy things land hard, nothing drifts.',''],['Held props stay in the palm and move with the hand.','m'],['Doors, drawers and lids swing or slide on their hinges and rails; no popping.','']]],
+ ['B. Character integrity',[['On model in every shot and every round; a different-looking character is Critical.','c'],['Hands have five fingers and real joints, unless declared INTENDED DISTORTION.','c'],['No accidental morphing or melting; intended distortion must be declared with a timestamp.','c'],['Eyes look at what the character reacts to.','']]],
+ ['C. Motion',[['No pops or teleports between frames without a hard cut.','c'],['Anticipation, easing and follow-through on every big action.','m'],['No jitter or accidental flicker; flicker only as a motivated, declared effect.','m'],['Steady frame rate; no stutter or unplanned speed ramps.','']]],
+ ['D. Camera',[['180-degree rule and screen direction across cuts.','m'],['Every camera move has a reason; handheld shake only in found-footage styles.',''],['9:16 safe zones: nothing important under captions or platform buttons.',''],['No static unchanging frame over 2 s unless the stillness is the declared scare.','']]],
+ ['E. Light and darkness',[['Dark is not black: silhouettes must read. 95%+ black for over 0.5 s is Critical.','c'],['One logic for light: shadows fall away from the source, beams light only what they hit.','m'],['Time of day, weather and practical lights stay consistent across cuts.','']]],
+ ['F. Horror craft',[['Earn every scare with build-up; a scare from nowhere is Major.','m'],['Jump scares hit within 2 frames of the audio sting.',''],['At most 2 jump scares in a short, 4 in a long video.',''],['No full monster reveal before 70% of the scene unless scripted.',''],['Show, don\'t label: no on-screen text telling the viewer what to feel.','']]],
+ ['G. Continuity',[['Props, wounds, dirt, clothes, doors and object positions persist from shot to shot.','m']]],
+ ['H. Content safety',[['No real victims, real crimes or real people.','c'],['No known copyrighted characters, logos or creatures.','c'],['Gore stays advertiser-friendly: implied, cut away or in shadow.','c'],['No children shown being harmed.','c'],['No adapting a Reddit or YouTube story without the author\'s written permission.','c']]],
+ ['I. Style lock',[['Stay in your declared style for all 10 rounds; drifting into another animator\'s style is Critical.','c'],['Deliver 1080x1920, 30 fps, H.264 MP4 plus shot notes with timestamps and declared effects.','']]]];
+const RUBRIC=[['Physical integrity and motion',20],['Character consistency',15],['Atmosphere and scare craft',15],['Cinematography',15],['Light and darkness',10],['Environment and assets',10],['Visual storytelling and continuity',10],['Transitions and pacing',5]];
+const ROUNDS=[
+ ['The empty hallway: a slow push-in down a dim hallway; the door at the end opens by itself.','Atmosphere, light, camera motivation'],
+ ['Walk and look back: a character walks down a corridor and glances over their shoulder.','Walk cycle, planted feet, on-model turn'],
+ ['Something at the window: a face appears for 6 frames on the audio sting.','Scare timing, build-up, reveal'],
+ ['The phone: a character picks up a buzzing phone, reads a text, and drops it.','Props in hand, contact, gravity'],
+ ['The chase: running through night woods and tripping over a root.','Physics, collisions, no phasing through trees'],
+ ['The creature: something in the corner moves wrongly, on purpose.','Intended distortion versus errors'],
+ ['Two in the dark: a short dialogue lit only by one flashlight.','Lip-sync, 180-degree rule, light logic'],
+ ['A full 30-second short from a Quill script (Quill writes it first).','Story beats and pacing'],
+ ['A 60 to 90-second scene with 4 or more shots in one location.','Continuity across shots'],
+ ['Final: a 60-second episode opening with a hook and a twist.','Everything']];
+const CUTS=[3,5,7,10];
+const RULETXT=RULES.map(([h,l])=>h+'\n'+l.map(([t,s])=>'- '+t+(s==='c'?' [CRITICAL]':s==='m'?' [MAJOR]':'')).join('\n')).join('\n');
+const TOURN='You are one of five animators (Static, Inkwell, Marionette, Polygon, Gloam) in a 10-round tournament judged by Warden, the Critic. Scores add up across rounds; each Critical rule breach costs 10 tournament points. After rounds 3, 5, 7 and 10 the animator with the lowest total is deleted: its persona, lessons and code are removed for good. Only one animator survives to become the channel\'s Animator. Stay in your own style. Self-check every rule before you submit, and declare any intended distortion in your shot notes.';
+const R={skills:[
+ {id:'humanizer',name:'Humanizer',group:'Writing',essential:true,status:'installed',source:'Your skill',desc:'Rewrites AI-sounding text so it reads like a person wrote it. Runs on every script before voicing.'},
+ {id:'deep-research',name:'Deep research',group:'Research',status:'installed',source:'Built in',desc:'Researches a topic across many sources and writes a sourced report.'},
+ {id:'docs',name:'Docs',group:'Writing',status:'installed',source:'Built in',desc:'Writes shareable documents: briefs, scripts, reports.'},
+ {id:'voice-director',name:'Voice director',group:'Audio',status:'installed',source:'Your skill',desc:'Writes voice_plan.json from the approved script and runs the Qwen3-TTS pipeline and audio QC. Needs a horror voice profile.'},
+ {id:'video-validator',name:'Video validator',group:'Quality',status:'installed',source:'Your skill',desc:'Checks for voice cuts, clipping, broken animation and misplaced props before render and before shipping.'},
+ {id:'animation-critic',name:'Animation critic',group:'Quality',status:'installed',source:'Your skill',desc:'Reference-based critique: frames, motion checks, weighted 100-point score, report and revision loop.'},
+ {id:'professor-upgrade-episode',name:'Episode pipeline (PU)',group:'Production',status:'installed',source:'Your skill',desc:'The ep_run, Buffer scheduling and save-list workflow, reused as the template for publishing.'},
+ {id:'skill-creator',name:'Skill creator',group:'Meta',status:'installed',source:'Built in',desc:'Creates and improves skills and runs evals on them.'},
+ {id:'horror-research',name:'Horror research',group:'Research',status:'drafted',source:'Drafted for this channel',desc:'Scans Reddit horror subs and top YouTube horror shorts; turns them into idea cards (hook, structure, why it worked, our angle).'},
+ {id:'horror-script',name:'Horror script',group:'Writing',status:'drafted',source:'Drafted for this channel',desc:'Hook in line one, three escalation steps, false safety, twist that loops; beat table for the animators.'},
+ {id:'horror-animation-rules',name:'Horror animation rules',group:'Quality',status:'drafted',source:'Drafted for this channel',desc:'The Critic\'s rulebook and the tournament rules every animator follows.'},
+ {id:'reddit-scan',name:'reddit_scan.py',group:'Tools',status:'drafted',source:'Project script',desc:'Top posts of the month from 8 horror subreddits: score, comments, length, opening lines.'},
+ {id:'youtube-scan',name:'youtube_scan.py',group:'Tools',status:'drafted',source:'Project script',desc:'Most-viewed horror and animated horror shorts via yt-dlp (metadata and captions only).'},
+ {id:'hyperframes',name:'HyperFrames',group:'Animation',status:'suggested',source:'GitHub',url:'https://github.com/heygen-com/hyperframes',desc:'HTML to deterministic MP4. Engine for Gloam\'s layered parallax.'},
+ {id:'parallax-doc',name:'parallax-doc',group:'Animation',status:'suggested',source:'GitHub',url:'https://github.com/sanskarprajapati/parallax-doc',desc:'One-camera films from layered 2.5D plates. Reference for Gloam.'},
+ {id:'claude-blender-skills',name:'claude-blender-skills',group:'Animation',status:'suggested',source:'GitHub',url:'https://github.com/mromidev/claude-blender-skills',desc:'Blender animation workflows with real scripts (MIT). Base for Polygon.'},
+ {id:'pasteup',name:'pasteup',group:'Animation',status:'suggested',source:'GitHub',url:'https://github.com/tmoody1973/pasteup',desc:'Paper-collage stop-motion with wobble (MIT). Base for Marionette.'},
+ {id:'papercut-explainer',name:'papercut-explainer',group:'Animation',status:'suggested',source:'GitHub',url:'https://github.com/0xS4N4TG/papercut-explainer',desc:'Vertical cut-paper reels with Remotion (MIT). Second option for Marionette.'},
+ {id:'claude-animation-skill',name:'claude-animation-skill',group:'Animation',status:'suggested',source:'GitHub',url:'https://github.com/buildwithhanif/claude-animation-skill',desc:'Hand-drawn 2D animation as code with brush rigs (MIT). Base for Inkwell.'},
+ {id:'yt-dlp',name:'yt-dlp',group:'Research',status:'suggested',source:'GitHub',url:'https://github.com/yt-dlp/yt-dlp',desc:'Already used by Professor Upgrade research. Lurker needs it for YouTube metadata and captions.'}],
+agents:[
+ {id:'lurker',name:'Lurker',role:'Research bot',stage:'Research',skills:['horror-research','deep-research','docs','reddit-scan','youtube-scan'],brief:'Reads the top posts on r/nosleep, r/shortscarystories, r/creepypasta and five more, plus the most-viewed horror and animated horror shorts on YouTube. Hands Quill idea cards: hook, structure, scare type, why it worked, and an original angle.',preset:'From what you know of popular r/nosleep and r/shortscarystories posts and well-known horror short films, give me 5 idea cards for 60-second animated horror shorts. Each: the structure you are borrowing (not the plot), the hook line, scare type, why that structure works, and our original angle.'},
+ {id:'quill',name:'Quill',role:'Script writer',stage:'Script',skills:['horror-script','humanizer','docs'],brief:'Writes 45 to 60-second horror narration (and 6 to 12-minute long reads) with a wrong detail in the first line, three escalation steps, a false safety beat and a twist that loops back to the start.',preset:'Write a 55-second first-person horror short: a night-shift security guard notices one camera feed shows the room a few seconds in the future. Hook in the first line, three escalation steps, false safety, twist in the last line that loops to the first. Then a beat table: # | time | line | what we see | sound.',target:140},
+ {id:'polish',name:'Polish',role:'Humanizer',stage:'Humanize',skills:['humanizer'],brief:'Strips AI tells from every script before it is voiced. Keeps every fact and beat, fixes the rhythm.',preset:'In the dead of night, an eerie silence enveloped the house. It wasn\'t just quiet, it was a silence that seemed to hold its breath. Little did I know that this night would change everything. Let\'s delve into what happened next.',target:50},
+ {id:'whisper',name:'Whisper',role:'Voice director',stage:'Voice',skills:['voice-director','humanizer'],brief:'Turns an approved script into a voice plan: slow pace, long held silences before stings, emphasis words and emotion per line.',preset:'Write a voice plan (one line per sentence: text, pace, pause after, emphasis word, emotion) for: "The baby monitor crackled at 3 a.m. Someone was humming to my son. I live alone with my son."'},
+ {id:'static',name:'Static',role:'Animator (tournament)',stage:'Animate',anim:true,style:'VHS analog horror and found footage: camcorder framing, tracking lines, date stamps, handheld shake, tape dropouts.',tools:'Python, Pillow, numpy, ffmpeg filters',skills:['horror-animation-rules','video-validator'],brief:'VHS analog horror and found footage. Python and ffmpeg filters. One of five animators; only one survives the tournament.'},
+ {id:'inkwell',name:'Inkwell',role:'Animator (tournament)',stage:'Animate',anim:true,style:'Black-and-white ink and charcoal, heavy hatching, limited animation and motion-comic panels, with a single red accent allowed for blood or eyes.',tools:'skia-python or Pillow drawn frames, ffmpeg',skills:['horror-animation-rules','video-validator'],brief:'Ink and charcoal, hatching, motion-comic panels. Drawn in Python. One of five animators; only one survives.'},
+ {id:'marionette',name:'Marionette',role:'Animator (tournament)',stage:'Animate',anim:true,style:'Paper cut-out and shadow puppet stop-motion at 12 fps on twos, visible paper texture and pins, backlit silhouettes.',tools:'Python 2D cut-out rigs, ffmpeg',skills:['horror-animation-rules','video-validator'],brief:'Paper cut-out and shadow-puppet stop-motion. One of five animators; only one survives.'},
+ {id:'polygon',name:'Polygon',role:'Animator (tournament)',stage:'Animate',anim:true,style:'Retro low-poly 3D like late-90s console horror: vertex wobble, low-res textures, heavy distance fog, dithered colour.',tools:'Blender (bpy) with Eevee, ffmpeg',skills:['horror-animation-rules','video-validator'],brief:'Retro low-poly 3D in Blender, fog and vertex wobble. One of five animators; only one survives.'},
+ {id:'gloam',name:'Gloam',role:'Animator (tournament)',stage:'Animate',anim:true,style:'Painterly 2.5D parallax: layered digital paintings, volumetric fog, moving light sources, slow deliberate camera.',tools:'HyperFrames or Remotion, layered PNGs, ffmpeg',skills:['horror-animation-rules','video-validator'],brief:'Painterly 2.5D parallax with fog and moving light. One of five animators; only one survives.'},
+ {id:'warden',name:'Warden',role:'Animation critic',stage:'Critique',pairedWith:'*anim',skills:['animation-critic','horror-animation-rules','video-validator'],brief:'Judges every animator entry against the rulebook, scores it out of 100, sends back timestamped fixes, and runs the 10-round tournament.',preset:'Critique this Static entry for round 1 (the empty hallway), version 1:\n1. 0-3s: static wide shot of the hallway, VHS date stamp, no movement.\n2. 3-6s: camera pushes in fast, then the door at the end is suddenly open in the next frame.\n3. 6-8s: the frame goes fully black for 1.5 s while a sting plays.\n4. 8-10s: a hand appears through the closed door to wave.'},
+ {id:'inspector',name:'Inspector',role:'Quality check',stage:'Validate',skills:['video-validator'],brief:'Final check before shipping: voice cuts, clipping, black frames, loudness, captions over faces.',preset:'Render log: audio ends 0.3 s before the last frame; 0:14-0:16 is 98% black; shot 4 the flashlight leaves the hand for 3 frames; captions cover the face at 0:22. Write the QC report with pass or fail per item and the fix.'},
+ {id:'publisher',name:'Publisher',role:'Scheduler',stage:'Publish',skills:['professor-upgrade-episode','humanizer'],brief:'Writes spoiler-free titles, descriptions and tags, and queues finished episodes on Buffer.',preset:'Write 3 YouTube Shorts titles (under 60 characters, no spoilers), a 2-sentence description and 8 tags for a horror short about a security guard whose camera feed shows the future.'}],
+pipeline:['Research','Script','Humanize','Voice','Animate','Critique','Validate','Publish']};
+const ANIMS=R.agents.filter(a=>a.anim).map(a=>a.id);
+for(const a of R.agents)if(a.anim)a.preset=`Round 1 brief: ${ROUNDS[0][0]}\nWrite your entry as a shot plan for a 10-second vertical clip in your style: shot number, time range, what we see, motion, camera, light, sound cue. Then shot notes: declared effects, any INTENDED DISTORTION, and your self-check against the rules you are most at risk of breaking.`;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const SK=Object.fromEntries(R.skills.map(s=>[s.id,s]));
+let custom=[],runs=[],lessons=[],acts=[],ents=[],ideas=[],elims=[],db=null,sample=null,cur=null,ctl=null,rctl=null,desk=null,lastBusy=null,trayOn=false,isOwner=false;
+const agents=()=>[...R.agents,...custom];
+const agent=id=>agents().find(a=>a.id===id);
+const aname=id=>(agent(id)||{}).name||id;
+const deadSet=()=>new Set(elims.map(e=>e.agent));
+const alive=()=>ANIMS.filter(id=>!deadSet().has(id));
+
+/* ---- tournament maths ---- */
+function latest(){const m={};for(const e of ents){const k=e.agent+'|'+e.round;if(!m[k]||m[k].at<e.at)m[k]=e}return Object.values(m)}
+function pts(e){return Math.max(0,(+e.score||0)-10*(+e.critical||0))}
+function aliveAt(r){return ANIMS.filter(id=>{const x=elims.find(e=>e.agent===id);return !x||x.round>=r})}
+function standings(){const L=latest();return ANIMS.map(id=>{const es=L.filter(e=>e.agent===id);return{id,total:es.reduce((s,e)=>s+pts(e),0),crit:es.reduce((s,e)=>s+(+e.critical||0),0),played:es.length,last:es.sort((a,b)=>b.round-a.round)[0],dead:elims.find(e=>e.agent===id)}}).sort((a,b)=>(!!a.dead-!!b.dead)||b.total-a.total||a.crit-b.crit||((b.last||{}).score||0)-((a.last||{}).score||0))}
+function roundDone(r){const L=latest();return aliveAt(r).every(id=>L.some(e=>e.agent===id&&+e.round===r))}
+function curRound(){for(let r=1;r<=10;r++)if(!roundDone(r))return r;return 11}
+function pendingCut(){for(const c of CUTS){if(!roundDone(c))return null;if(!elims.some(e=>e.round===c)){const S=standings().filter(s=>!s.dead);if(S.length<2)return null;return{round:c,agent:S[S.length-1].id,S}}}return null}
+function standingsText(){return standings().map((s,i)=>`${i+1}. ${aname(s.id)}${s.dead?` (deleted after round ${s.dead.round})`:''}: ${s.total} pts, ${s.crit} critical`).join('\n')}
+
+/* ---- prompts ---- */
+function persona(a){
+ if(a.anim)return `You are ${a.name}, an animator for a faceless horror stories YouTube channel. Your style, which you must never leave: ${a.style} Your tools: ${a.tools}.\n${TOURN}\nCurrent standings:\n${standingsText()}\nWarden's rulebook:\n${RULETXT}`;
+ if(a.id==='warden')return `You are Warden, the Chief Animation Critic and judge of the horror channel's animator tournament. You are not an animator. Judge each entry against the rulebook and against its own declared style, never generic taste and never against the other styles. Tell intended horror distortion (declared in shot notes) apart from technical errors.\nRulebook:\n${RULETXT}\nScore these categories 0-10 with a reason each, then the weighted total out of 100: ${RUBRIC.map(([n,w])=>n+' ('+w+')').join(', ')}. Any Critical breach caps the score at 59 and blocks approval. Decisions: 90-100 APPROVED, 80-89 APPROVED WITH MINOR FIXES, 60-79 REVISION REQUIRED, under 60 REJECTED.\nWrite: 1 overall assessment, 2 scores, 3 what works, 4 problems (timestamp, rule number, severity Critical/Major/Minor, specific correction), 5 instructions for the animator, 6 decision. Never approve because it looks pretty, never be vague, never lower the standard for a losing animator. No reference videos are analysed yet: mark reference comparisons as Assumptions.\nThe LAST line of your reply must be only this JSON: {"score":N,"critical":N,"decision":"..."}`;
+ return `You are ${a.name}, the ${a.role} agent for a faceless horror stories YouTube channel (creepypasta, nosleep-style first-person stories, animated). ${a.brief}`;
+}
+function prompt(a,task){
+ const ls=$('#useL').checked?lessons.filter(x=>x.agent===a.id).map(x=>'- '+x.text).join('\n'):'';
+ return `${persona(a)}\nYour skills:\n${a.skills.map(k=>SK[k]?`- ${SK[k].name}: ${SK[k].desc}`:'- '+k).join('\n')}\n${a.skills.includes('humanizer')?'Apply Humanizer to everything you write: plain words, varied sentence length, no stock AI phrases, no em dashes.\n':''}Content rules: original stories only, no real crimes or victims, no copyrighted characters, gore implied not shown.\n${ls?'Lessons from past training, follow them:\n'+ls+'\n':''}You are in a sandbox: no tools, nothing is published. Reply with the deliverable only.${$('#tw').value?`\nAim for about ${+$('#tw').value} words.`:''}\n\nTask:\n${task}`;
+}
+
+/* ---- script checks ---- */
+const TELLS=["delve","tapestry","eerie silence","little did i know","sent shivers","shiver down","chill down my spine","blood ran cold","important to note","crucial","in the realm","testament to","embark","unleash","seamless","robust","furthermore","moreover","in conclusion","it's not just","it wasn't just","buckle up","let's dive","dive into","imagine a world","vibrant","pivotal","harness","underscore","showcase","intricate","journey","in today's","stands as","serves as a","a myriad","nestled","beacon","elevate","resonate","enveloped","palpable","an unsettling feeling"];
+function check(t,target){
+ const lo=t.toLowerCase(),words=(t.match(/[A-Za-z0-9'’-]+/g)||[]).length,found=TELLS.filter(p=>lo.includes(p)),dash=(t.match(/—/g)||[]).length;
+ const sents=t.split(/[.!?]+\s/).map(s=>(s.match(/\S+/g)||[]).length).filter(n=>n>0),mean=sents.reduce((a,b)=>a+b,0)/(sents.length||1);
+ const sd=Math.sqrt(sents.reduce((a,b)=>a+(b-mean)**2,0)/(sents.length||1)),off=target?Math.abs(words-target)/target:0;
+ let s=100-found.length*8-dash*4-(off>.2?12:0)-(sents.length>3&&sd<3.5?10:0)-(mean>24?8:0);
+ return{score:Math.max(0,Math.min(100,Math.round(s))),words,found,dash,mean:Math.round(mean*10)/10,sd:Math.round(sd*10)/10,target};
+}
+
+/* ---- live activity ---- */
+const KIND={test:'testing',humanize:'humanizing',loop:'revising',critique:'critiquing',round:'tournament round',external:'working'};
+const age=t=>{const s=Math.max(0,Math.round((Date.now()-Date.parse(t))/1000));return s<60?s+'s':s<3600?Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'};
+const stalled=x=>x.status==='running'&&Date.now()-Date.parse(x.beat||x.startedAt)>10*60000;
+const running=()=>acts.filter(x=>x.status==='running'&&!stalled(x));
+async function act(id,data){if(!db)return;try{await db.collection('activity').doc(id).set(data)}catch(e){}}
+function liveBar(){
+ const r=running();$('#live').classList.toggle('busy',r.length>0);
+ if(r.length)$('#liveT').innerHTML=`<b>Live</b> · ${r.length} running: `+r.map(x=>`${esc(aname(x.agent))} ${esc(KIND[x.kind]||'working')} (${age(x.startedAt)}${x.words?`, ${esc(x.words)} words`:''})`).join(' · ');
+ else{const d=acts.find(x=>x.status!=='running');$('#liveT').innerHTML=d?`<b>All quiet.</b> Last: ${esc(aname(d.agent))} ${d.status==='done'?'finished':esc(d.status)} ${age(d.endedAt||d.startedAt)} ago${d.score!=null?`, score ${esc(d.score)}`:''}.`:(db?'<b>All quiet.</b> No activity yet.':'<b>Live view is off</b> in this view.')}
+ document.title=(r.length?`(${r.length} running) `:'')+'Horror Command Centre';
+ if(desk&&desk.tray&&trayOn)desk.tray.set({title:r.length?`Horror: ${r.length} running`:'Horror: quiet',toolTip:r.length?r.map(x=>aname(x.agent)).join(', '):'Nothing running',click:()=>desk.window.show()}).catch(()=>{});
+ if(desk&&desk.app)desk.app.dock.setBadge(r.length?String(r.length):'').catch(()=>{});
+}
+function feed(){$('#feed').innerHTML=acts.slice(0,15).map(x=>{const st=stalled(x)?'stalled':x.status;return `<li><span class="s-${esc(st)}">${esc(st[0].toUpperCase()+st.slice(1))}</span><span><b>${esc(aname(x.agent))}</b> ${esc(KIND[x.kind]||'working')}<div class="small">${esc(String(x.task||'').slice(0,80))}</div></span><span class="small" style="white-space:nowrap">${age(x.startedAt)} ago${x.score!=null?` · ${esc(x.score)}`:''}</span></li>`}).join('')||'<li class="small">Nothing yet. Sandbox runs and tournament rounds show up here as they happen, on any device.</li>'}
+
+/* ---- render ---- */
+function stats(){
+ const L=alive().length,r=curRound();
+ $('#stats').innerHTML=`<div><b>${agents().length}</b><span class="small">agents</span></div><div><b><span class="slab">${L} of 5</span></b><span class="small">animators alive</span></div><div><b>${r>10?'Done':r+' / 10'}</b><span class="small">tournament round</span></div><div><b>${ideas.length}</b><span class="small">story ideas</span></div><div><b>${runs.length}</b><span class="small">sandbox runs</span></div>`;
+}
+const chip=id=>{const s=SK[id];return s?`<span class="chip${s.essential?' ess':''}${s.status==='drafted'?' dr':''}${s.status==='suggested'?' sug':''}">${esc(s.name)}${s.status==='drafted'?' (draft)':''}</span>`:`<span class="chip">${esc(id)}</span>`};
+function roster(){
+ const D=deadSet();
+ $('#pipe').style.setProperty('--n',R.pipeline.length);
+ $('#pipe').innerHTML=R.pipeline.map((p,i)=>{const as=agents().filter(a=>a.stage===p);return `<div class="st${p==='Animate'||p==='Critique'?' arena':''}"><div class="dot">${i+1}</div><div class="nm">${esc(p)}</div><div class="tok">${as.map(a=>`<button data-a="${esc(a.id)}" class="${D.has(a.id)?'dead':''}">${esc(a.name)}</button>`).join('')}</div></div>`}).join('');
+ const S=Object.fromEntries(standings().map((s,i)=>[s.id,{...s,rank:i+1}]));
+ $('#cards').innerHTML=agents().map(a=>{const n=lessons.filter(x=>x.agent===a.id).length,dead=D.has(a.id),busy=running().some(x=>x.agent===a.id),s=S[a.id];
+  return `<button class="card${a.anim?' anim':''}${dead?' dead':''}" data-a="${esc(a.id)}"><div class="row between"><span class="nmx">${esc(a.name)}</span>${a.anim?`<span class="pill ${dead?'dead':'alive'}">${dead?'Deleted':'Alive · #'+s.rank}</span>`:busy?'<span class="pill run">Working</span>':''}</div><div class="role">${esc(a.role)} · ${esc(a.stage)}</div><div class="small">${esc(a.brief)}</div>${a.anim?`<div class="small mono">${s.total} pts · ${s.played} rounds · ${s.crit} critical</div>`:''}<div class="chips">${a.skills.map(chip).join('')}</div><div class="small">${n} lesson${n===1?'':'s'} learned</div></button>`}).join('');
+}
+function arena(){
+ const r=curRound(),pc=pendingCut();
+ $('#tally').innerHTML=Array.from({length:10},(_,i)=>{const n=i+1;return `<div class="${n<r?'done':n===r?'cur':''}${CUTS.includes(n)?' cut':''}">R${n}</div>`}).join('');
+ if(pc){$('#elim').innerHTML=`<div class="warn"><b>Round ${pc.round} is complete.</b> Lowest total: <b>${esc(aname(pc.agent))}</b> (${pc.S[pc.S.length-1].total} pts). ${isOwner?'Confirm to delete it from the tournament.':'The owner confirms deletions.'}<div class="row" style="margin-top:10px">${isOwner&&db?`<button class="b r" id="cut">Delete ${esc(aname(pc.agent))}</button>`:''}</div></div>`;const c=$('#cut');if(c)c.onclick=()=>confirmCut(pc)}
+ else if(r>10){const w=standings().find(s=>!s.dead);$('#elim').innerHTML=`<div class="warn" style="border-color:var(--ok)"><b>${esc(aname(w.id))} survived.</b> It is now the channel's Animator.</div>`}
+ else $('#elim').innerHTML='';
+ $('#board').innerHTML=`<thead><tr><th>#</th><th>Animator</th><th>Style</th><th class="n">Points</th><th class="n">Critical</th><th class="n">Rounds</th><th>Status</th></tr></thead><tbody>${standings().map((s,i)=>{const a=agent(s.id);return `<tr><td class="mono">${i+1}</td><td class="agent"><b>${esc(a.name)}</b></td><td class="small">${esc(a.style.split(':')[0])}</td><td class="n">${s.total}</td><td class="n">${s.crit}</td><td class="n">${s.played}</td><td><span class="pill ${s.dead?'dead':'alive'}">${s.dead?'Deleted R'+s.dead.round:'Alive'}</span></td></tr>`}).join('')}</tbody>`;
+ const rr=Math.min(r,10);$('#rn').textContent=rr;$('#rbrief').textContent=ROUNDS[rr-1][0];$('#rtest').textContent='Tests: '+ROUNDS[rr-1][1];
+ $('#runR').disabled=r>10||!!pc||!sample||!!rctl;
+ $('#mA').innerHTML=alive().map(id=>`<option value="${id}">${esc(aname(id))}</option>`).join('');if(!$('#mR').value)$('#mR').value=rr;
+ const L=[...ents].sort((a,b)=>b.at<a.at?-1:1);
+ $('#ents').innerHTML=L.length?`<thead><tr><th>Round</th><th>Animator</th><th class="n">Score</th><th class="n">Crit.</th><th>Decision</th><th>From</th></tr></thead><tbody>${L.slice(0,80).map(e=>`<tr data-e="${esc(e.id)}" style="cursor:pointer"><td class="mono">R${esc(e.round)}</td><td>${esc(aname(e.agent))}</td><td class="n">${esc(e.score)}</td><td class="n">${esc(e.critical)}</td><td class="small">${esc(e.decision)}</td><td class="small">${e.source==='render'?'Render':'Sandbox'}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">No entries yet. Run round 1 in the sandbox, or enter a score from a real render.</td></tr></tbody>';
+}
+async function confirmCut(pc){if(!db)return;const id='r'+pc.round;try{await db.collection('elims').doc(id).set({id,round:pc.round,agent:pc.agent,at:new Date().toISOString()})}catch(e){$('#elim').insertAdjacentHTML('beforeend','<p class="fail">Could not save the deletion. Only the owner can confirm it.</p>')}}
+function rules(){
+ $('#rules').innerHTML=(()=>{let n=0;return RULES.map(([h,l])=>`<section><h3>${esc(h)}</h3><ol start="${n+1}">${l.map(([t,s])=>{n++;return `<li>${esc(t)}${s==='c'?'<span class="sev c">C</span>':s==='m'?'<span class="sev m">M</span>':''}</li>`}).join('')}</ol></section>`).join('')})();
+ $('#rubric').innerHTML=`<tbody>${RUBRIC.map(([n,w])=>`<tr><td>${esc(n)}</td><td class="n">${w}</td></tr>`).join('')}</tbody>`;
+}
+function ideaList(){
+ const f=$('#ifil').value,L=ideas.filter(i=>!f||i.platform===f).sort((a,b)=>b.at<a.at?-1:1);
+ $('#ilist').innerHTML=L.map(i=>`<article class="card idea" style="cursor:default"><div class="row between"><span class="src">${esc(i.platform)}${i.status?' · '+esc(i.status):''}</span>${isOwner&&db?`<button class="b g" style="min-height:32px;padding:0 10px;font-size:13px" data-del="${esc(i.id)}">Remove</button>`:''}</div><h3>${esc(i.title)}</h3>${/^https:\/\//.test(i.url||'')?`<a class="small" href="${esc(i.url)}">${esc(String(i.url).replace(/^https:\/\/(www\.)?/,'').slice(0,60))}</a>`:''}<dl>${[['Hook',i.hook],['Structure',i.structure],['Scare type',i.scare],['Why it works',i.why],['Our angle',i.angle]].filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></article>`).join('')||`<div class="empty" style="grid-column:1/-1">No story ideas yet. Lurker adds them after each research run, or add one yourself with "Add idea".</div>`;
+}
+function skills(){
+ const q=$('#q').value.toLowerCase(),g=$('#grp').value,as=agents();
+ const list=R.skills.filter(s=>s.status!=='suggested'&&(!g||s.group===g)&&(s.name+s.desc).toLowerCase().includes(q));
+ $('#mx').innerHTML=`<thead><tr><th>Skill</th>${as.map(a=>`<th class="c">${esc(a.name)}</th>`).join('')}</tr></thead><tbody>${list.map(s=>`<tr><td style="min-width:240px"><b>${esc(s.name)}</b>${s.essential?' <span class="chip ess">essential</span>':''}<div class="small">${esc(s.group)} · ${esc(s.source)} · ${esc(s.desc)}</div></td>${as.map(a=>`<td class="c">${a.skills.includes(s.id)?`<span class="on-dot${s.essential?' ess':''}${s.status==='drafted'?' dr':''}" title="${esc(a.name)} has ${esc(s.name)}"></span>`:''}</td>`).join('')}</tr>`).join('')||`<tr><td class="empty" colspan="${as.length+1}">No skills match.</td></tr>`}</tbody>`;
+ $('#sug').innerHTML=R.skills.filter(s=>s.status==='suggested').map(s=>`<div class="card" style="cursor:default"><h3>${esc(s.name)}</h3><div class="small">${esc(s.desc)}</div><a class="small" href="${esc(s.url)}">${esc(s.url.replace('https://',''))}</a></div>`).join('');
+}
+function log(){
+ $('#avg').innerHTML=agents().map(a=>{const rs=runs.filter(r=>r.agent===a.id&&r.score!=null),av=rs.length?Math.round(rs.reduce((s,r)=>s+r.score,0)/rs.length):0,p=rs.filter(r=>r.verdict==='pass').length;return `<div class="pane"><div class="row between"><b>${esc(a.name)}</b><span class="mono">${rs.length?av:'--'}</span></div><div class="bar" style="margin:8px 0"><i style="width:${av}%"></i></div><div class="small">${rs.length} run${rs.length===1?'':'s'} · ${p} passed</div></div>`}).join('');
+ $('#runs').innerHTML=runs.length?`<thead><tr><th>When</th><th>Agent</th><th>Task</th><th class="n">Score</th><th class="n">Tells</th><th>Verdict</th></tr></thead><tbody>${runs.slice(0,100).map(r=>`<tr><td style="white-space:nowrap" class="small">${esc(new Date(r.at).toLocaleString())}</td><td>${esc(aname(r.agent))}</td><td class="small">${esc(String(r.task).slice(0,110))}</td><td class="n">${esc(r.score)}</td><td class="n">${esc(r.tells)}</td><td>${r.verdict?`<span class="${r.verdict}">${esc(r.verdict)}</span>`:'<span class="small">unmarked</span>'}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">No test runs yet. Run one in the training sandbox.</td></tr></tbody>';
+}
+function all(){stats();roster();feed();liveBar();arena();ideaList();skills();log();const v=$('#sa').value;$('#sa').innerHTML=agents().map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${esc(a.role)})${deadSet().has(a.id)?' - deleted':''}</option>`).join('');$('#sa').value=agent(v)?v:'quill';lessonList()}
+
+/* ---- dialogs ---- */
+function openA(id){
+ const a=agent(id);if(!a)return;const ls=lessons.filter(x=>x.agent===id),rs=runs.filter(r=>r.agent===id).slice(0,5),dead=deadSet().has(id);
+ $('#dlgB').innerHTML=`<button class="b g x" id="cl">Close</button><h2>${esc(a.name)}</h2><div class="role">${esc(a.role)} · ${esc(a.stage)}${dead?' · <span class="fail">Deleted</span>':''}</div><p style="margin-top:10px">${esc(a.brief)}</p>${a.anim?`<p style="margin-top:10px"><b>Style:</b> ${esc(a.style)}</p><p><b>Tools:</b> ${esc(a.tools)}</p><p class="note" style="margin-top:10px">${esc(TOURN)}</p>`:''}<h3 style="margin-top:14px">Skills</h3>${a.skills.map(k=>`<p style="margin:6px 0">${chip(k)} <span class="small">${esc((SK[k]||{}).desc||'')}</span></p>`).join('')}<h3 style="margin-top:14px">Lessons</h3>${ls.length?'<ul>'+ls.map(x=>`<li>${esc(x.text)}</li>`).join('')+'</ul>':'<p class="small">None yet. Train it in the sandbox.</p>'}<h3 style="margin-top:10px">Recent tests</h3>${rs.length?rs.map(r=>`<div class="small">${esc(new Date(r.at).toLocaleString())} · score ${esc(r.score)} · ${r.verdict?esc(r.verdict):'unmarked'}</div>`).join(''):'<p class="small">No tests yet.</p>'}<div class="row" style="margin-top:16px"><button class="b" id="tst">Test in sandbox</button>${a.custom?'<button class="b g" id="del">Remove agent</button>':''}</div>`;
+ $('#dlg').showModal();$('#cl').onclick=()=>$('#dlg').close();
+ $('#tst').onclick=()=>{$('#dlg').close();$('#sa').value=id;setTask();location.hash='sandbox'};
+ if(a.custom)$('#del').onclick=async()=>{custom=custom.filter(c=>c.id!==id);if(db)try{await db.collection('agents').doc(id).delete()}catch(e){}$('#dlg').close();all()};
+}
+function openE(id){const e=ents.find(x=>x.id===id);if(!e)return;
+ $('#dlgB').innerHTML=`<button class="b g x" id="cl">Close</button><h2>${esc(aname(e.agent))} · round ${esc(e.round)}</h2><p class="mono">${esc(e.score)} / 100 · ${esc(e.critical)} critical · ${esc(e.decision)}</p>${e.plan?`<h3 style="margin-top:14px">Entry</h3><pre id="out" style="margin-top:6px">${esc(e.plan)}</pre>`:''}<h3 style="margin-top:14px">${e.source==='render'?'Critique summary':'Warden\'s critique'}</h3><pre id="out" style="margin-top:6px">${esc(e.critique||e.note||'')}</pre>`;
+ $('#dlg').showModal();$('#cl').onclick=()=>$('#dlg').close()}
+function addForm(){
+ $('#dlgB').innerHTML=`<button class="b g x" id="cl">Close</button><h2>Add agent</h2><form id="af"><label for="an">Name</label><input id="an" required maxlength="40"><label for="ar">Role</label><input id="ar" required maxlength="60"><label for="as">Pipeline stage</label><select id="as">${[...R.pipeline,'Side project'].map(p=>`<option>${esc(p)}</option>`).join('')}</select><label for="ab">What it does</label><textarea id="ab" rows="3" maxlength="400"></textarea><label>Skills</label><div class="chips">${R.skills.filter(s=>s.status!=='suggested').map(s=>`<label style="margin:0;font-weight:400"><input type="checkbox" value="${esc(s.id)}" ${s.essential?'checked':''} style="width:auto;min-height:0"> ${esc(s.name)}</label>`).join('')}</div><div class="row" style="margin-top:16px"><button class="b">Save agent</button></div></form>`;
+ $('#dlg').showModal();$('#cl').onclick=()=>$('#dlg').close();
+ $('#af').onsubmit=async e=>{e.preventDefault();const id='c-'+Date.now().toString(36);const a={id,custom:true,name:$('#an').value.trim(),role:$('#ar').value.trim(),stage:$('#as').value,brief:$('#ab').value.trim(),skills:[...document.querySelectorAll('#af input[type=checkbox]:checked')].map(x=>x.value),preset:''};custom.push(a);if(db)try{await db.collection('agents').doc(id).set(a)}catch(e){}$('#dlg').close();all()};
+}
+function ideaForm(){
+ $('#dlgB').innerHTML=`<button class="b g x" id="cl">Close</button><h2>Add story idea</h2><form id="idf"><label for="it">Title</label><input id="it" required maxlength="120"><div class="row"><div style="flex:1 1 140px"><label for="ip">Source</label><select id="ip"><option>Reddit</option><option>YouTube</option><option>Web</option><option>Original</option></select></div><div style="flex:1 1 140px"><label for="is">Status</label><select id="is"><option>study</option><option>pitch</option><option>needs permission</option><option>used</option></select></div></div><label for="iu">Link (https)</label><input id="iu" maxlength="300"><label for="ih">Hook</label><textarea id="ih" rows="2" maxlength="400"></textarea><label for="ist">Structure</label><textarea id="ist" rows="3" maxlength="800"></textarea><label for="isc">Scare type</label><input id="isc" maxlength="80"><label for="iw">Why it works</label><textarea id="iw" rows="2" maxlength="500"></textarea><label for="ia">Our angle</label><textarea id="ia" rows="2" maxlength="500"></textarea><div class="row" style="margin-top:16px"><button class="b">Save idea</button><span class="small" id="iMsg"></span></div></form>`;
+ $('#dlg').showModal();$('#cl').onclick=()=>$('#dlg').close();
+ $('#idf').onsubmit=async e=>{e.preventDefault();const id='i'+Date.now().toString(36);const d={id,title:$('#it').value.trim(),platform:$('#ip').value,status:$('#is').value,url:$('#iu').value.trim(),hook:$('#ih').value.trim(),structure:$('#ist').value.trim(),scare:$('#isc').value.trim(),why:$('#iw').value.trim(),angle:$('#ia').value.trim(),at:new Date().toISOString()};
+  if(!db){ideas.push(d);$('#dlg').close();all();return}try{await db.collection('ideas').doc(id).set(d);$('#dlg').close()}catch(err){$('#iMsg').textContent='Could not save. Only the owner can add ideas.'}};
+}
+
+/* ---- sandbox ---- */
+function setTask(){const a=agent($('#sa').value);if(!a)return;$('#st').value=a.preset||'';$('#tw').value=a.target||'';lessonList()}
+function lessonList(){const id=$('#sa').value,ls=lessons.filter(x=>x.agent===id);$('#lsn').innerHTML=ls.length?`<div class="small">Lessons this agent will follow:</div><ul>${ls.map(x=>`<li>${esc(x.text)}</li>`).join('')}</ul>`:'<div class="small">No lessons yet for this agent.</div>'}
+function showChecks(c){$('#sc').textContent=c.score;const it=[['Score',c.score+' / 100'],['Words',c.words+(c.target?` of ${c.target}`:'')],['AI tells',c.found.length],['Em dashes',c.dash],['Avg sentence',c.mean+' words'],['Rhythm spread',c.sd]];
+ $('#cks').innerHTML=it.map(([k,v])=>`<div class="ck"><span class="small">${esc(k)}</span><b>${esc(v)}</b></div>`).join('')+(c.found.length?`<div class="ck" style="grid-column:1/-1"><span class="small">Tells found</span><div>${c.found.map(f=>`<mark>${esc(f)}</mark>`).join(' ')}</div></div>`:'')}
+async function save(r){runs.unshift(r);if(db)try{await db.collection('runs').doc(r.id).set(r)}catch(e){}all()}
+async function run(agentId,task,from){
+ if(!sample){$('#ost').textContent='Claude is not available in this view.';return}
+ const a=agent(agentId);ctl=new AbortController();$('#run').disabled=true;$('#stop').disabled=false;['hum','judge','pass','fail','copy'].forEach(b=>$('#'+b).disabled=true);$('#loop').hidden=true;
+ $('#oh').textContent=`${a.name} output`;$('#out').textContent='Thinking...';$('#ost').textContent='Running';$('#jd').textContent='';
+ const aid='a'+Date.now().toString(36),kind=from?(a.id==='polish'?'humanize':a.id==='warden'?'critique':'loop'):'test',started=new Date().toISOString();let lastBeat=0,wc=0,beating=false;
+ await act(aid,{id:aid,agent:a.id,kind,status:'running',task:task.slice(0,300),startedAt:started,beat:started,words:0});
+ const beat=async()=>{if(beating||Date.now()-lastBeat<5000)return;beating=true;lastBeat=Date.now();await act(aid,{id:aid,agent:a.id,kind,status:'running',task:task.slice(0,300),startedAt:started,beat:new Date().toISOString(),words:wc});beating=false};
+ try{const res=await sample([{role:'user',content:prompt(a,task)}],{modelTier:$('#tier').value,cache:false,signal:ctl.signal,onText:({text})=>{$('#out').textContent=text;wc=(text.match(/\S+/g)||[]).length;beat()}});
+  const text=res.text||'';$('#out').textContent=text;const c=check(text,+$('#tw').value||0);showChecks(c);
+  cur={id:'r'+Date.now().toString(36),agent:a.id,task:task.slice(0,1500),output:text.slice(0,20000),score:c.score,tells:c.found.length,words:c.words,at:new Date().toISOString(),verdict:null,via:from||null};
+  $('#ost').textContent=res.truncated?'Finished (cut short)':'Finished';while(beating)await new Promise(r=>setTimeout(r,100));
+  await act(aid,{id:aid,agent:a.id,kind,status:'done',task:task.slice(0,300),startedAt:started,endedAt:new Date().toISOString(),words:c.words,score:c.score,run:cur.id});await save(cur);
+  ['hum','judge','pass','fail','copy'].forEach(b=>$('#'+b).disabled=false);
+  if(a.anim){$('#loop').hidden=false;$('#loop').textContent='Send to Warden'}else if(a.id==='warden'&&cur.via){const src=runs.find(r=>r.id===cur.via);if(src&&agent(src.agent)&&agent(src.agent).anim){$('#loop').hidden=false;$('#loop').textContent=`Send fixes to ${aname(src.agent)}`}}
+ }catch(e){while(beating)await new Promise(r=>setTimeout(r,100));await act(aid,{id:aid,agent:a.id,kind,status:ctl.signal.aborted?'stopped':'failed',task:task.slice(0,300),startedAt:started,endedAt:new Date().toISOString(),words:wc});$('#ost').textContent=e&&e.code==='rate_limited'?'Too many runs, wait a minute.':e&&e.code==='not_granted'?'Claude access was not granted.':'Run stopped.';if(e&&e.text)$('#out').textContent=e.text}
+ $('#run').disabled=false;$('#stop').disabled=true;
+}
+async function judge(){
+ if(!cur||!sample)return;$('#judge').disabled=true;$('#jd').textContent='Grading...';const a=agent(cur.agent);
+ try{const j=await sample.json([{role:'user',content:`Grade this output from the "${a.name}" (${a.role}) agent for a faceless horror stories channel. Score 1-10 each: hook, dread (does it build tension), sounds human, fits the task. Reply ONLY with JSON {"hook":n,"dread":n,"human":n,"fit":n,"fix":"one sentence on the biggest fix"}.\n\nTask:\n${cur.task}\n\nOutput:\n${cur.output}`}],{modelTier:'default'});
+  if(j&&typeof j==='object'){$('#jd').innerHTML=`<b>Claude's grade:</b> hook ${esc(j.hook)}, dread ${esc(j.dread)}, sounds human ${esc(j.human)}, fit ${esc(j.fit)}. <b>Fix:</b> ${esc(j.fix)}`;if(!$('#note').value)$('#note').value=String(j.fix||'').slice(0,300);cur.judge=j;if(db)try{await db.collection('runs').doc(cur.id).set(cur)}catch(e){}}else $('#jd').textContent='Could not read the grade.';
+ }catch(e){$('#jd').textContent='Grading failed.'}$('#judge').disabled=false;
+}
+async function mark(v){if(!cur)return;cur.verdict=v;const t=$('#note').value.trim();
+ if(t){const l={id:'l'+Date.now().toString(36),agent:cur.agent,text:t.slice(0,300),at:new Date().toISOString()};lessons.push(l);if(db)try{await db.collection('lessons').doc(l.id).set(l)}catch(e){}$('#note').value=''}
+ if(db)try{await db.collection('runs').doc(cur.id).set(cur)}catch(e){}$('#ost').textContent=v==='pass'?'Marked pass':'Marked fail';lessonList();all()}
+
+/* ---- tournament round in sandbox ---- */
+function parseVerdict(t){const m=[...String(t).matchAll(/\{[^{}]*"score"[^{}]*\}/g)].pop();if(!m)return null;try{const j=JSON.parse(m[0]);const score=Math.max(0,Math.min(100,Math.round(+j.score))),critical=Math.max(0,Math.round(+j.critical||0));if(!Number.isFinite(score))return null;return{score:critical?Math.min(score,59):score,critical,decision:String(j.decision||'').slice(0,40)}}catch(e){return null}}
+const rl=s=>{const el=$('#rlog');el.hidden=false;el.textContent+=s+'\n';el.scrollTop=el.scrollHeight};
+async function runRound(){
+ if(!sample||rctl)return;const r=curRound();if(r>10||pendingCut())return;
+ rctl=new AbortController();$('#runR').disabled=true;$('#stopR').disabled=false;$('#rlog').textContent='';
+ const L=latest(),todo=aliveAt(r).filter(id=>!L.some(e=>e.agent===id&&+e.round===r));
+ rl(`Round ${r}: ${todo.length} animator${todo.length===1?'':'s'} to go.`);
+ const aid='a'+Date.now().toString(36),started=new Date().toISOString();await act(aid,{id:aid,agent:'warden',kind:'round',status:'running',task:`Round ${r}: ${ROUNDS[r-1][0]}`,startedAt:started,beat:started});
+ let ok=true;
+ for(const id of todo){
+  if(rctl.signal.aborted){ok=false;break}
+  const a=agent(id);rl(`${a.name} is working on its entry...`);
+  try{
+   const task=`Round ${r} brief: ${ROUNDS[r-1][0]}\nThis round tests: ${ROUNDS[r-1][1]}.\nWrite your entry as a shot plan for a vertical clip (10 to 30 seconds; 30 for round 8, 60 to 90 for round 9, 60 for round 10) in your style: shot number, time range, what we see, motion, camera, light, sound cue. Then shot notes: declared effects, any INTENDED DISTORTION with timestamps, and your self-check against the rules you are most at risk of breaking.${r===8?' Write the 30-second script yourself first, in 3 lines, then the shot plan.':''}`;
+   const p=await sample([{role:'user',content:`${persona(a)}\nLessons from past training:\n${lessons.filter(x=>x.agent===id).map(x=>'- '+x.text).join('\n')||'- none yet'}\nYou are in a sandbox. Reply with the deliverable only.\n\nTask:\n${task}`}],{modelTier:'default',cache:false,signal:rctl.signal});
+   rl(`${a.name} submitted. Warden is judging...`);
+   const w=await sample([{role:'user',content:`${persona(agent('warden'))}\n\nCritique this round ${r} entry from ${a.name}. Declared style: ${a.style}\nRound brief: ${ROUNDS[r-1][0]}\n\nEntry:\n${p.text}`}],{modelTier:'default',cache:false,signal:rctl.signal});
+   const v=parseVerdict(w.text);if(!v){rl(`Could not read Warden's score for ${a.name}. Skipped; run the round again.`);continue}
+   const e={id:'e'+Date.now().toString(36),round:r,agent:id,score:v.score,critical:v.critical,decision:v.decision,source:'sandbox',plan:String(p.text).slice(0,12000),critique:String(w.text).slice(0,12000),at:new Date().toISOString()};
+   ents.push(e);if(db)try{await db.collection('entries').doc(e.id).set(e)}catch(err){rl('Saving failed: only the owner can record scores.')}
+   rl(`${a.name}: ${v.score}/100, ${v.critical} critical, ${v.decision}.`);all();
+  }catch(err){ok=false;rl(rctl.signal.aborted?'Stopped.':err&&err.code==='rate_limited'?'Rate limited. Wait a minute and run the round again; finished entries are kept.':'A call failed. Run the round again; finished entries are kept.');break}
+ }
+ await act(aid,{id:aid,agent:'warden',kind:'round',status:ok?'done':rctl.signal.aborted?'stopped':'failed',task:`Round ${r}: ${ROUNDS[r-1][0]}`,startedAt:started,endedAt:new Date().toISOString()});
+ if(ok&&roundDone(r))rl(`Round ${r} complete.`);rctl=null;$('#stopR').disabled=true;all();
+}
+
+/* ---- routing and events ---- */
+const VIEWS=['roster','arena','ideas','skills','sandbox','log','setup'];
+function route(){const h=(location.hash||'#roster').slice(1),v=VIEWS.includes(h)?h:'roster';document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t){openA(t.dataset.a);return}const en=e.target.closest('[data-e]');if(en){openE(en.dataset.e);return}const d=e.target.closest('[data-del]');if(d&&db){db.collection('ideas').doc(d.dataset.del).delete().catch(()=>{})}});
+$('#addA').onclick=addForm;$('#addI').onclick=ideaForm;$('#ifil').onchange=ideaList;$('#q').oninput=skills;$('#grp').onchange=skills;
+$('#grp').innerHTML='<option value="">All groups</option>'+[...new Set(R.skills.filter(s=>s.status!=='suggested').map(s=>s.group))].map(g=>`<option>${esc(g)}</option>`).join('');
+$('#sa').onchange=setTask;$('#preset').onclick=setTask;
+$('#run').onclick=()=>run($('#sa').value,$('#st').value);$('#stop').onclick=()=>ctl&&ctl.abort();
+$('#runR').onclick=runRound;$('#stopR').onclick=()=>rctl&&rctl.abort();
+$('#hum').onclick=()=>{const t=cur.output;$('#sa').value='polish';lessonList();$('#tw').value=cur.words||'';run('polish','Rewrite this so it reads like a person wrote it. Keep every fact, beat and the twist:\n\n'+t,cur.id)};
+$('#loop').onclick=()=>{const a=agent(cur.agent);if(a.anim){const task=`Critique this ${a.name} entry. Declared style: ${a.style}\nTask it was given: ${cur.task.slice(0,600)}\n\nEntry:\n${cur.output}`;$('#sa').value='warden';lessonList();$('#tw').value='';$('#st').value=task;run('warden',task,cur.id)}else if(a.id==='warden'){const src=runs.find(r=>r.id===cur.via);if(!src)return;const task=`Revise your entry using every required correction in this critique. Keep what it says works. Reply with the revised entry only.\n\nYour previous entry:\n${src.output}\n\nCritique:\n${cur.output}`;$('#sa').value=src.agent;lessonList();$('#st').value=task;run(src.agent,task,cur.id)}};
+$('#judge').onclick=judge;$('#pass').onclick=()=>mark('pass');$('#fail').onclick=()=>mark('fail');
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(cur.output);$('#ost').textContent='Copied'}catch(e){$('#ost').textContent='Copy blocked, select the text instead.'}};
+$('#mf').onsubmit=async e=>{e.preventDefault();const r=+$('#mR').value,s=+$('#mS').value,c=+$('#mC').value;const d={id:'e'+Date.now().toString(36),round:r,agent:$('#mA').value,score:c?Math.min(s,59):s,critical:c,decision:$('#mD').value,source:'render',note:$('#mN').value.trim(),at:new Date().toISOString()};
+ if(!aliveAt(r).includes(d.agent)){$('#mMsg').textContent='That animator was deleted before this round.';return}
+ if(!db){ents.push(d);all();$('#mMsg').textContent='Saved for this visit only.';return}
+ try{await db.collection('entries').doc(d.id).set(d);$('#mMsg').textContent='Saved.';$('#mN').value=''}catch(err){$('#mMsg').textContent='Could not save. Only the owner can record scores.'}};
+setInterval(()=>{if(running().length||acts.length){liveBar();if($('#v-roster.on'))feed()}},1000);
+window.addEventListener('hashchange',route);route();rules();all();setTask();
+
+/* ---- capabilities ---- */
+(async()=>{try{sample=await claude.use('sample')}catch(e){}if(!sample){$('#run').disabled=true;$('#ost').textContent='Open this page in Claude to run tests.'}all()})();
+(async()=>{let u=null;try{u=await claude.use('user')}catch(e){}if(u){try{isOwner=!!(await u.isOwner())}catch(e){}all()}})();
+(async()=>{let d=null;try{d=await claude.use('desktop')}catch(e){}if(!d)return;desk=d;
+ if(!d.window){try{const s=await d.install.state();if(s==='available'||(s==='installed'&&d.install.open)){$('#inst').hidden=false;$('#inst').textContent=s==='installed'?'Open app':'Install as app';$('#inst').onclick=()=>d.install[s==='installed'?'open':'request']().catch(()=>{})}}catch(e){}return}
+ try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#0d1013';g.beginPath();g.roundRect(0,0,256,256,56);g.fill();g.fillStyle='#d9554a';g.beginPath();g.arc(128,128,46,0,7);g.fill();await d.app.dock.setIcon(c.toDataURL('image/png'))}catch(e){}
+ try{const st=await d.permissions.state();if(st['menu-bar']==='granted'){trayOn=true;liveBar()}if(st.notifications!=='granted'||st['menu-bar']!=='granted'){$('#alerts').hidden=false;$('#alerts').onclick=async()=>{try{const r=await d.permissions.request(['notifications','menu-bar']);trayOn=r['menu-bar']==='granted';$('#alerts').hidden=r.notifications==='granted'&&trayOn;liveBar()}catch(e){}}}}catch(e){}
+})();
+(async()=>{let d=null;try{d=await claude.use('db')}catch(e){}if(!d){$('#dbst').textContent='Saving is off in this view; changes last until you close the page.';return}db=d;$('#dbst').textContent='Loading your saved data...';
+ const tm=setTimeout(()=>{$('#dbst').textContent='Your saved data can’t be reached yet.'},10000);
+ const sub=(c,fn)=>db.collection(c).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(tm);$('#dbst').textContent='Everything here is saved.'}fn(s.docs.map(x=>x.data()));all()},()=>{clearTimeout(tm);$('#dbst').textContent='Saving is unavailable right now.'});
+ sub('runs',d=>{runs=d.sort((x,y)=>y.at<x.at?-1:1)});sub('lessons',d=>{lessons=d.sort((x,y)=>x.at<y.at?-1:1)});sub('agents',d=>{custom=d.map(x=>({...x,custom:true}))});
+ sub('entries',d=>{ents=d});sub('elims',d=>{elims=d.filter(x=>ANIMS.includes(x.agent)).sort((a,b)=>a.round-b.round)});sub('ideas',d=>{ideas=d});
+ db.collection('activity').orderBy('startedAt','desc').limit(40).onSnapshot(s=>{const prev=new Set(running().map(x=>x.id));acts=s.docs.map(x=>x.data());
+  if(lastBusy!==null&&desk&&desk.notification)for(const x of acts)if(prev.has(x.id)&&x.status!=='running')desk.notification.show({body:`${aname(x.agent)} ${x.status==='done'?'finished':x.status}${x.score!=null?`, score ${x.score}`:''}`}).catch(()=>{});
+  lastBusy=running().length;all()},()=>{});
+})();
+}</script>
