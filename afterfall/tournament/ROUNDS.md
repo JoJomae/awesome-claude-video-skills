@@ -59,3 +59,7 @@ From round 2 on there are no more eliminations. Chimera, Vellum, Marrow and Kiln
 | 1 | Vellum | SVG motion graphics | **74.5** | REVISION REQUIRED | 7 | 7 | 7 | 8 | 8 | 7 | 8 | 8 |
 | 2 | Scavenger | Open-source GitHub tools | **73.5** | REVISION REQUIRED | 7 | 7 | 7 | 7 | 8 | 7 | 8 | 8 |
 <!-- /auto:r3 -->
+
+## Paused in round 3
+
+The producer paused the tournament. Vellum v3 (74.5) and Scavenger v3 (73.5) are scored. Chimera, Kiln and Marrow were stopped mid-v3, with their work in progress committed in `animators/<id>/`. Any `submissions/<id>_v3.mp4` from them is unscored and may be incomplete. To resume: continue each stopped animator on its round 3 brief (`ROUND3_BRIEF.md` plus its v2 critique), then run `critic/round.py prep 3`, score, and `finalize 3 3`.
