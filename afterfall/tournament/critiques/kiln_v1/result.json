@@ -1,0 +1,27 @@
+{
+ "animator": "kiln",
+ "version": 1,
+ "round": 1,
+ "total": 67.0,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 0,
+ "tags": [
+  "card-typeface",
+  "creature-cropped",
+  "faceless-people",
+  "impact-weak",
+  "missing-card"
+ ],
+ "recurring": [],
+ "category": {
+  "character": 7,
+  "animation": 6,
+  "facial": 4,
+  "environment": 8,
+  "cinematography": 7,
+  "lighting": 8,
+  "storytelling": 7,
+  "pacing": 7
+ },
+ "inspector_pass": true
+}

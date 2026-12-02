@@ -38,3 +38,11 @@ Edit list is `timeline.py`; per-shot render step (twos/threes) is the `@shot(ste
   moves stay gentle.
 - Low-poly people are blocky; faces read only in the single close-up.
 - 4-sample Cycles leaves a little speckle in some soft-light areas (mostly hidden by grain).
+- Impact shockwave reads mostly as flash + dust whiteout; the ring itself is hard to see, and the flash dome
+  pokes through gaps between buildings as flat white shapes.
+- People are silhouette puppets with blocky heads; the rooftop embrace and the family read by pose only.
+- Render cost: 3D shots took 18.6 min at 960x540, 4 samples, 2 threads on the shared machine (load ~5), plus
+  ~2.5 min for edit/encode. Slow shots are rendered on threes and fast ones on twos, with blended in-betweens.
+
+## Versions
+- v1: first cut. 69.0 s, 8.3 MB, -13.2 LUFS integrated, mean brightness ~45.

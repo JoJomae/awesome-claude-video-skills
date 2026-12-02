@@ -16,7 +16,7 @@ _cache = {}
 def _bg(seed=1):
     """Charcoal card stock with soft mottling (paper grain is added later by the assembler)."""
     rnd = np.random.default_rng(seed)
-    base = np.array([20, 22, 28], np.float32)
+    base = np.array([30, 34, 42], np.float32)
     n = rnd.normal(0, 1, (H // 16, W // 16)).astype(np.float32)
     m = np.asarray(Image.fromarray(((n * 20) + 128).clip(0, 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32)
     img = base[None, None, :] + (m[..., None] - 128) * 0.06

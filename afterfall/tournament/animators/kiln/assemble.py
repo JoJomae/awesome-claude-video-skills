@@ -102,6 +102,7 @@ def frame(k):
         img = blender_frame(name, i, n)
         g, tint, lift = GRADE.get(name, (1, (1, 1, 1), 4))
         img = img * g * np.array(tint, np.float32) + lift
+        img = 255.0 * (np.clip(img, 0, 255) / 255.0) ** 0.82   # lift mids toward the 45-70 mean target
         img = bloom(img)
         if name == 's08_impact':
             fl = 0.0
