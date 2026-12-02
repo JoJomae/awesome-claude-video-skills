@@ -1,0 +1,28 @@
+{
+ "animator": "vellum",
+ "version": 1,
+ "round": 1,
+ "total": 70.5,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 0,
+ "tags": [
+  "action-too-subtle",
+  "audio-clipping",
+  "creature-cropped",
+  "creature-wrong-pose",
+  "no-reveal-ladder",
+  "trace-mosaic"
+ ],
+ "recurring": [],
+ "category": {
+  "character": 8,
+  "animation": 6,
+  "facial": 7,
+  "environment": 7,
+  "cinematography": 7,
+  "lighting": 7,
+  "storytelling": 8,
+  "pacing": 7
+ },
+ "inspector_pass": false
+}
