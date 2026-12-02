@@ -41,7 +41,7 @@ def lift(f, k):
     return f * (1 + k) / (1 + k * f)
 
 
-def calibrate(shots, default=54.0):
+def calibrate(shots, default=64.0):
     """Per-shot exposure: solve the lift k so the shot's mean (as the Inspector measures it) hits its target."""
     pap = paper()
     for s in shots:

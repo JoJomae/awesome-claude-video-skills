@@ -13,6 +13,6 @@ rm -rf "$WORK/frames"; mkdir -p "$WORK/frames"
 node "$HERE/render.js" "$BUILD" frames "$WORK/frames" 30 $DUR 2
 OUT="$HERE/../../submissions/vellum_v$V.mp4"
 ffmpeg -y -loglevel error -framerate 30 -i "$WORK/frames/f%05d.jpg" -i "$WORK/score.wav" \
-  -vf "curves=all=${CURVE:-0/0 0.25/0.31 0.5/0.6 1/1}" -c:v libx264 -preset slow -crf ${CRF:-23} -pix_fmt yuv420p -threads 2 \
+  -vf "curves=all=${CURVE:-0/0 0.25/0.32 0.5/0.63 1/1}" -c:v libx264 -preset slow -crf ${CRF:-26} -pix_fmt yuv420p -threads 2 \
   -c:a aac -b:a 160k -ar 48000 -movflags +faststart -t $DUR "$OUT"
 ls -la "$OUT"

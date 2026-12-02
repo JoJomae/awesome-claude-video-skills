@@ -280,10 +280,10 @@ def main(out, total):
     raw = out + '.raw.wav'
     wavfile.write(raw, SR, (st.T * 0.9).astype(np.float32))
     # 2-pass loudnorm to -14 LUFS
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', raw, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json',
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', raw, '-af', 'loudnorm=I=-14:TP=-2.0:LRA=11:print_format=json',
                         '-f', 'null', '-'], capture_output=True, text=True)
     js = json.loads(re.search(r'\{[^{}]*\}', r.stderr[r.stderr.rfind('{') - 2:], re.S).group(0))
-    af = ('loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={input_i}:measured_TP={input_tp}:measured_LRA={input_lra}:'
+    af = ('loudnorm=I=-14:TP=-2.0:LRA=11:measured_I={input_i}:measured_TP={input_tp}:measured_LRA={input_lra}:'
           'measured_thresh={input_thresh}:offset={target_offset}:linear=true').format(**js)
     subprocess.check_call(['ffmpeg', '-loglevel', 'error', '-y', '-i', raw, '-af', af, '-ar', str(SR), out])
     print('score', out, js['input_i'], '->', -14)

@@ -25,21 +25,42 @@
   clicks and bellow, and the final sting. It is normalised to -14 LUFS with a simple envelope limiter.
 
 ## Re-render
-    ./render.sh 1        # -> ../../submissions/vellum_v1.mp4  (CRF=24 ./render.sh N to override quality)
+    ./render.sh 2        # -> ../../submissions/vellum_v2.mp4  (defaults: CRF 26, midtone curve; override with CRF=/CURVE=)
 Intermediates go to /tmp/afterfall-vellum (traced creatures, grain, frames, wav). Delete
 /tmp/afterfall-vellum/build/creatures.json to force a re-trace (about 1.5 min). The full render takes about 5 min
 (2 Chromium workers, about 2 min of frames plus encode).
 Review stills: `node render.js /tmp/afterfall-vellum/build stills <outdir> 12.5 51 ...`
 
 ## Versions
-- v1: first cut. 67.0 s, 1280x720, 30 fps, -14 LUFS.
+- v1: first cut. 67.0 s, 1280x720, 30 fps, -14 LUFS. Critic: 70.5, REVISION REQUIRED.
+- v2 (from the round-1 critique):
+  - Cameo block restaged as a reveal ladder with habitats (scene/shots.js, section 11):
+    - Glassback: near-black silhouette on a rubble highway, only the eyes lit, with a faint rim on its crystals.
+    - Weeping Mother: medium shot at a forest tree line, with a foreground trunk for depth.
+    - Lantern Widow: close, hanging from a warehouse I-beam on a web line.
+    - Hollow Stag: full body (reverse-jointed legs) in an overgrown street for 0.85 s, then a cut to a close
+      two-shot right beside a frozen survivor's head.
+  - Lantern Widow re-traced from the sheet's HANGING / WAITING key pose (`widow_hang`). The light-sheet mask uses
+    ink darkness and chroma with no hole filling, and the facets are clipped to the traced silhouette so the thin
+    legs stay crisp. 3 degree sway about the web line, plus the abdomen pulse.
+  - Facets merged into large planes. SLIC superpixels go through a region-adjacency merge on Lab colour, about
+    100-340 planes per creature where v1 had 1000-2000. A second tone layer adds hard shadow and lit-sliver
+    polygons only where pixels depart strongly from their plane, which keeps eyes, teeth, claws and crystal edges
+    sharp.
+  - Actions made readable:
+    - Glassback head and neck: 2 degree anticipation dip, then 15 degrees up over 1.2 s, then hold.
+    - Weeping Mother jaw: two segments open 35 and 20 degrees, with the mouth cavity behind them.
+    - Hollow Stag: 20 degree turn toward camera (rotation plus foreshortening) as its eyes brighten.
+    - Rotated parts are drawn with in-between copies so no seam opens at the joint.
+  - Title builds faster: the slash lands in 0.3 s and the word is up by 0.45 s, so the empty slash-only build is gone.
+  - Audio: an envelope limiter, then a 4x-oversampled true-peak guard at -2.2 dBTP; after AAC encoding it
+    measures -2.6 dBTP. The final sting moves to 62.05 s, and the cut into the Stag close-up gets a sub hit.
+  - Midtones lifted with an ffmpeg curves pass (mean brightness 48.8). Encoded at CRF 26 to stay under 10 MB.
 
-## Known weaknesses (v1)
-- The traced creatures look like a mosaic of small facets (superpixels), not the sheets' large clean planes.
-  Fine detail (claws, teeth, thin spider legs) gets soft when upscaled.
-- Creature actions are rigid rotations of traced regions. The Weeping Mother's jaw split and the Stag's head turn
-  are small, and the seam around the moved part can show.
-- The people are simple. The couple's hands and arms are crude, and the faces are stylised. Runners are
-  silhouettes only.
-- The macro hints are fairly abstract at full-screen zoom. The antler "split" is an amber crack line drawn on.
-- Mean brightness is about 41/255 (cards and black frames pull it down), a little under the 45-70 target.
+## Known weaknesses (v2)
+- The hanging Widow comes from a small sheet thumbnail (about 190x140 px), so its legs are ragged and chunky in close-up.
+- The Weeping Mother's jaw split is clear in motion but still busy in a still frame: the traced mouth interior
+  blends with the cavity.
+- The Stag's "turn" is a 2D rotation with foreshortening, not a true redraw from a new angle.
+- The people are still simple and stylised. The couple's hands are crude.
+- The mutation macros (0:46-0:50) are still fairly abstract.

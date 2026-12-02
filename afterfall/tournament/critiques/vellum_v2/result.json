@@ -1,0 +1,25 @@
+{
+ "animator": "vellum",
+ "version": 2,
+ "round": 2,
+ "total": 77.0,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 0,
+ "tags": [
+  "action-hidden",
+  "creature-trace-quality",
+  "mutation-macros-crude"
+ ],
+ "recurring": [],
+ "category": {
+  "character": 8,
+  "animation": 7,
+  "facial": 7,
+  "environment": 8,
+  "cinematography": 8,
+  "lighting": 8,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "inspector_pass": true
+}
