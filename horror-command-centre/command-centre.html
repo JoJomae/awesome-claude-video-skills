@@ -251,7 +251,7 @@ dialog::backdrop{background:#000b}
 </ul>
 <h2 style="margin-top:26px">What you need to do</h2>
 <ol class="need">
-<li><b>Allow Reddit and YouTube for the research bot.</b> In claude.ai, open this cloud environment's settings, then Network, and add www.reddit.com, old.reddit.com, www.youtube.com and youtube.com. Or run the two research scripts on your PC.</li>
+<li><b>Run the Reddit scan on your PC.</b> The network now allows Reddit and YouTube (done 2 Dec), but Reddit blocks scripts from cloud servers. Run <span class="mono">python3 research/reddit_scan.py</span> on your PC and send Claude the output file.</li>
 <li><b>Install the three drafted skills</b> (horror-research, horror-script, horror-animation-rules) from the project folder into your Claude account under Settings, then Skills.</li>
 <li><b>Name the channel</b> and say whether it is Shorts only, long videos, or both.</li>
 <li><b>Pick the narrator voice.</b> The Voice director skill is tuned for the Professor Upgrade voice. A horror channel needs a slower, darker read.</li>
@@ -261,8 +261,8 @@ dialog::backdrop{background:#000b}
 </ol></div>
 <aside class="pane"><h2>What Claude can't do</h2>
 <ul class="need">
-<li>Browse Reddit from this cloud session. The network blocks it, my request to allow it was rejected, and web search refuses reddit.com.</li>
-<li>Watch YouTube videos. It can read titles, view counts and auto-captions with yt-dlp once YouTube is allowed, but it can't see the pictures.</li>
+<li>Read Reddit from this cloud session. Reddit blocks requests from cloud servers, and web search refuses reddit.com.</li>
+<li>Watch YouTube videos. From the cloud it can read titles, view counts and lengths (158 videos scanned on 2 Dec); YouTube rate-limits caption downloads here, so caption study works best from your PC.</li>
 <li>Actually delete an agent on its own. Deletion waits for your confirmation.</li>
 <li>Render inside this page. The sandbox writes plans and critiques; real MP4s are made in Claude Code with Python, Blender or HyperFrames.</li>
 <li>Use paid generators or copy anyone's story, characters or footage.</li>
