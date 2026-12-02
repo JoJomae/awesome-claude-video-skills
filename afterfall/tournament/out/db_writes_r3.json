@@ -4,5 +4,11 @@
   "collection": "submissions",
   "doc_id": "vellum_v3",
   "file_path": "/home/user/awesome-claude-video-skills/afterfall/tournament/out/sub_vellum_v3.json"
+ },
+ {
+  "op": "set",
+  "collection": "submissions",
+  "doc_id": "scavenger_v3",
+  "file_path": "/home/user/awesome-claude-video-skills/afterfall/tournament/out/sub_scavenger_v3.json"
  }
 ]

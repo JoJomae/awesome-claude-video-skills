@@ -57,4 +57,5 @@ From round 2 on there are no more eliminations. Chimera, Vellum, Marrow and Kiln
 | Rank | Animator | Approach | Total | Decision | Chara | Anima | Facia | Envir | Cinem | Light | Story | Pacin |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | Vellum | SVG motion graphics | **74.5** | REVISION REQUIRED | 7 | 7 | 7 | 8 | 8 | 7 | 8 | 8 |
+| 2 | Scavenger | Open-source GitHub tools | **73.5** | REVISION REQUIRED | 7 | 7 | 7 | 7 | 8 | 7 | 8 | 8 |
 <!-- /auto:r3 -->

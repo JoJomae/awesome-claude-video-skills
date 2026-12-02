@@ -1,0 +1,29 @@
+{
+ "id": "scavenger_v3",
+ "animator": "scavenger",
+ "version": 3,
+ "round": 3,
+ "total": 73.5,
+ "decision": "REVISION REQUIRED",
+ "critical": 0,
+ "cats": {
+  "character": 7,
+  "animation": 7,
+  "facial": 7,
+  "environment": 7,
+  "cinematography": 8,
+  "lighting": 7,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "summary": "Every v2 fix landed. The Glassback is now a deep, armoured, arched body with clustered fractured plates. The Stag has a hollow ribcage, three layers of pymunk hide and twisted antlers. The Widow has thicker high-kneed huntsman legs on a visible descent. The couple finally act. Every cameo runs at least 2.5 s. The Stag skull close-up's eye glows stack into an '8', and the Stag is small in its full-body shot.",
+ "fixes": [
+  "Fix the Stag skull close-up eye glitch at 01:02: hide the far eye until the turn passes 45\u00b0",
+  "Frame the Stag full-body shot larger (it shrank for antler headroom; pull the camera back less and crop the antler tips)",
+  "Mutation inserts: give the fungus one sheet-like shelf detail and a growth action",
+  "Loosen the watchers at 00:34 (one weight shift each)"
+ ],
+ "video": "renders/scavenger_v3.mp4",
+ "contact": "posters/scavenger_v3.jpg",
+ "at": "2026-12-02T11:44:45Z"
+}

@@ -1,0 +1,25 @@
+{
+ "animator": "scavenger",
+ "version": 3,
+ "round": 3,
+ "total": 73.5,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 0,
+ "tags": [
+  "creature-framing",
+  "mutation-macros-crude",
+  "pose-glitch"
+ ],
+ "recurring": [],
+ "category": {
+  "character": 7,
+  "animation": 7,
+  "facial": 7,
+  "environment": 7,
+  "cinematography": 8,
+  "lighting": 7,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "inspector_pass": true
+}
