@@ -34,6 +34,23 @@ The reference sheets are in `afterfall/creature-refs/`. Study them before you de
 - **The Lantern Widow** (`lantern-widow.png`): a mutated huntsman spider with a 6.5 m leg span. Long, branch-like, jointed legs; a dark angular cephalothorax with several small amber eyes; a huge **translucent abdomen glowing warm yellow** with glowing organisms inside. It hangs from ceilings on web.
 - **The Hollow Stag** (`hollow-stag.png`): a mutated red deer, 3.2 m. A **bare elongated skull** with amber eyes; huge twisted branching antlers; a **hollow, exposed ribcage with an amber glow inside**; long **reverse-jointed** legs; torn, layered, fibrous hide hanging in strips; fibrous tendrils along the back.
 
+## Rule from round 2: animate the monsters, don't paste the concept art
+
+The creature sheets are **reference only**. From round 2 on:
+
+- **No sheet pixels in frame.** Cut-outs, crops, upscales, warps or mesh-deforms of the sheet art aren't allowed. Neither is auto-tracing the sheet images into polygons. The sheets may be used to measure proportions, pick colours, and as a drawing guide you build over by hand.
+- **Each creature is a built, rigged character.** Use authored vector or polygon parts, procedural geometry, or 3D meshes. Use separate articulated parts (head, jaw, neck, spine or body segments, every leg with at least 2–3 joints, tail, antlers, abdomen) with pivots and a hierarchy.
+- **It must really move, not just hold a pose.** Each cameo needs:
+  - body motion: breathing, weight shifts, or a walk, crawl, stalk or descend cycle with legs that move in a believable gait;
+  - one signature action: the Glassback raising its head and flicking its tongue; the Weeping Mother's segmented jaw splitting as she "cries"; the Lantern Widow descending on silk, legs flexing, abdomen pulsing; the Hollow Stag stepping on reverse-jointed legs and turning its skull;
+  - secondary motion: tail sway, hanging hide strips, fungus, leg follow-through, glow pulses.
+- Stay on-model: silhouette, proportions, signature features and palette must match the sheet. The Critic checks these against the sheets.
+- The look stays the style guide's: flat faceted planes, 2–3 tones, no outlines.
+
+The Critic treats any sheet pixels in frame, or a creature that is only a still image warped, as a **Critical** issue (it blocks approval) and scores it 4/10 or lower in Animation quality and Character consistency.
+
+Render budget is raised to about 25 minutes.
+
 ## Look (the Afterfall style bible)
 
 Read `afterfall/STYLE_GUIDE.md` (a mirror of the doc "SCP Animated Style Guide (for AFTERFALL)"). The main points:

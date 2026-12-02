@@ -33,3 +33,8 @@ Full reports: `critiques/<id>_v1/critique_report.md`.
 ## Rule change after round 1
 
 From round 2 on there are no more eliminations. Chimera, Vellum, Marrow and Kiln all revise every round through to the final round (round 4, v4). The highest score in the final round wins. Every animator's render is shared after each round. Scavenger's agent, pipeline and v1 output are kept, not deleted.
+
+## Producer changes before round 2 finished
+
+- **Scavenger is reinstated** for round 2. All five animators run to the final round, with no eliminations.
+- **New rule: animate the monsters.** The concept art is reference only. Creatures must be built, rigged and animated, with no sheet pixels in frame and no auto-tracing (see BRIEF.md). Vellum's first v2 (77.0) was made before this rule. It is archived as `submissions/vellum_v2-prerule.mp4` with its critique in `critiques/vellum_v2-prerule/`, and Vellum is re-rendering v2 under the rule.
