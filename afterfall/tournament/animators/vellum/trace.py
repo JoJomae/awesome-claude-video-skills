@@ -11,13 +11,13 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/afterfall-vellum/build/creatur
 JOBS = {
  'glassback':   ('glassback.png', (750, 55, 1250, 228), 3, 15, 10, True),
  'mother':      ('weeping-mother.png', (495, 35, 770, 292), 3, 13, 10, True),
- 'widow':       ('lantern-widow.png', (310, 40, 545, 284), 3, 11, 22, True),
+ 'widow':       ('lantern-widow.png', (310, 40, 545, 279), 3, 11, 22, True),
  'stag':        ('hollow-stag.png', (540, 45, 780, 362), 3, 11, 9, True),
  # macro detail panels (full rect, no mask)
- 'm_crystal':   ('glassback.png', (533, 380, 755, 520), 4, 22, 0, False),
- 'm_fungus':    ('weeping-mother.png', (407, 612, 553, 762), 5, 24, 0, False),
- 'm_abdomen':   ('lantern-widow.png', (805, 393, 958, 545), 5, 22, 0, False),
- 'm_antler':    ('hollow-stag.png', (378, 458, 556, 600), 4, 18, 0, False),
+ 'm_crystal':   ('glassback.png', (533, 380, 755, 520), 4, 13, 0, False),
+ 'm_fungus':    ('weeping-mother.png', (407, 612, 553, 762), 5, 15, 0, False),
+ 'm_abdomen':   ('lantern-widow.png', (805, 393, 958, 545), 5, 15, 0, False),
+ 'm_antler':    ('hollow-stag.png', (378, 458, 556, 600), 4, 12, 0, False),
 }
 
 def mask_for(im, th):
@@ -75,6 +75,7 @@ def trace(sheet, box, S, facet, th, masked):
         if bg is not None and not glow:
             dl = np.sqrt(((np.median(labbig[sm > 0], 0) - bg) ** 2).sum())
             if dl < th + 3: continue
+            if th >= 20 and hv[2] > 120 and hv[1] < 70: continue  # light-paper sheet: drop paper rim
         keep[sm > 0] = 1
         cnts, _ = cv2.findContours(sm, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         for c in cnts:
@@ -95,7 +96,12 @@ def trace(sheet, box, S, facet, th, masked):
         if len(a) >= 3: polys.append([path(a), hexc(col), 2])
     base = []
     if masked:
-        keep = cv2.morphologyEx(keep, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+        keep = cv2.morphologyEx(keep, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        holes = ndi.binary_fill_holes(keep) & ~keep.astype(bool)
+        hl, hn = ndi.label(holes)
+        if hn:
+            hs = ndi.sum(holes, hl, range(1, hn + 1))
+            keep[np.isin(hl, 1 + np.where(hs < 2500)[0])] = 1
         cnts, _ = cv2.findContours(keep, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
         dark = np.percentile(big[keep > 0], 20, axis=0)
         for c in cnts:

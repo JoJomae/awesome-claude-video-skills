@@ -32,10 +32,24 @@ def main(only=None):
             s = sessions.setdefault(model, new_session(model))
             a = np.asarray(remove(im, session=s, only_mask=True), dtype=np.float32) / 255.0
             a = np.clip((a - 0.08) / 0.84, 0, 1) ** g
-            rgba = np.dstack([np.asarray(im), (a * 255).astype(np.uint8)])
+            rgb = np.asarray(im).astype(np.float32)
+            if name == 'widow':
+                # the sheet's parchment shows through the translucent shell: push pale low-saturation pixels to dark slate
+                mx, mn = rgb.max(2), rgb.min(2)
+                pale = np.clip((mn - 120) / 60, 0, 1) * np.clip(1 - (mx - mn) / 50, 0, 1)
+                rgb = rgb * (1 - pale[..., None] * 0.72)
+                h = a.shape[0]; a[int(h * 0.965):] = 0
+                a = np.clip((a - 0.3) / 0.4, 0, 1) * (1 - 0.8 * pale * (np.arange(a.shape[0])[:, None] > a.shape[0] * 0.42))
+            rgba = np.dstack([rgb.clip(0, 255).astype(np.uint8), (a * 255).astype(np.uint8)])
             Image.fromarray(rgba, 'RGBA').save(os.path.join(OUT, name + '.png'))
         else:
             im.convert('RGBA').save(os.path.join(OUT, name + '.png'))
+        # amber glow mask (eyes, abdomen, ribcage) for emission in Blender
+        rgb = np.asarray(im).astype(np.float32)
+        r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        m = np.clip((r - b - 70) / 70, 0, 1) * np.clip((r - 120) / 60, 0, 1) * np.clip((g - 70) / 60, 0, 1)
+        mi = Image.fromarray((m * 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(1.5))
+        mi.save(os.path.join(OUT, name + '_glow.png'))
         print('cut', name, im.size)
 
 if __name__ == '__main__':

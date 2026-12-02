@@ -1,0 +1,28 @@
+{
+ "animator": "marrow",
+ "version": 1,
+ "round": 1,
+ "total": 69.5,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 0,
+ "tags": [
+  "audio-clipping",
+  "low-exposure",
+  "meteor-unreadable",
+  "mutation-macros-crude",
+  "no-anticipation",
+  "non-diegetic-text"
+ ],
+ "recurring": [],
+ "category": {
+  "character": 8,
+  "animation": 6,
+  "facial": 7,
+  "environment": 7,
+  "cinematography": 7,
+  "lighting": 6,
+  "storytelling": 8,
+  "pacing": 7
+ },
+ "inspector_pass": false
+}

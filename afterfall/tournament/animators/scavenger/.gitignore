@@ -1,0 +1,9 @@
+# big intermediates live in /tmp/afterfall-scavenger (frames, models, venv, caches)
+__pycache__/
+*.pyc
+*.mp4
+*.wav
+*.onnx
+*.pb
+frames/
+build/

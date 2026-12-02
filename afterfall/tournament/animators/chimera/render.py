@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""CHIMERA render entry point.
+
+  python3 render.py                 full render -> submissions/chimera_v<N>.mp4
+  python3 render.py --stills        one still per shot -> /tmp/afterfall-chimera/stills/ + contact sheet
+  python3 render.py --only 23_glassback [--at 1.5]   preview a single shot (mp4 or still)
+
+Shots are driven by shots.json (renderer per shot). Frames are composited in
+numpy/OpenCV, encoded in 2 parallel chunks, then an ffmpeg filter-graph pass
+does grade, vignette, film grain, faststart and muxes the synthesised score.
+"""
+import os, sys, json, time, argparse, subprocess
+import numpy as np
+import cv2
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from lib.common import W, H, FPS, paper, tu8
+from lib import shots as S
+
+TMP = '/tmp/afterfall-chimera'
+SUB = os.path.abspath(os.path.join(HERE, '..', '..', 'submissions'))
+
+
+def load():
+    d = json.load(open(os.path.join(HERE, 'shots.json')))['shots']
+    t = 0.0
+    for s in d:
+        s['start'] = round(t, 4)
+        t += s['dur']
+    return d, round(t, 4)
+
+
+def render_shot(s, lt):
+    return S.REGISTRY[s['r']](lt, s['dur'], **s.get('p', {}))
+
+
+def frame(shots, t):
+    i = 0
+    for j, s in enumerate(shots):
+        if t >= s['start'] - 1e-6:
+            i = j
+    s = shots[i]
+    lt = t - s['start']
+    f = render_shot(s, lt)
+    d = s.get('dissolve', 0)
+    if d and lt < d and i > 0:
+        p = shots[i - 1]
+        g = render_shot(p, p['dur'] + lt)
+        a = lt / d
+        f = g * (1 - a) + f * a
+    # paper grain + sparse dark specks on every frame
+    f = f * paper()
+    return tu8(f)
+
+
+def chunk(args):
+    shots, n0, n1, out = args
+    cv2.setNumThreads(1)
+    p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
+                          '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '10',
+                          '-threads', '1', '-pix_fmt', 'yuv444p', out], stdin=subprocess.PIPE)
+    for n in range(n0, n1):
+        p.stdin.write(frame(shots, n / FPS).tobytes())
+    p.stdin.close()
+    p.wait()
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--stills', action='store_true')
+    ap.add_argument('--only')
+    ap.add_argument('--at', type=float)
+    ap.add_argument('--version', default='1')
+    ap.add_argument('--workers', type=int, default=2)
+    a = ap.parse_args()
+    shots, total = load()
+    os.makedirs(TMP, exist_ok=True)
+    if a.stills:
+        os.makedirs(TMP + '/stills', exist_ok=True)
+        for s in shots:
+            for frac in (0.15, 0.6, 0.95):
+                t = s['start'] + s['dur'] * frac
+                cv2.imwrite(f"{TMP}/stills/{s['id']}_{int(frac*100):02d}.jpg", cv2.cvtColor(frame(shots, t), cv2.COLOR_RGB2BGR))
+        print('stills done')
+        return
+    if a.only:
+        s = [x for x in shots if x['id'] == a.only][0]
+        if a.at is not None:
+            img = frame(shots, s['start'] + a.at)
+            cv2.imwrite(f"{TMP}/only.jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+        else:
+            n0, n1 = int(round(s['start'] * FPS)), int(round((s['start'] + s['dur']) * FPS))
+            chunk((shots, n0, n1, f"{TMP}/only.mp4"))
+        return
+    t0 = time.time()
+    nf = int(round(total * FPS))
+    k = a.workers
+    from multiprocessing import Pool
+    bounds = [int(nf * i / k) for i in range(k + 1)]
+    jobs = [(shots, bounds[i], bounds[i + 1], f'{TMP}/chunk{i}.mp4') for i in range(k)]
+    with Pool(k) as pool:
+        outs = pool.map(chunk, jobs)
+    print(f'frames done in {time.time() - t0:.0f}s')
+    with open(f'{TMP}/chunks.txt', 'w') as fh:
+        for o in outs:
+            fh.write(f"file '{o}'\n")
+    # score
+    subprocess.check_call([sys.executable, os.path.join(HERE, 'audio.py'), f'{TMP}/score.wav', str(total)])
+    os.makedirs(SUB, exist_ok=True)
+    out = os.path.join(SUB, f'chimera_v{a.version}.mp4')
+    # post: grade + vignette + temporal film grain (ffmpeg filter graph)
+    vf = ('eq=contrast=1.06:saturation=0.92:gamma=0.97,'
+          'colorbalance=bs=0.03:bm=0.015:rh=0.01,'
+          'vignette=angle=PI/4.6,'
+          'noise=c0s=5:c0f=t+u,'
+          'format=yuv420p')
+    subprocess.check_call(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{TMP}/chunks.txt',
+                           '-i', f'{TMP}/score.wav', '-vf', vf, '-c:v', 'libx264', '-preset', 'slow', '-crf', '23',
+                           '-maxrate', '1050k', '-bufsize', '2100k', '-threads', '2',
+                           '-r', str(FPS), '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-movflags', '+faststart',
+                           '-t', str(total), out])
+    print('wrote', out, f'{time.time() - t0:.0f}s')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,18 @@
+#!/bin/bash
+# VELLUM: full rebuild + render of the AFTERFALL trailer.
+#   ./render.sh [version]     -> ../../submissions/vellum_v<version>.mp4  (default 1)
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"
+V=${1:-1}
+WORK=/tmp/afterfall-vellum
+export BUILD=$WORK/build
+DUR=67
+"$HERE/build.sh"
+OMP_NUM_THREADS=2 python3 "$HERE/audio.py" "$WORK/score.wav" $DUR
+rm -rf "$WORK/frames"; mkdir -p "$WORK/frames"
+node "$HERE/render.js" "$BUILD" frames "$WORK/frames" 30 $DUR 2
+OUT="$HERE/../../submissions/vellum_v$V.mp4"
+ffmpeg -y -loglevel error -framerate 30 -i "$WORK/frames/f%05d.jpg" -i "$WORK/score.wav" \
+  -c:v libx264 -preset slow -crf ${CRF:-23} -pix_fmt yuv420p -threads 2 \
+  -c:a aac -b:a 160k -ar 48000 -movflags +faststart -t $DUR "$OUT"
+ls -la "$OUT"

@@ -1,0 +1,7 @@
+# keep big/generated files out of the repo
+*.mp4
+*.wav
+*.jpg
+*.png
+frames/
+build/

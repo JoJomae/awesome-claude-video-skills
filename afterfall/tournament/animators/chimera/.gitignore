@@ -1,0 +1,7 @@
+# keep big intermediates out of the repo (they live in /tmp/afterfall-chimera)
+*.mp4
+*.wav
+*.npy
+*.npz
+__pycache__/
+lib/__pycache__/

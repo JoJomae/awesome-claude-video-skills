@@ -1,0 +1,5 @@
+# keep big intermediates out of the repo (they live in /tmp/afterfall-marrow)
+*.mp4
+*.wav
+*.png
+__pycache__/

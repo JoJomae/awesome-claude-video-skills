@@ -27,6 +27,10 @@ CROPS = {
     'hs_head34': ('hollow-stag',    (380, 460, 556, 628)),
 }
 
+# macro detail panels (label-free boxes) for the mutation-hint inserts
+PANELS = [('glassback', (936, 380, 1116, 520)), ('weeping-mother', (410, 614, 548, 762)),
+          ('lantern-widow', (580, 392, 795, 545)), ('hollow-stag', (886, 460, 1010, 604))]
+
 
 def main(names=None):
     sr = cv2.dnn_superres.DnnSuperResImpl_create()
@@ -48,6 +52,21 @@ def main(names=None):
         cut.save(dst)
         up_rgb.save(os.path.join(OUT, k + '_full.png'))
         print('asset', k, cut.size, flush=True)
+    for sheet, box in PANELS:
+        key = f'{sheet}_{box[0]}_{box[1]}_{box[2]}_{box[3]}'
+        dst = os.path.join(OUT, 'panel_' + key + '.png')
+        if os.path.exists(dst):
+            continue
+        im = Image.open(os.path.join(REFS, sheet + '.png')).convert('RGB').crop(box)
+        up = sr.upsample(cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR))
+        up = Image.fromarray(cv2.cvtColor(up, cv2.COLOR_BGR2RGB))
+        if sheet == 'lantern-widow':  # light parchment background -> cut out and put on charcoal
+            cut = remove(up, session=sess, post_process_mask=True)
+            bg = Image.new('RGB', up.size, (20, 24, 33))
+            bg.paste(cut, (0, 0), cut)
+            up = bg
+        up.save(dst)
+        print('panel', key, up.size, flush=True)
 
 
 if __name__ == '__main__':

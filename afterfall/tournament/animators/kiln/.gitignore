@@ -1,0 +1,6 @@
+# big intermediates live in /tmp/afterfall-kiln; never commit anything heavy from here
+*.png
+*.mp4
+*.wav
+*.blend
+__pycache__/

@@ -10,11 +10,11 @@ from .common import REFS, CACHE
 CROPS = {
     'gb_side':  ('glassback', (757, 58, 1245, 252), 'dark', 6),
     'gb_plate': ('glassback', (936, 380, 1115, 518), 'none', 0),
-    'wm_side':  ('weeping-mother', (278, 382, 414, 520), 'none', 0),
+    'wm_side':  ('weeping-mother', (278, 382, 416, 520), 'none', 0),
     'wm_split': ('weeping-mother', (420, 382, 558, 520), 'none', 0),
     'wm_body':  ('weeping-mother', (522, 42, 778, 296), 'dark', 6),
     'wm_fung':  ('weeping-mother', (409, 616, 549, 752), 'none', 0),
-    'lw_front': ('lantern-widow', (318, 44, 538, 290), 'light', 4),
+    'lw_front': ('lantern-widow', (318, 50, 538, 290), 'light', 4),
     'lw_int':   ('lantern-widow', (807, 395, 955, 542), 'none', 0),
     'hs_34':    ('hollow-stag', (374, 452, 558, 628), 'none', 0),
     'hs_body':  ('hollow-stag', (548, 44, 768, 372), 'dark', 6),
