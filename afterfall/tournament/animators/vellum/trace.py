@@ -25,6 +25,7 @@ def mask_for(im, th):
     border = np.concatenate([lab[:3].reshape(-1, 3), lab[-3:].reshape(-1, 3),
                              lab[:, :3].reshape(-1, 3), lab[:, -3:].reshape(-1, 3)])
     bg = np.median(border, 0)
+    mask_for.bg = bg
     d = np.sqrt(((lab - bg) ** 2).sum(-1))
     m = (d > th).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
@@ -61,6 +62,9 @@ def trace(sheet, box, S, facet, th, masked):
     seg = slic(rgb, n_segments=nseg, compactness=12, mask=mb.astype(bool), start_label=1, enforce_connectivity=True)
     hsv = cv2.cvtColor(big, cv2.COLOR_BGR2HSV)
     polys = []
+    keep = np.zeros_like(mb)
+    labbig = cv2.cvtColor(big, cv2.COLOR_BGR2LAB).astype(float)
+    bg = getattr(mask_for, 'bg', None) if masked else None
     eps = 0.9 * S if facet > 12 else 0.7 * S
     for lab in range(1, seg.max() + 1):
         sm = (seg == lab).astype(np.uint8)
@@ -68,6 +72,10 @@ def trace(sheet, box, S, facet, th, masked):
         col = np.median(big[sm > 0], 0)
         hv = np.median(hsv[sm > 0], 0)
         glow = 1 if (hv[1] > 110 and hv[2] > 140 and 8 < hv[0] < 35) else 0
+        if bg is not None and not glow:
+            dl = np.sqrt(((np.median(labbig[sm > 0], 0) - bg) ** 2).sum())
+            if dl < th + 3: continue
+        keep[sm > 0] = 1
         cnts, _ = cv2.findContours(sm, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         for c in cnts:
             if cv2.contourArea(c) < 4: continue
@@ -87,10 +95,11 @@ def trace(sheet, box, S, facet, th, masked):
         if len(a) >= 3: polys.append([path(a), hexc(col), 2])
     base = []
     if masked:
-        cnts, _ = cv2.findContours(mb, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        dark = np.percentile(big[mb > 0], 20, axis=0)
+        keep = cv2.morphologyEx(keep, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+        cnts, _ = cv2.findContours(keep, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+        dark = np.percentile(big[keep > 0], 20, axis=0)
         for c in cnts:
-            if cv2.contourArea(c) < 20: continue
+            if abs(cv2.contourArea(c)) < 20: continue
             base.append(path(cv2.approxPolyDP(c, 0.6 * S, True)))
         basecol = hexc(dark)
     else:
@@ -102,9 +111,10 @@ def preview(d, fn):
     img = np.full((d['h'], d['w'], 3), 40, np.uint8)
     def pts(p): return np.array([[float(v) for v in q.split(',')] for q in p[1:-1].split('L')], np.int32)
     bc = tuple(int(d['basecol'][i:i+2], 16) for i in (5, 3, 1))
-    for b in d['base']: cv2.fillPoly(img, [pts(b)], bc)
+    cv2.fillPoly(img, [pts(b) for b in d['base']], bc)
     for p, c, g in d['polys']:
-        cv2.fillPoly(img, [pts(p)], tuple(int(c[i:i+2], 16) for i in (5, 3, 1)))
+        col = tuple(int(c[i:i+2], 16) for i in (5, 3, 1))
+        cv2.fillPoly(img, [pts(p)], col); cv2.polylines(img, [pts(p)], True, col, 2)
     cv2.imwrite(fn, img)
 
 if __name__ == '__main__':
