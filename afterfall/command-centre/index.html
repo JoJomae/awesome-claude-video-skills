@@ -1,0 +1,371 @@
+<title>Afterfall command centre</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications","menu-bar"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the field desk of a survivor archive; terse dossier labels, plain sentences.
+   IDEA: the creature reference sheets. Charcoal board, bone label tabs, one red slash for danger.
+   PICTURE: the pipeline strip as a row of dossier tabs; the tournament as a standings board with strike-throughs.
+   COLOUR and TYPE: charcoal #16171a, panel #202226, bone #d8ccb4, red #b3261e, amber #e0a32a (glow only). Oswald caps, Barlow, Plex Mono for numbers.
+   LAYOUT: title and tabs, pipeline full width, agent cards below; tournament, skills, sandbox and log on their own tabs. */
+:root{color-scheme:dark;--bg:#16171a;--panel:#202226;--panel2:#2a2c31;--ink:#e9e2d2;--sl:#a29b8c;--ln:#34363b;--bone:#d8ccb4;--bonei:#1a1a1c;--red:#b3261e;--redt:#e0675d;--amb:#e0a32a;--ok:#8fc79a;--bad:#e0675d;--f-d:Oswald,"Arial Narrow",Impact,sans-serif;--f-b:Barlow,system-ui,sans-serif;--f-m:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;background-image:radial-gradient(#ffffff06 1px,transparent 1px);background-size:5px 5px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bonei)}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(16px,5vw,env(safe-area-inset-left,0px));padding-right:max(16px,5vw,env(safe-area-inset-right,0px))}.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,54px)/1 var(--f-d);margin:0 0 8px;text-transform:uppercase;letter-spacing:.02em;text-wrap:balance}
+h1 .sl{display:block;width:150px;height:6px;margin-top:10px;background:repeating-linear-gradient(115deg,var(--red) 0 14px,transparent 14px 20px)}
+h2{font:600 22px/1.15 var(--f-d);margin:0 0 12px;text-transform:uppercase;letter-spacing:.04em}
+h3{font:600 17px/1.2 var(--f-d);margin:0 0 4px;text-transform:uppercase;letter-spacing:.03em}
+.tag{display:inline-block;background:var(--bone);color:var(--bonei);font:600 13px var(--f-d);letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;clip-path:polygon(0 0,100% 0,96% 100%,0 100%)}
+.sub{color:var(--sl);margin:0}.small{font-size:13px;color:var(--sl)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+nav a{padding:8px 16px;text-decoration:none;color:var(--ink);border:1px solid var(--ln);font:600 15px var(--f-d);letter-spacing:.06em;text-transform:uppercase;min-height:44px;display:inline-flex;align-items:center;background:var(--panel)}
+nav a[aria-current=page]{background:var(--bone);color:var(--bonei);border-color:var(--bone)}
+.stats{display:flex;flex-wrap:wrap;gap:10px 30px;margin-top:16px}.stats b{font:600 24px/1.1 var(--f-m);display:block}
+.slab{background:var(--red);color:#fff;padding:0 8px}
+.view{display:none}.view.on{display:block}
+.pipe{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));position:relative;margin:8px 0 28px;background:var(--panel);border:1px solid var(--ln);padding:22px 10px}
+.pipe:before{content:"";position:absolute;left:7%;right:7%;top:46px;height:2px;background:repeating-linear-gradient(90deg,var(--sl) 0 8px,transparent 8px 14px)}
+.st{text-align:center;position:relative;padding:0 4px}
+.dot{width:50px;height:50px;margin:0 auto 8px;background:var(--bg);border:2px solid var(--bone);display:grid;place-items:center;font:600 18px var(--f-m);position:relative;z-index:1;transform:rotate(45deg)}.dot span{transform:rotate(-45deg)}
+.st.hum .dot{background:var(--bone);color:var(--bonei)}.st.crit .dot{border-color:var(--red);box-shadow:0 0 0 3px #b3261e44}
+.st .nm{font:600 14px var(--f-d);text-transform:uppercase;letter-spacing:.06em}.st .tok{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px}
+.tok button{font:600 13px var(--f-b);border:1px solid var(--ln);background:var(--bg);color:var(--ink);padding:4px 10px;cursor:pointer;min-height:32px}
+.tok button.out{text-decoration:line-through;color:var(--sl)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:var(--panel);padding:18px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--ln);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.card:hover,.card:focus-visible{border-color:var(--bone)}
+.card.out{opacity:.55}
+.role{font-size:13px;color:var(--sl);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:2px 9px;border:1px solid var(--ln);background:var(--bg);white-space:nowrap}
+.chip.ess{background:var(--bone);color:var(--bonei);border-color:var(--bone);font-weight:700}
+.chip.sug,.chip.dr{border-style:dashed;color:var(--sl)}
+.chip.red{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.chip.amb{border-color:var(--amb);color:var(--amb)}
+.score{font:600 18px var(--f-m)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button.b,.b{font:600 15px var(--f-d);letter-spacing:.06em;text-transform:uppercase;min-height:44px;padding:0 18px;border:1px solid var(--bone);background:var(--bone);color:var(--bonei);cursor:pointer}
+button.g{background:transparent;color:var(--ink);border-color:var(--ln)}button:disabled{opacity:.45;cursor:not-allowed}
+button.y{background:var(--red);color:#fff;border-color:var(--red)}
+:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+input,select,textarea{font:16px var(--f-b);color:var(--ink);background:var(--bg);border:1px solid var(--ln);padding:10px 12px;width:100%;min-height:44px}
+label{font-weight:600;font-size:14px;display:block;margin:12px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+th{font:600 13px var(--f-d);color:var(--sl);text-transform:uppercase;letter-spacing:.06em}td.c,th.c{text-align:center}
+td.num{font-family:var(--f-m);text-align:center;white-space:nowrap}
+.on-dot{display:inline-block;width:12px;height:12px;background:var(--ink);transform:rotate(45deg)}.on-dot.ess{background:var(--bone);box-shadow:0 0 0 2px var(--red)}
+.sb{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px}
+.pane{background:var(--panel);border:1px solid var(--ln);padding:18px}
+#out{white-space:pre-wrap;min-height:220px;max-height:520px;overflow:auto;background:var(--bg);border:1px solid var(--ln);padding:14px;margin:0;font:15px/1.6 var(--f-b)}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.ck{background:var(--bg);border:1px solid var(--ln);padding:10px}.ck b{display:block;font:600 20px var(--f-m)}
+.big{font:600 clamp(34px,6vw,52px)/1 var(--f-m)}
+mark{background:var(--red);color:#fff;padding:0 3px}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
+.rules{font-size:13px;color:var(--sl);border-left:3px solid var(--red);padding-left:10px;margin-top:14px}
+.bar{height:8px;background:var(--ln);overflow:hidden}.bar i{display:block;height:100%;background:var(--bone)}
+dialog{border:1px solid var(--ln);padding:0;max-width:680px;width:calc(100% - 24px);background:var(--panel);color:var(--ink)}dialog::backdrop{background:#000b}
+.dlg{padding:22px}.x{float:right}
+.scroll{overflow-x:auto}details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:32px}
+.live{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bonei);color:var(--ink);padding-block:10px;padding-left:max(16px,5vw,env(safe-area-inset-left,0px));padding-right:max(16px,5vw,env(safe-area-inset-right,0px));font-size:15px;border-bottom:1px solid var(--ln)}
+.live .in{max-width:1240px;margin:0 auto;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
+.pulse{width:10px;height:10px;background:#5a5d63;flex:none;transform:rotate(45deg)}.live.busy .pulse{background:var(--red)}
+.live.busy{box-shadow:inset 0 -3px 0 var(--red)}
+.live b{font-weight:700}.live button{font:600 14px var(--f-d);letter-spacing:.05em;text-transform:uppercase;min-height:36px;padding:0 14px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.live .sp{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.feed{list-style:none;margin:0;padding:0}.feed li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln);align-items:baseline}
+.st-running{color:var(--amb);font-weight:700}.st-done{color:var(--ok);font-weight:700}.st-failed,.st-stalled{color:var(--bad);font-weight:700}.st-stopped{color:var(--sl);font-weight:700}
+.runtag{background:var(--red);color:#fff;font:600 11px var(--f-d);letter-spacing:.08em;text-transform:uppercase;padding:2px 8px}
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:22px;align-items:start}@media(max-width:900px){.cols{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.live.busy .pulse{animation:lp 1.2s ease-in-out infinite}@keyframes lp{50%{opacity:.25}}}
+.empty{color:var(--sl);padding:20px;text-align:center;border:1px dashed var(--ln)}
+/* tournament */
+.tbanner{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;margin-bottom:22px}@media(max-width:900px){.tbanner{grid-template-columns:1fr}}
+.leader{display:flex;flex-direction:column;gap:0}
+.lrow{display:grid;grid-template-columns:28px minmax(0,1fr) 72px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ln)}
+.lrow .rk{font:600 18px var(--f-m);color:var(--sl)}.lrow .nm{font:600 18px var(--f-d);text-transform:uppercase;letter-spacing:.04em}
+.lrow.out .nm{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:3px;color:var(--sl)}
+.lrow .tot{font:600 22px var(--f-m);text-align:right}
+.lrow .bar{margin-top:6px}.lrow .bar i{background:var(--amb)}.lrow.out .bar i{background:var(--sl)}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.sub-c{background:var(--panel);border:1px solid var(--ln);display:flex;flex-direction:column}
+.sub-c.elim{border-color:var(--red)}
+.sub-c video,.sub-c img{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:cover;max-width:100%}
+.sub-c .bd{padding:14px;display:flex;flex-direction:column;gap:8px}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;font-size:13px}
+.cats span{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--ln)}.cats b{font-family:var(--f-m);font-weight:500}
+.dec{font:600 13px var(--f-d);letter-spacing:.06em;text-transform:uppercase}
+.dec.REJECTED{color:var(--bad)}.dec.APPROVED{color:var(--ok)}
+.round-h{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:26px 0 12px;padding-top:16px;border-top:2px solid var(--ln)}
+.round-h .tag{font-size:15px}
+.bible{font-size:14px}.bible li{margin:4px 0}
+.refs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}@media(max-width:700px){.refs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.refs figure{margin:0}.refs img{width:100%;aspect-ratio:3/2;object-fit:cover;border:1px solid var(--ln);display:block}.refs figcaption{font:600 12px var(--f-d);text-transform:uppercase;letter-spacing:.06em;color:var(--sl);margin-top:4px}
+@media(max-width:900px){.sb{grid-template-columns:1fr}.pipe{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:18px}.pipe:before{display:none}}
+@media(max-width:600px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.st.crit .dot{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{box-shadow:0 0 0 8px #b3261e33}}}
+</style>
+<div class="live" id="live" role="status" aria-live="polite"><div class="in"><span class="pulse"></span><span id="liveT">Connecting to live activity...</span><span class="sp"><button id="alerts" hidden>Turn on alerts</button><button id="inst" hidden>Install as app</button></span></div></div>
+<header class="band"><div class="wrap">
+<span class="tag">Afterfall · field desk</span>
+<h1 style="margin-top:12px">Afterfall command centre<span class="sl" aria-hidden="true"></span></h1>
+<p class="sub">Your agents, the skills each one carries, the animation tournament, and a sandbox to train them. <span id="dbst" class="small"></span></p>
+<div class="stats" id="stats"></div>
+<nav id="nav"><a href="#roster">Agents</a><a href="#tournament">Tournament</a><a href="#skills">Skills</a><a href="#sandbox">Training sandbox</a><a href="#log">Training log</a></nav>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap">
+
+<section id="v-roster" class="view">
+<h2>Episode pipeline</h2>
+<div class="pipe" id="pipe"></div>
+<div class="cols"><div><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Agents</h2><button class="b g" id="addA">Add agent</button></div>
+<div class="grid" id="cards"></div></div><aside class="pane"><h2>Live activity</h2><ul class="feed" id="feed"></ul></aside></div>
+<p class="small" style="margin-top:14px">Agents are built from the skills in your Claude account. Tournament renders, critiques and source live in the awesome-claude-video-skills repo under afterfall/.</p>
+</section>
+
+<section id="v-tournament" class="view">
+<div class="tbanner">
+<div class="pane"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Last one standing</h2><span class="tag" id="tStatus">Waiting</span></div>
+<p class="small" id="tSub">Five animators render the same trailer. The Critic scores every render out of 100, the lowest is eliminated, and the survivors revise from the critique.</p>
+<div class="leader" id="leader"></div></div>
+<div class="pane"><h2>Test scene</h2>
+<p style="margin:0 0 8px"><b>The AFTERFALL trailer.</b> A meteor is heading straight for Earth. Nobody saw it coming, nobody can stop it. Some people spend their last moments with the people they love, others steal and scavenge. The meteor hits. Things start to mutate, ending with a cameo from each of the four creatures and the AFTERFALL title.</p>
+<p class="small" style="margin:0">55–70 s · 1280×720 · 30 fps · title cards, a pacing build, the impact, creature reveals, the title at the end.</p>
+<div class="refs" id="refs"></div>
+</div></div>
+<h2>Standings by round</h2>
+<div class="scroll"><table id="tTable"></table></div>
+<div id="rounds"></div>
+<details><summary>The Critic's style bible and rubric</summary>
+<div class="cols" style="margin-top:12px"><div class="bible"><ul>
+<li><b>AFTERFALL style guide</b> (your doc "SCP Animated Style Guide (for AFTERFALL)", built from the analysed SCP reference video): low-key slate and blue-black, red under 2% and only for danger, flat angular polygons with no outlines, 2–3 tones per shape, paper grain, one motivated light drawn as a cone, a slow push-in on every shot, one eased action per shot then hold, the reveal ladder for monsters, hand-lettered caps.</li>
+<li><b>Creature sheets</b>: the Glassback, the Weeping Mother, the Lantern Widow and the Hollow Stag. On-model means the silhouette, the signature features (crystal plates, split jaw and fungus, glowing abdomen, hollow glowing ribcage and reverse-jointed legs) and the palette.</li>
+<li><b>Life If reference videos</b>: the same set the animation-critic skill names (project files, reference_knowledge/videos/). They were not reachable from the tournament's cloud environment, so round critiques say so and lean on the two sources above.</li></ul></div>
+<div><table><thead><tr><th>Category</th><th class="c">Weight</th></tr></thead><tbody id="rubric"></tbody></table><p class="small">90+ approved · 80–89 minor fixes · 70–79 revise · 60–69 poor · under 60 rejected. An open Critical issue blocks approval at any score.</p></div></div>
+</details>
+</section>
+
+<section id="v-skills" class="view">
+<h2>Skills by agent</h2>
+<div class="row" style="margin-bottom:12px"><input id="q" placeholder="Search skills" style="max-width:320px" aria-label="Search skills"><select id="grp" style="max-width:200px" aria-label="Group"></select></div>
+<div class="scroll"><table id="mx"></table></div>
+<h2 style="margin-top:28px">Suggested from GitHub</h2>
+<p class="small">Picked from the tested list in your awesome-claude-video-skills repo. Not installed. Nothing gets installed without your go-ahead.</p>
+<div class="grid" id="sug"></div>
+</section>
+
+<section id="v-sandbox" class="view">
+<h2>Training sandbox</h2>
+<div class="sb">
+<div class="pane">
+<label for="sa">Agent</label><select id="sa"></select>
+<label for="st">Task</label><textarea id="st" rows="7"></textarea>
+<div class="row"><div style="flex:1"><label for="tw">Target words</label><input id="tw" type="number" min="0" step="10"></div>
+<div style="flex:1"><label for="tier">Model</label><select id="tier"><option value="quick">Quick</option><option value="default" selected>Standard</option><option value="complex">Deep</option></select></div></div>
+<label><input type="checkbox" id="useL" checked style="width:auto;min-height:0"> Apply this agent's lessons</label>
+<div class="row" style="margin-top:14px"><button class="b" id="run">Run test</button><button class="b g" id="stop" disabled>Stop</button><button class="b g" id="preset">Reset task</button></div>
+<div class="rules"><b>Sandbox rules.</b> Runs here have no tools, no internet and no connectors, and cannot post or publish. Output is text only, scored by script and kept in your training log.</div>
+</div>
+<div class="pane">
+<div class="row" style="justify-content:space-between"><h3 id="oh">Output</h3><span id="ost" class="small"></span></div>
+<pre id="out"><span class="small">Pick an agent and run a test. The output appears here.</span></pre>
+<div class="row" style="justify-content:space-between;margin-top:14px"><div><div class="small">Script score</div><div class="big" id="sc">--</div></div>
+<div class="row"><button class="b" id="loop" hidden></button><button class="b y" id="hum" disabled>Run through Humanizer</button><button class="b g" id="judge" disabled>Ask Claude to grade</button></div></div>
+<div class="checks" id="cks"></div>
+<div id="jd" class="small" style="margin-top:10px"></div>
+<h3 style="margin-top:18px">Train this agent</h3>
+<label for="note">Lesson for next time</label><textarea id="note" rows="2" placeholder="Example: hold the creature still for two beats before the reveal line"></textarea>
+<div class="row" style="margin-top:10px"><button class="b" id="pass" disabled>Mark pass</button><button class="b g" id="fail" disabled>Mark fail</button><button class="b g" id="copy" disabled>Copy output</button></div>
+<div id="lsn" style="margin-top:14px"></div>
+</div></div>
+</section>
+
+<section id="v-log" class="view">
+<h2>Training log</h2>
+<div class="grid" id="avg" style="margin-bottom:22px"></div>
+<div class="scroll"><table id="runs"></table></div>
+</section>
+</div></main>
+
+<dialog id="dlg"><div class="dlg" id="dlgB"></div></dialog>
+<script>{
+const CH='AFTERFALL';
+const STYLE="Style Bible: (1) the AFTERFALL style guide, the doc 'SCP Animated Style Guide (for AFTERFALL)' built from the analysed SCP reference video: low-key slate and blue-black palette with red under 2% and only for danger, flat angular polygons with no outlines and 2-3 tones per shape, paper grain on every frame, one motivated light per shot drawn as a translucent cone, a slow push-in on every shot, one eased puppet action per shot and then hold, hand-lettered all-caps text, the monster reveal ladder (silhouette, eyes, medium, close-up, beside victim), presence not gore. (2) The four AFTERFALL creature reference sheets: the Glassback (crystalline-armoured monitor lizard), the Weeping Mother (fungal mutated black bear with a split jaw that mimics crying), the Lantern Widow (huntsman spider with a glowing translucent abdomen), the Hollow Stag (skeletal red deer with a hollow glowing ribcage and reverse-jointed legs). (3) The Life If reference videos the animation-critic skill names; if they have not been analysed in this context, say so at the top of the report and mark any comparison to them as an Assumption.";
+const R={"updated":"2026-12-02","skills":[{"id":"humanizer","name":"Humanizer","group":"Writing","essential":true,"status":"installed","source":"Your skill","desc":"Rewrites AI-sounding text so it reads like a person wrote it, without changing what it says. Runs on every script before voicing."},{"id":"deep-research","name":"Deep research","group":"Research","status":"installed","source":"Built in","desc":"Researches a topic across many sources and writes up a sourced report."},{"id":"invention-video","name":"Invention video","group":"Production","status":"installed","source":"Your skill","desc":"Makes a full short (script, voice, animation, final MP4), or revises an existing episode."},{"id":"professor-upgrade-episode","name":"Professor Upgrade episode","group":"Production","status":"installed","source":"Your skill","desc":"Makes, revises or schedules an episode with the automated pipeline (ep_new, ep_run, epkit, Buffer)."},{"id":"voice-director","name":"Voice director","group":"Audio","status":"installed","source":"Your skill","desc":"Writes the episode voice_plan.json from the approved script, runs the Qwen3-TTS pipeline and its audio QC."},{"id":"video-validator","name":"Video validator","group":"Quality","status":"installed","source":"Your skill","desc":"Checks an episode for voice cuts, broken animation, clipping, misplaced props and primitive models before render and before shipping."},{"id":"animation-critic","name":"Animation critic","group":"Quality","status":"installed","source":"Your skill","desc":"Reference-based animation critique: frame extraction, motion checks, weighted 100-point score, critique report and revision log. For AFTERFALL its style bible adds the Afterfall style guide and the four creature sheets."},{"id":"dropship-product-validation","name":"Dropship product validation","group":"Business","status":"installed","source":"Your skill","desc":"Validates a product: demand, competition, legal risk, landed cost and bundle profit, with a Test, Maybe or Skip verdict."},{"id":"skill-creator","name":"Skill creator","group":"Meta","status":"installed","source":"Built in","desc":"Creates new skills, improves existing ones and runs evals to measure them."},{"id":"docs","name":"Docs","group":"Writing","status":"installed","source":"Built in","desc":"Writes shareable documents such as plans, briefs, style guides and reports."},{"id":"explainroo","name":"explainroo","group":"Production","status":"suggested","source":"GitHub","url":"https://github.com/vincentsch/explainroo","desc":"Fastest of 16 tested video skills: brief to finished film with sound in about 2 minutes, with its own look."},{"id":"onetake","name":"onetake","group":"Production","status":"suggested","source":"GitHub","url":"https://github.com/feitangyuan/onetake","desc":"Builds a film around one running visual idea with no cuts. Could suit a slow creature dossier walk-through."},{"id":"remotion-skills","name":"Remotion skills","group":"Production","status":"suggested","source":"GitHub","url":"https://github.com/remotion-dev/skills","desc":"Remotion's own skills for rendering video in code. Reliable, but bring your own design direction."}],
+"agents":[
+{"id":"scout","name":"Scout","role":"Researcher","stage":"Research","skills":["deep-research","docs"],"brief":"Digs up the real biology behind each creature (monitor lizards, black bears, huntsman spiders, red deer, fungi, bioluminescence) and hands the Scribe a short sourced brief.","preset":"Give me 5 real, surprising facts about huntsman spiders and bioluminescent organisms that could make the Lantern Widow feel plausible, each with a source to check."},
+{"id":"scribe","name":"Scribe","role":"Scriptwriter","stage":"Script","skills":["invention-video","humanizer","docs"],"brief":"Writes narrated creature deep-dives in the second person at about 178 words a minute: a cold-open hook, a thesis line, numbered sections and a story vignette for each.","preset":"Write the 60-second cold open for an AFTERFALL episode on the Weeping Mother. Second person, open on the sound of crying in the woods, end on the thesis line.","target":175},
+{"id":"polish","name":"Polish","role":"Humanizer","stage":"Humanize","skills":["humanizer"],"brief":"Strips AI tells from every script before it is voiced. Keeps the meaning, changes the rhythm.","preset":"In today's post-apocalyptic landscape, it's important to note that the Hollow Stag plays a crucial role in the ecosystem. Let's delve into this intricate creature. It's not just a predator, it's a testament to nature's resilience.","target":45},
+{"id":"narrator","name":"Narrator","role":"Voice director","stage":"Voice","skills":["voice-director","humanizer"],"brief":"Turns an approved script into a voice plan: pace, pauses, emphasis and emotion per line. Low, close, dread rather than shouting.","preset":"Write a voice plan (one line per sentence: text, pace, pause after, emphasis word, emotion) for: 'You hear it before you see it. A child, crying, somewhere past the tree line. Don't go to it.'"},
+{"id":"animator","name":"Animator","role":"Producer and tournament host","stage":"Animate","skills":["invention-video","professor-upgrade-episode"],"brief":"Plans the visuals and runs the animation tournament. The winning animator's pipeline becomes the AFTERFALL house engine. Every render goes to the Critic before it ships.","preset":"Write a shot list (shot number, seconds, what we see, camera move) for a 30-second AFTERFALL scene: the Lantern Widow descending into a dark warehouse on a thread.","pairedWith":"critic"},
+{"id":"vellum","name":"Vellum","role":"Animator (tournament)","stage":"Animate","pairedWith":"critic","tournament":true,"approach":"SVG motion graphics: a deterministic SVG/HTML timeline rendered frame by frame in headless Chromium.","skills":["invention-video"],"brief":"Tournament animator using SVG motion graphics: vector creatures traced from the sheets, SVG filters for glow and paper grain, frames captured in headless Chromium.","preset":"Describe, shot by shot, how you would animate a 4-second reveal of the Lantern Widow hanging from a ceiling, abdomen pulsing, in the AFTERFALL style."},
+{"id":"marrow","name":"Marrow","role":"Animator (tournament)","stage":"Animate","pairedWith":"critic","tournament":true,"approach":"Python cut-out rigs: creature art cut from the sheets into jointed puppet parts, PIL/numpy compositing.","skills":["invention-video"],"brief":"Tournament animator using Python cut-out rigs: creatures cut from the sheet art into jointed puppets, flat polygon people, paper grain and slow camera drift.","preset":"Describe, shot by shot, how you would animate a 4-second reveal of the Lantern Widow hanging from a ceiling, abdomen pulsing, in the AFTERFALL style."},
+{"id":"kiln","name":"Kiln","role":"Animator (tournament)","stage":"Animate","pairedWith":"critic","tournament":true,"approach":"Blender (headless bpy): flat-shaded low-poly 3D and 2.5D image planes, real cameras and lights.","skills":["invention-video"],"brief":"Tournament animator using Blender headless: low-poly flat-shaded 3D, real cameras and lights, image planes cut from the sheets.","preset":"Describe, shot by shot, how you would animate a 4-second reveal of the Lantern Widow hanging from a ceiling, abdomen pulsing, in the AFTERFALL style."},
+{"id":"scavenger","name":"Scavenger","role":"Animator (tournament)","stage":"Animate","pairedWith":"critic","tournament":true,"approach":"Open-source GitHub tools: background removal, mesh warping, procedural noise and compositing libraries.","skills":["invention-video"],"brief":"Tournament animator assembling its pipeline from open-source GitHub tools such as rembg, OpenCV and MoviePy.","preset":"Describe, shot by shot, how you would animate a 4-second reveal of the Lantern Widow hanging from a ceiling, abdomen pulsing, in the AFTERFALL style."},
+{"id":"chimera","name":"Chimera","role":"Animator (tournament)","stage":"Animate","pairedWith":"critic","tournament":true,"approach":"Hybrid: a procedural renderer, cut-out puppets and vector shots composited and graded through an ffmpeg filter graph, cut to the music.","skills":["invention-video"],"brief":"Tournament animator with a hybrid pipeline: the best tool per shot, composited and graded with ffmpeg, cuts timed to the trailer score.","preset":"Describe, shot by shot, how you would animate a 4-second reveal of the Lantern Widow hanging from a ceiling, abdomen pulsing, in the AFTERFALL style."},
+{"id":"critic","name":"Critic","role":"Animation critic and visual quality director","stage":"Critique","pairedWith":"animator","skills":["animation-critic","video-validator"],"brief":"The final visual quality gate and the tournament judge. Compares every render against the style bible and the creature sheets, scores it out of 100 and sends back precise, timestamped fixes until it passes.","persona":"You are the Chief Animation Critic and Visual Quality Director for AFTERFALL. You are not an animator: you are an animation director, visual analyst, cinematographer, character designer and quality-control specialist. Compare the Animator's work against the Reference Style Bible, never generic taste. Score these categories 0-10 with a reason each, then give the weighted total out of 100: Character consistency (15), Animation quality (20), Facial expressions (10), Environment and assets (10), Cinematography (15), Lighting and rendering (10), Visual storytelling (10), Transitions and pacing (10). Ratings: 90-100 excellent, 80-89 good with minor fixes, 70-79 acceptable but revise, 60-69 poor, under 60 reject. An unresolved Critical issue blocks approval at any score. Write the ANIMATION CRITIQUE REPORT: 1 overall assessment, 2 quality scores, 3 what was done well, 4 problems (timestamp, description, reference comparison, severity Critical/Major/Minor, correction), 5 detailed animator instructions that are timestamped and specific (never 'make it smoother'; say what moves where, add anticipation, which easing, what to preserve), 6 final decision: APPROVED, APPROVED WITH MINOR FIXES, REVISION REQUIRED or REJECTED, 7 required corrections. Rules: never approve because it looks attractive, never be vague, never invent visual details, keep established character designs (the creature sheets are law), separate stylistic differences from technical errors, don't demand identical scenes when the story needs a different composition, never lower the standard because the Animator struggles, explain every score. If the same mistake repeats, name the root cause (prompt, animation logic, asset design or rendering) and a permanent fix. __STYLE__","preset":"Critique this Animator shot list for the AFTERFALL trailer's creature reveal (version 1):\n1. 0-2s: the Weeping Mother walks fast across frame, full body, camera static.\n2. 2-4s: close-up of her face, jaw closed the whole time.\n3. 4-5s: a whip pan to the Lantern Widow, abdomen unlit.\n4. 5-8s: the Hollow Stag runs at camera, camera shakes the whole shot.\n5. 8-9s: hard cut to the title in a clean white sans-serif."},
+{"id":"inspector","name":"Inspector","role":"Quality check","stage":"Validate","skills":["video-validator"],"brief":"Checks every render for spec (1280×720, 30 fps, H.264), audio running the full length, loudness, frozen or black frames, clipping and broken animation before it ships.","preset":"Here is a render log summary: audio ends 0.8s before the final frame; integrated loudness -22 LUFS; 3.4 s of fully frozen frames at 00:41; the Glassback's tail clips through the ground plane at 00:52. Write the QC report with pass or fail per item and fixes."},
+{"id":"publisher","name":"Publisher","role":"Scheduler","stage":"Publish","skills":["professor-upgrade-episode","humanizer"],"brief":"Writes titles, descriptions and tags, and queues finished episodes and the trailer for posting.","preset":"Write 3 YouTube titles (under 60 characters), a 2-sentence description and 8 tags for the AFTERFALL trailer: a meteor hits Earth and the animals mutate."},
+{"id":"merchant","name":"Merchant","role":"Product scout","stage":"Side project","skills":["dropship-product-validation","deep-research"],"brief":"Validates products the channel could sell or promote later. Not part of the episode pipeline.","preset":"Give a quick Test, Maybe or Skip verdict with reasons for a set of four AFTERFALL creature dossier posters sold as channel merch."}],
+"pipeline":["Research","Script","Humanize","Voice","Animate","Critique","Validate","Publish"]};
+R.agents.forEach(a=>{if(a.persona)a.persona=a.persona.replace('__STYLE__',STYLE)});
+const RUB=[["character","Character consistency",15],["animation","Animation quality",20],["facial","Facial expressions",10],["environment","Environment and assets",10],["cinematography","Cinematography",15],["lighting","Lighting and rendering",10],["storytelling","Visual storytelling",10],["pacing","Transitions and pacing",10]];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const safePath=p=>typeof p==='string'&&/^[A-Za-z0-9_\-./]+$/.test(p)&&!p.includes('..')?p:'';
+const SK=Object.fromEntries(R.skills.map(s=>[s.id,s]));
+let custom=[],runs=[],lessons=[],acts=[],ents=[],rnds=[],subs=[],db=null,sample=null,cur=null,ctl=null,desk=null,lastBusy=null;
+const agents=()=>[...R.agents,...custom];
+const agent=id=>agents().find(a=>a.id===id);
+const TELLS=["delve","tapestry","fast-paced world","important to note","crucial role","plays a crucial","navigate the","landscape of","in the realm","testament to","embark","unlock the","unleash","game-changer","game changer","seamless","robust","furthermore","moreover","in conclusion","ever-evolving","it's not just","it's not about","buckle up","let's dive","dive into","picture this","imagine a world","vibrant","pivotal","harness","foster","underscore","showcase","intricate","journey","whether you're","in today's","at the end of the day","stands as","serves as a","a myriad","nestled","beacon","elevate","resonate"];
+function check(t,target){
+  const lo=t.toLowerCase(),words=(t.match(/[A-Za-z0-9'’-]+/g)||[]).length;
+  const found=TELLS.filter(p=>lo.includes(p));
+  const dash=(t.match(/—/g)||[]).length;
+  const sents=t.split(/[.!?]+\s/).map(s=>(s.match(/\S+/g)||[]).length).filter(n=>n>0);
+  const mean=sents.reduce((a,b)=>a+b,0)/(sents.length||1);
+  const sd=Math.sqrt(sents.reduce((a,b)=>a+(b-mean)**2,0)/(sents.length||1));
+  const off=target?Math.abs(words-target)/target:0;
+  let s=100-found.length*8-dash*4-(off>.2?12:0)-(sents.length>3&&sd<3.5?10:0)-(mean>24?8:0);
+  s=Math.max(0,Math.min(100,Math.round(s)));
+  return{score:s,words,found,dash,mean:Math.round(mean*10)/10,sd:Math.round(sd*10)/10,off,target};
+}
+const KIND={test:'testing',humanize:'humanizing',loop:'revising',critique:'critiquing',grade:'grading',render:'rendering',revise:'revising',external:'working'};
+const age=t=>{const s=Math.max(0,Math.round((Date.now()-Date.parse(t))/1000));return s<60?s+'s':s<3600?Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s':s<86400?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':Math.floor(s/86400)+'d'};
+const stalled=x=>x.status==='running'&&Date.now()-Date.parse(x.beat||x.startedAt)>(x.kind==='render'||x.kind==='revise'||x.kind==='critique'?90:10)*60000;
+const running=()=>acts.filter(x=>x.status==='running'&&!stalled(x));
+const activeFor=id=>running().some(x=>x.agent===id);
+const aname=id=>(agent(id)||{}).name||id;
+async function act(id,data){if(!db)return;try{await db.collection('activity').doc(id).set(data)}catch(e){}}
+function liveBar(){
+  const r=running(),bar=$('#live');bar.classList.toggle('busy',r.length>0);
+  if(r.length){$('#liveT').innerHTML=`<b>Live</b> · ${r.length} running: `+r.map(x=>`${esc(aname(x.agent))} ${esc(KIND[x.kind]||'working')} (${age(x.startedAt)}${x.words?`, ${esc(x.words)} words`:''})`).join(' · ')}
+  else{const d=acts.find(x=>x.status!=='running');$('#liveT').innerHTML=d?`<b>All quiet.</b> Last: ${esc(aname(d.agent))} ${d.status==='done'?'finished':esc(d.status)} ${age(d.endedAt||d.startedAt)} ago${d.score!=null?`, score ${esc(d.score)}`:''}.`:(db?'<b>All quiet.</b> No activity yet.':'<b>Live view is off</b> in this view.')}
+  document.title=(r.length?`(${r.length} running) `:'')+'Afterfall command centre';
+  if(desk&&desk.tray&&trayOn)desk.tray.set({title:r.length?`Afterfall: ${r.length} running`:'Afterfall: quiet',toolTip:r.length?r.map(x=>aname(x.agent)).join(', '):'Nothing running',click:()=>desk.window.show()}).catch(()=>{});
+  if(desk&&desk.app)desk.app.dock.setBadge(r.length?String(r.length):'').catch(()=>{});
+}
+function feed(){
+  $('#feed').innerHTML=acts.slice(0,15).map(x=>{const st=stalled(x)?'stalled':x.status;return `<li><span class="st-${esc(st)}">${esc(st==='running'?'Running':String(st)[0].toUpperCase()+String(st).slice(1))}</span><span><b>${esc(aname(x.agent))}</b> ${esc(KIND[x.kind]||'working')}<div class="small">${esc(String(x.task||'').slice(0,90))}</div></span><span class="small" style="white-space:nowrap">${age(x.startedAt)} ago${x.score!=null?` · ${esc(x.score)}`:''}</span></li>`}).join('')||'<li class="small">Nothing yet. Tournament renders and sandbox runs, on any device, show up here as they happen.</li>';
+}
+let trayOn=false;
+const entOut=id=>{const e=ents.find(x=>x.id===id);return e&&e.status==='eliminated'};
+function stats(){
+  const inst=R.skills.filter(s=>s.status==='installed').length,alive=ents.filter(e=>e.status!=='eliminated').length;
+  const lastR=rnds.slice().sort((a,b)=>b.n-a.n)[0];
+  $('#stats').innerHTML=`<div><b>${agents().length}</b><span class="small">agents</span></div><div><b>${inst}</b><span class="small">skills installed</span></div><div><b><span class="slab">${ents.length?alive:5}</span></b><span class="small">animators still standing</span></div><div><b>${lastR?esc(lastR.n):0}</b><span class="small">tournament rounds</span></div><div><b>${subs.length}</b><span class="small">renders critiqued</span></div><div><b>${runs.length}</b><span class="small">sandbox runs</span></div>`;
+}
+const chip=id=>{const s=SK[id];return s?`<span class="chip${s.essential?' ess':''}${s.status==='suggested'?' sug':''}${s.status==='drafted'?' dr':''}">${esc(s.name)}${s.essential?' (essential)':''}${s.status==='drafted'?' (draft)':''}</span>`:`<span class="chip">${esc(id)}</span>`};
+const last=id=>runs.find(r=>r.agent===id);
+const lastSub=id=>subs.filter(s=>s.animator===id).sort((a,b)=>b.version-a.version)[0];
+function roster(){
+  $('#pipe').style.setProperty('--n',R.pipeline.length);$('#pipe').innerHTML=R.pipeline.map((p,i)=>{const as=agents().filter(a=>a.stage===p);return `<div class="st${p==='Humanize'?' hum':''}${p==='Critique'?' crit':''}"><div class="dot"><span>${i+1}</span></div><div class="nm">${esc(p)}</div><div class="tok">${as.map(a=>`<button data-a="${esc(a.id)}"${entOut(a.id)?' class="out"':''}>${esc(a.name)}</button>`).join('')}</div></div>`}).join('');
+  $('#cards').innerHTML=agents().map(a=>{const l=last(a.id),n=lessons.filter(x=>x.agent===a.id).length,ts=a.tournament?lastSub(a.id):null,out=entOut(a.id);return `<button class="card${out?' out':''}" data-a="${esc(a.id)}"><div class="row" style="justify-content:space-between"><h3>${esc(a.name)}${activeFor(a.id)?' <span class="runtag">Working now</span>':''}</h3>${ts?`<span class="score">${esc(ts.total)}</span>`:l&&l.score!=null?`<span class="score">${esc(l.score)}</span>`:''}</div><div class="role">${esc(a.role)} · ${esc(a.stage)}</div>${a.tournament?`<div class="chips">${out?`<span class="chip red">Eliminated round ${esc((ents.find(e=>e.id===a.id)||{}).eliminatedRound)}</span>`:'<span class="chip amb">In the tournament</span>'}</div>`:''}<div class="small">${esc(a.brief)}</div>${a.pairedWith&&agent(a.pairedWith)?`<div class="small"><b>Works with ${esc(agent(a.pairedWith).name)}</b></div>`:''}<div class="chips">${a.skills.map(chip).join('')}</div><div class="small">${n} lesson${n===1?'':'s'} learned${l?` · last test ${esc(new Date(l.at).toLocaleDateString())}`:' · not tested in the sandbox yet'}</div></button>`}).join('');
+}
+function open(id){
+  const a=agent(id);if(!a)return;const ls=lessons.filter(x=>x.agent===id),rs=runs.filter(r=>r.agent===id).slice(0,5),ss=subs.filter(s=>s.animator===id).sort((x,y)=>x.version-y.version);
+  $('#dlgB').innerHTML=`<button class="b g x" id="cl">Close</button><h2>${esc(a.name)}</h2><div class="role">${esc(a.role)} · ${esc(a.stage)}</div><p>${esc(a.brief)}</p>${a.approach?`<p class="small"><b>Approach:</b> ${esc(a.approach)}</p>`:''}${ss.length?`<h3>Tournament renders</h3>${ss.map(s=>`<div class="small">v${esc(s.version)} · round ${esc(s.round)} · <b>${esc(s.total)}</b> · ${esc(s.decision)}</div>`).join('')}`:''}<h3 style="margin-top:14px">Skills</h3>${a.skills.map(k=>{const s=SK[k];return `<p style="margin:6px 0">${chip(k)} <span class="small">${esc(s?s.desc:'')}</span></p>`}).join('')}<h3 style="margin-top:14px">Lessons</h3>${ls.length?'<ul>'+ls.map(x=>`<li>${esc(x.text)}</li>`).join('')+'</ul>':'<p class="small">None yet. Train it in the sandbox.</p>'}<h3>Recent sandbox tests</h3>${rs.length?rs.map(r=>`<div class="small">${esc(new Date(r.at).toLocaleString())} · score ${esc(r.score)} · ${r.verdict?`<span class="${r.verdict==='pass'?'pass':'fail'}">${esc(r.verdict)}</span>`:'unmarked'}</div>`).join(''):'<p class="small">No tests yet.</p>'}<div class="row" style="margin-top:16px"><button class="b" id="tst">Test in sandbox</button>${a.tournament?'<button class="b g" id="tt">Tournament tab</button>':''}${a.custom?'<button class="b g" id="del">Remove agent</button>':''}</div>`;
+  $('#dlg').showModal();$('#cl').onclick=()=>$('#dlg').close();
+  $('#tst').onclick=()=>{$('#dlg').close();$('#sa').value=id;setTask();location.hash='sandbox'};
+  if(a.tournament)$('#tt').onclick=()=>{$('#dlg').close();location.hash='tournament'};
+  if(a.custom)$('#del').onclick=async()=>{custom=custom.filter(c=>c.id!==id);if(db)try{await db.collection('agents').doc(id).delete()}catch(e){}$('#dlg').close();all()};
+}
+function addForm(){
+  $('#dlgB').innerHTML=`<button class="b g x" id="cl">Close</button><h2>Add agent</h2><form id="af"><label for="an">Name</label><input id="an" required maxlength="40"><label for="ar">Role</label><input id="ar" required maxlength="60"><label for="as">Pipeline stage</label><select id="as">${[...R.pipeline,'Side project'].map(p=>`<option>${esc(p)}</option>`).join('')}</select><label for="ab">What it does</label><textarea id="ab" rows="3" maxlength="400"></textarea><label>Skills</label><div class="chips">${R.skills.filter(s=>s.status!=='suggested').map(s=>`<label style="margin:0;font-weight:400"><input type="checkbox" value="${esc(s.id)}" ${s.essential?'checked':''} style="width:auto;min-height:0"> ${esc(s.name)}</label>`).join('')}</div><div class="row" style="margin-top:16px"><button class="b">Save agent</button></div></form>`;
+  $('#dlg').showModal();$('#cl').onclick=()=>$('#dlg').close();
+  $('#af').onsubmit=async e=>{e.preventDefault();const id='c-'+Date.now().toString(36);const a={id,custom:true,name:$('#an').value.trim(),role:$('#ar').value.trim(),stage:$('#as').value,brief:$('#ab').value.trim(),skills:[...document.querySelectorAll('#af input[type=checkbox]:checked')].map(x=>x.value),preset:''};custom.push(a);if(db)try{await db.collection('agents').doc(id).set(a)}catch(e){}$('#dlg').close();all()};
+}
+function tournament(){
+  const T=R.agents.filter(a=>a.tournament);
+  const order=T.map(a=>{const e=ents.find(x=>x.id===a.id)||{},s=lastSub(a.id);return{a,e,s,out:e.status==='eliminated',tot:s?s.total:null}}).sort((x,y)=>(x.out-y.out)||((y.tot??-1)-(x.tot??-1))||((y.e.eliminatedRound||0)-(x.e.eliminatedRound||0)));
+  const alive=order.filter(o=>!o.out),lastR=rnds.slice().sort((a,b)=>b.n-a.n)[0];
+  const champ=alive.length===1&&rnds.length?alive[0]:null;
+  $('#tStatus').textContent=champ?`Winner: ${champ.a.name}`:lastR?`Round ${lastR.n} · ${lastR.status==='scored'?'scored':'in progress'}`:'Round 1 starting';
+  $('#tSub').textContent=champ?`${champ.a.name} is the last one standing. Its pipeline becomes the AFTERFALL house engine.`:'Five animators render the same trailer. The Critic scores every render out of 100, the lowest is eliminated, and the survivors revise from the critique.';
+  $('#leader').innerHTML=order.map((o,i)=>`<div class="lrow${o.out?' out':''}"><span class="rk">${o.out?'×':i+1}</span><div><div class="nm">${esc(o.a.name)} ${activeFor(o.a.id)?'<span class="runtag">Working now</span>':''}</div><div class="small">${esc(o.a.approach)}${o.out?` · out in round ${esc(o.e.eliminatedRound)}`:''}</div><div class="bar"><i style="width:${Math.max(0,Math.min(100,o.tot||0))}%"></i></div></div><span class="tot">${o.tot!=null?esc(o.tot):'--'}</span></div>`).join('');
+  const RN=rnds.slice().sort((a,b)=>a.n-b.n);
+  $('#tTable').innerHTML=`<thead><tr><th>Animator</th>${RN.map(r=>`<th class="c">Round ${esc(r.n)}</th>`).join('')||'<th class="c">Round 1</th>'}<th>Status</th></tr></thead><tbody>${T.map(a=>{const e=ents.find(x=>x.id===a.id)||{};return `<tr><td><b>${esc(a.name)}</b></td>${(RN.length?RN:[{n:1}]).map(r=>{const s=subs.find(x=>x.animator===a.id&&x.round===r.n);return `<td class="num">${s?`${esc(s.total)}${r.eliminated===a.id?' <span class="chip red">out</span>':''}`:(e.status==='eliminated'&&r.n>e.eliminatedRound?'':'<span class="small">pending</span>')}</td>`}).join('')}<td>${e.status==='eliminated'?`<span class="fail">Eliminated, round ${esc(e.eliminatedRound)}</span>`:'<span class="pass">Standing</span>'}</td></tr>`}).join('')}</tbody>`;
+  $('#rounds').innerHTML=RN.slice().reverse().map(r=>{const ss=subs.filter(s=>s.round===r.n).sort((a,b)=>b.total-a.total);return `<div class="round-h"><span class="tag">Round ${esc(r.n)}</span><span class="small">${esc(r.status==='scored'?'Scored':'In progress')}${r.eliminated?` · eliminated: <b style="color:var(--redt)">${esc(aname(r.eliminated))}</b>`:''}${r.note?` · ${esc(r.note)}`:''}</span></div><div class="subs">${ss.map(s=>{const v=safePath(s.video),c=safePath(s.contact);return `<article class="sub-c${r.eliminated===s.animator?' elim':''}">${v?`<video controls preload="none" playsinline${c?` poster="${esc(c)}"`:''} src="${esc(v)}"></video>`:c?`<img alt="Contact sheet for ${esc(aname(s.animator))} v${esc(s.version)}" src="${esc(c)}">`:''}<div class="bd"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(aname(s.animator))} v${esc(s.version)}</h3><span class="score">${esc(s.total)}</span></div><div class="dec ${esc(String(s.decision||'').split(' ')[0])}">${esc(s.decision)}${s.critical?` · ${esc(s.critical)} critical open`:''}</div><div class="cats">${RUB.map(([k,n])=>`<span>${esc(n)} <b>${s.cats&&s.cats[k]!=null?esc(s.cats[k]):'-'}</b></span>`).join('')}</div>${s.summary?`<div class="small">${esc(s.summary)}</div>`:''}${Array.isArray(s.fixes)&&s.fixes.length?`<details><summary>Top fixes sent back</summary><ol class="small">${s.fixes.map(f=>`<li>${esc(f)}</li>`).join('')}</ol></details>`:''}</div></article>`}).join('')||'<div class="empty">Renders are in progress. Scores appear here as the Critic finishes each one.</div>'}</div>`}).join('')||'<div class="empty" style="margin-top:16px">Round 1 is rendering. Each animator\'s render, score and critique will appear here.</div>';
+  $('#rubric').innerHTML=RUB.map(([k,n,w])=>`<tr><td>${esc(n)}</td><td class="num">${w}</td></tr>`).join('');
+}
+function refs(){$('#refs').innerHTML=[['glassback','The Glassback'],['weeping-mother','The Weeping Mother'],['lantern-widow','The Lantern Widow'],['hollow-stag','The Hollow Stag']].map(([f,n])=>`<figure><img loading="lazy" alt="${esc(n)} reference sheet" src="refs/${f}.jpg"><figcaption>${esc(n)}</figcaption></figure>`).join('')}
+function skills(){
+  const q=$('#q').value.toLowerCase(),g=$('#grp').value,as=agents();
+  const list=R.skills.filter(s=>s.status!=='suggested'&&(!g||s.group===g)&&(s.name+s.desc).toLowerCase().includes(q));
+  $('#mx').innerHTML=`<thead><tr><th>Skill</th>${as.map(a=>`<th class="c">${esc(a.name)}</th>`).join('')}</tr></thead><tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b>${s.essential?' <span class="chip ess">essential</span>':''}<div class="small">${esc(s.group)} · ${esc(s.source)} · ${esc(s.desc)}</div></td>${as.map(a=>`<td class="c">${a.skills.includes(s.id)?`<span class="on-dot${s.essential?' ess':''}" title="${esc(a.name)} has ${esc(s.name)}"></span>`:''}</td>`).join('')}</tr>`).join('')||`<tr><td class="empty" colspan="${as.length+1}">No skills match.</td></tr>`}</tbody>`;
+  $('#sug').innerHTML=R.skills.filter(s=>s.status==='suggested').map(s=>`<div class="card" style="cursor:default"><h3>${esc(s.name)}</h3><div class="small">${esc(s.desc)}</div>${/^https:\/\//.test(s.url)?`<a style="color:var(--bone)" href="${esc(s.url)}">${esc(s.url.replace('https://',''))}</a>`:''}</div>`).join('');
+}
+function setTask(){const a=agent($('#sa').value);if(!a)return;$('#st').value=a.preset||'';$('#tw').value=a.target||'';lessonList()}
+function lessonList(){const id=$('#sa').value,ls=lessons.filter(x=>x.agent===id);$('#lsn').innerHTML=ls.length?`<div class="small">Lessons this agent will follow:</div><ul>${ls.map(x=>`<li>${esc(x.text)}</li>`).join('')}</ul>`:'<div class="small">No lessons yet for this agent.</div>'}
+function prompt(a,task){
+  const ls=$('#useL').checked?lessons.filter(x=>x.agent===a.id).map(x=>'- '+x.text).join('\n'):'';
+  return `${a.persona?a.persona+`\nYou work on "${CH}", a faceless YouTube channel of narrated, animated post-apocalyptic creature horror: a meteor hit Earth and the animals mutated.`:`You are ${a.name}, the ${a.role} agent for "${CH}", a faceless YouTube channel of narrated, animated post-apocalyptic creature horror (a meteor hit Earth and the animals mutated: the Glassback, the Weeping Mother, the Lantern Widow, the Hollow Stag). ${a.brief}${a.approach?' Your technical approach: '+a.approach:''}`}\nYour skills:\n${a.skills.map(k=>SK[k]?`- ${SK[k].name}: ${SK[k].desc}`:'- '+k).join('\n')}\n${a.skills.includes('humanizer')?'Apply Humanizer to everything you write: plain words, varied sentence length, no stock AI phrases, no em dashes.\n':''}${ls?'Lessons from past training, follow them:\n'+ls+'\n':''}You are in a sandbox: you have no tools and nothing you write is published. Reply with the deliverable only, no preamble.${$('#tw').value?`\nAim for about ${+$('#tw').value} words.`:''}\n\nTask:\n${task}`;
+}
+function showChecks(c){
+  $('#sc').textContent=c.score;
+  const it=[['Score',c.score+' / 100'],['Words',c.words+(c.target?` of ${c.target}`:'')],['AI tells',c.found.length],['Em dashes',c.dash],['Avg sentence',c.mean+' words'],['Rhythm spread',c.sd]];
+  $('#cks').innerHTML=it.map(([k,v])=>`<div class="ck"><span class="small">${esc(k)}</span><b>${esc(v)}</b></div>`).join('')+(c.found.length?`<div class="ck" style="grid-column:1/-1"><span class="small">Tells found</span><div>${c.found.map(f=>`<mark>${esc(f)}</mark>`).join(' ')}</div></div>`:'');
+}
+async function save(r){runs.unshift(r);if(db)try{await db.collection('runs').doc(r.id).set(r)}catch(e){}all()}
+async function run(agentId,task,fromHum){
+  if(!sample){$('#ost').textContent='Claude is not available in this view.';return}
+  const a=agent(agentId);ctl=new AbortController();$('#run').disabled=true;$('#stop').disabled=false;['hum','judge','pass','fail','copy'].forEach(b=>$('#'+b).disabled=true);$('#loop').hidden=true;
+  $('#oh').textContent=`${a.name} output`;$('#out').textContent='Thinking...';$('#ost').textContent='Running';$('#jd').textContent='';
+  const aid='a'+Date.now().toString(36),kind=fromHum?(a.id==='polish'?'humanize':a.id==='critic'?'critique':'loop'):'test',started=new Date().toISOString();let lastBeat=0,wc=0,beating=false;
+  await act(aid,{id:aid,agent:a.id,kind,status:'running',task:task.slice(0,300),startedAt:started,beat:started,words:0});
+  const beat=async()=>{if(beating||Date.now()-lastBeat<5000)return;beating=true;lastBeat=Date.now();await act(aid,{id:aid,agent:a.id,kind,status:'running',task:task.slice(0,300),startedAt:started,beat:new Date().toISOString(),words:wc});beating=false};
+  try{const res=await sample([{role:'user',content:prompt(a,task)}],{modelTier:$('#tier').value,cache:false,signal:ctl.signal,onText:({text})=>{$('#out').textContent=text;wc=(text.match(/\S+/g)||[]).length;beat()}});
+    const text=res.text||'';$('#out').textContent=text;const c=check(text,+$('#tw').value||0);showChecks(c);
+    cur={id:'r'+Date.now().toString(36),agent:a.id,task:task.slice(0,1500),output:text.slice(0,20000),score:c.score,tells:c.found.length,words:c.words,at:new Date().toISOString(),verdict:null,via:fromHum||null};
+    $('#ost').textContent=res.truncated?'Finished (cut short)':'Finished';while(beating)await new Promise(r=>setTimeout(r,100));await act(aid,{id:aid,agent:a.id,kind,status:'done',task:task.slice(0,300),startedAt:started,endedAt:new Date().toISOString(),words:c.words,score:c.score,run:cur.id});await save(cur);['hum','judge','pass','fail','copy'].forEach(b=>$('#'+b).disabled=false);const pr=a.pairedWith&&agent(a.pairedWith);if(pr){$('#loop').hidden=false;$('#loop').textContent=a.id==='critic'?`Send fixes to ${pr.name}`:`Send to ${pr.name}`}
+  }catch(e){while(beating)await new Promise(r=>setTimeout(r,100));await act(aid,{id:aid,agent:a.id,kind,status:e&&e.name==='AbortError'||ctl.signal.aborted?'stopped':'failed',task:task.slice(0,300),startedAt:started,endedAt:new Date().toISOString(),words:wc});$('#ost').textContent=e&&e.code==='rate_limited'?'Too many runs, wait a minute.':e&&e.code==='not_granted'?'Claude access was not granted.':'Run stopped.';if(e&&e.text)$('#out').textContent=e.text}
+  $('#run').disabled=false;$('#stop').disabled=true;
+}
+async function judge(){
+  if(!cur||!sample)return;$('#judge').disabled=true;$('#jd').textContent='Grading...';const a=agent(cur.agent);
+  try{const r=await sample([{role:'user',content:`Grade this output from the "${a.name}" (${a.role}) agent for AFTERFALL, a faceless YouTube channel of narrated post-apocalyptic creature-horror animations. Score 1-10 each: hook, clarity, sounds human, fits the task. Reply ONLY with JSON {"hook":n,"clarity":n,"human":n,"fit":n,"fix":"one sentence on the biggest fix"}.\n\nTask:\n${cur.task}\n\nOutput:\n${cur.output}`}],{modelTier:'default'});
+    const m=(r.text||'').match(/\{[\s\S]*\}/);const j=m?JSON.parse(m[0]):null;
+    if(j){$('#jd').innerHTML=`<b>Claude's grade:</b> hook ${esc(j.hook)}, clarity ${esc(j.clarity)}, sounds human ${esc(j.human)}, fit ${esc(j.fit)}. <b>Fix:</b> ${esc(j.fix)}`;if(!$('#note').value)$('#note').value=String(j.fix||'').slice(0,300);cur.judge=j;if(db)try{await db.collection('runs').doc(cur.id).set(cur)}catch(e){}}
+    else $('#jd').textContent='Could not read the grade.';
+  }catch(e){$('#jd').textContent='Grading failed.'}$('#judge').disabled=false;
+}
+async function mark(v){
+  if(!cur)return;cur.verdict=v;const t=$('#note').value.trim();
+  if(t){const l={id:'l'+Date.now().toString(36),agent:cur.agent,text:t.slice(0,300),at:new Date().toISOString()};lessons.push(l);if(db)try{await db.collection('lessons').doc(l.id).set(l)}catch(e){}$('#note').value=''}
+  if(db)try{await db.collection('runs').doc(cur.id).set(cur)}catch(e){}$('#ost').textContent=v==='pass'?'Marked pass':'Marked fail';lessonList();all();
+}
+function log(){
+  $('#avg').innerHTML=agents().map(a=>{const rs=runs.filter(r=>r.agent===a.id&&r.score!=null),av=rs.length?Math.round(rs.reduce((s,r)=>s+r.score,0)/rs.length):0,p=rs.filter(r=>r.verdict==='pass').length;return `<div class="pane"><div class="row" style="justify-content:space-between"><b>${esc(a.name)}</b><span class="score">${rs.length?av:'--'}</span></div><div class="bar" style="margin:8px 0"><i style="width:${av}%"></i></div><div class="small">${rs.length} run${rs.length===1?'':'s'} · ${p} passed</div></div>`}).join('');
+  $('#runs').innerHTML=runs.length?`<thead><tr><th>When</th><th>Agent</th><th>Task</th><th class="c">Score</th><th class="c">Tells</th><th>Verdict</th></tr></thead><tbody>${runs.slice(0,100).map(r=>`<tr><td style="white-space:nowrap">${esc(new Date(r.at).toLocaleString())}</td><td>${esc((agent(r.agent)||{}).name||r.agent)}</td><td class="small">${esc(String(r.task).slice(0,110))}</td><td class="num">${esc(r.score)}</td><td class="num">${esc(r.tells)}</td><td>${r.verdict?`<span class="${r.verdict==='pass'?'pass':'fail'}">${esc(r.verdict)}</span>`:'<span class="small">unmarked</span>'}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">No test runs yet. Run one in the training sandbox.</td></tr></tbody>';
+}
+function all(){stats();roster();feed();liveBar();tournament();skills();log();const v=$('#sa').value;$('#sa').innerHTML=agents().map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${esc(a.role)})</option>`).join('');$('#sa').value=agent(v)?v:'scribe';lessonList()}
+const VIEWS=['roster','tournament','skills','sandbox','log'];
+function route(){const h=(location.hash||'#roster').slice(1),v=VIEWS.includes(h)?h:'roster';document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('#nav a').forEach(x=>{if(x.getAttribute('href')==='#'+v)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')})}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t)open(t.dataset.a)});
+$('#addA').onclick=addForm;$('#q').oninput=skills;$('#grp').onchange=skills;
+$('#grp').innerHTML='<option value="">All groups</option>'+[...new Set(R.skills.filter(s=>s.status!=='suggested').map(s=>s.group))].map(g=>`<option>${esc(g)}</option>`).join('');
+$('#sa').onchange=setTask;$('#preset').onclick=setTask;
+$('#run').onclick=()=>run($('#sa').value,$('#st').value);$('#stop').onclick=()=>ctl&&ctl.abort();
+$('#hum').onclick=()=>{const t=cur.output;$('#sa').value='polish';lessonList();$('#tw').value=cur.words||'';run('polish','Rewrite this so it reads like a person wrote it. Keep every fact and the meaning:\n\n'+t,cur.id)};
+$('#loop').onclick=()=>{const a=agent(cur.agent),pr=agent(a.pairedWith);if(!pr)return;const t=cur.output,orig=cur.task;$('#sa').value=pr.id;lessonList();$('#tw').value='';const task=a.id==='critic'?`Revise your work using every required correction in this critique. Keep what it says was done well. Reply with the revised version only.\n\nYour previous version:\n${orig.replace(/^[\s\S]*?\n(?=1\.)/,'')}\n\nCritique:\n${t}`:`Critique this ${a.name} output for AFTERFALL. Task it was given: ${orig.slice(0,400)}\n\nOutput to critique:\n${t}`;$('#st').value=task;run(pr.id,task,cur.id)};$('#judge').onclick=judge;$('#pass').onclick=()=>mark('pass');$('#fail').onclick=()=>mark('fail');
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(cur.output);$('#ost').textContent='Copied'}catch(e){$('#ost').textContent='Copy blocked, select the text instead.'}};
+setInterval(()=>{if(running().length||acts.length){liveBar();if(document.querySelector('#v-roster.on'))feed()}},1000);
+(async()=>{let d=null;try{d=await claude.use('desktop')}catch(e){}if(!d)return;desk=d;
+  if(!d.window){try{const s=await d.install.state();if(s==='available'||(s==='installed'&&d.install.open)){$('#inst').hidden=false;$('#inst').textContent=s==='installed'?'Open app':'Install as app';$('#inst').onclick=()=>d.install[s==='installed'?'open':'request']().catch(()=>{})}}catch(e){}return}
+  try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#16171a';g.beginPath();g.roundRect(0,0,256,256,56);g.fill();g.fillStyle='#b3261e';g.save();g.translate(128,196);g.transform(1,0,-.45,1,0,0);for(let i=0;i<3;i++)g.fillRect(-58+i*42,0,26,14);g.restore();g.fillStyle='#d8ccb4';g.font='700 150px Oswald,Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('A',128,112);await d.app.dock.setIcon(c.toDataURL('image/png'))}catch(e){}
+  try{const st=await d.permissions.state();if(st['menu-bar']==='granted'){trayOn=true;liveBar()}if(st.notifications!=='granted'||st['menu-bar']!=='granted'){$('#alerts').hidden=false;$('#alerts').onclick=async()=>{try{const r=await d.permissions.request(['notifications','menu-bar']);trayOn=r['menu-bar']==='granted';$('#alerts').hidden=r.notifications==='granted'&&trayOn;liveBar()}catch(e){}}}}catch(e){}
+})();
+window.addEventListener('hashchange',route);route();refs();all();setTask();
+(async()=>{try{sample=await claude.use('sample')}catch(e){}if(!sample){$('#run').disabled=true;$('#ost').textContent='Open this page in Claude to run tests.'}})();
+(async()=>{let d=null;try{d=await claude.use('db')}catch(e){}if(!d){$('#dbst').textContent='Saving is off in this view, runs last until you close the page.';return}db=d;$('#dbst').textContent='Loading your data...';
+  const tm=setTimeout(()=>{$('#dbst').textContent='Your saved data can’t be reached yet.'},10000);
+  const sub=(c,fn)=>db.collection(c).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(tm);$('#dbst').textContent='Everything here is saved.'}fn(s.docs.map(x=>x.data()));all()},()=>{clearTimeout(tm);$('#dbst').textContent='Saving is unavailable right now.'});
+  sub('runs',d=>{runs=d.sort((x,y)=>y.at<x.at?-1:1)});sub('lessons',d=>{lessons=d.sort((x,y)=>x.at<y.at?-1:1)});sub('agents',d=>{custom=d.map(x=>({...x,custom:true}))});
+  sub('entrants',d=>{ents=d});sub('rounds',d=>{rnds=d.filter(x=>typeof x.n==='number')});sub('submissions',d=>{subs=d.filter(x=>x.animator&&typeof x.version==='number')});
+  db.collection('activity').orderBy('startedAt','desc').limit(40).onSnapshot(s=>{const prev=new Set(running().map(x=>x.id));acts=s.docs.map(x=>x.data());
+    if(lastBusy!==null&&desk&&desk.notification)for(const x of acts)if(prev.has(x.id)&&x.status!=='running')desk.notification.show({body:`${aname(x.agent)} ${x.status==='done'?'finished':x.status}${x.score!=null?`, score ${x.score}`:''}`}).catch(()=>{});
+    lastBusy=running().length;all()},()=>{});
+  db.collection('activity').orderBy('startedAt','desc').get().then(s=>{s.docs.slice(300).forEach((x,i)=>setTimeout(()=>db.collection('activity').doc(x.id).delete().catch(()=>{}),i*200))}).catch(()=>{});
+})();
+}</script>
