@@ -1,0 +1,26 @@
+{
+ "animator": "chimera",
+ "version": 2,
+ "round": 2,
+ "total": 74.0,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 0,
+ "tags": [
+  "card-contrast",
+  "creature-detail",
+  "creature-off-model",
+  "creature-wrong-pose"
+ ],
+ "recurring": [],
+ "category": {
+  "character": 6,
+  "animation": 7,
+  "facial": 7,
+  "environment": 8,
+  "cinematography": 8,
+  "lighting": 8,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "inspector_pass": true
+}

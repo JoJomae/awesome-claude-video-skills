@@ -109,7 +109,7 @@ def main():
     print('audio done', round(time.time() - t0, 1), 's', flush=True)
     vid = os.path.join(tmp, 'video.mp4')
     ff = subprocess.Popen(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
-                           '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '23',
+                           '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', os.environ.get('CRF', '25'),
                            '-pix_fmt', 'yuv420p', '-threads', '2', vid], stdin=subprocess.PIPE)
     with Pool(int(os.environ.get('WORKERS', '2'))) as pool:
         for k, buf in enumerate(pool.imap(render_index, range(NFR), chunksize=6)):
