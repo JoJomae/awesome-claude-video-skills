@@ -1,0 +1,25 @@
+{
+ "animator": "scavenger",
+ "version": 2,
+ "round": 2,
+ "total": 71.0,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 0,
+ "tags": [
+  "creature-off-model",
+  "faces-neutral",
+  "rig-too-simple"
+ ],
+ "recurring": [],
+ "category": {
+  "character": 6,
+  "animation": 7,
+  "facial": 6,
+  "environment": 7,
+  "cinematography": 8,
+  "lighting": 7,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "inspector_pass": true
+}

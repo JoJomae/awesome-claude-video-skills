@@ -1,0 +1,26 @@
+[
+ {
+  "op": "set",
+  "collection": "submissions",
+  "doc_id": "chimera_v2",
+  "file_path": "/home/user/awesome-claude-video-skills/afterfall/tournament/out/sub_chimera_v2.json"
+ },
+ {
+  "op": "set",
+  "collection": "submissions",
+  "doc_id": "vellum_v2",
+  "file_path": "/home/user/awesome-claude-video-skills/afterfall/tournament/out/sub_vellum_v2.json"
+ },
+ {
+  "op": "set",
+  "collection": "submissions",
+  "doc_id": "scavenger_v2",
+  "file_path": "/home/user/awesome-claude-video-skills/afterfall/tournament/out/sub_scavenger_v2.json"
+ },
+ {
+  "op": "set",
+  "collection": "submissions",
+  "doc_id": "marrow_v2",
+  "file_path": "/home/user/awesome-claude-video-skills/afterfall/tournament/out/sub_marrow_v2.json"
+ }
+]

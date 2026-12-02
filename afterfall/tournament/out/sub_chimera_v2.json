@@ -1,0 +1,30 @@
+{
+ "id": "chimera_v2",
+ "animator": "chimera",
+ "version": 2,
+ "round": 2,
+ "total": 74.0,
+ "decision": "REVISION REQUIRED",
+ "critical": 0,
+ "cats": {
+  "character": 6,
+  "animation": 7,
+  "facial": 7,
+  "environment": 8,
+  "cinematography": 8,
+  "lighting": 8,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "summary": "A big technical recovery under the new rule.",
+ "fixes": [
+  "Re-proportion the Weeping Mother to the sheet: hunched, upright shoulders, long clawed forelimbs, a low-hanging head.",
+  "Hang the Lantern Widow and show the descent; huntsman leg spread with bent, thorned legs.",
+  "Thicker twisted antlers and a faceted skull for the Stag.",
+  "Full-contrast post-impact cards.",
+  "Keep the edit, exposure, habitats and the Glassback."
+ ],
+ "video": "renders/chimera_v2.mp4",
+ "contact": "posters/chimera_v2.jpg",
+ "at": "2026-12-02T11:23:40Z"
+}

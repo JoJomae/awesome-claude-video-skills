@@ -1,0 +1,25 @@
+{
+ "animator": "marrow",
+ "version": 2,
+ "round": 2,
+ "total": 67.5,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 0,
+ "tags": [
+  "creature-off-model",
+  "foot-slide",
+  "no-threat-scale"
+ ],
+ "recurring": [],
+ "category": {
+  "character": 6,
+  "animation": 6,
+  "facial": 7,
+  "environment": 7,
+  "cinematography": 7,
+  "lighting": 7,
+  "storytelling": 8,
+  "pacing": 7
+ },
+ "inspector_pass": true
+}

@@ -11,6 +11,14 @@ if [ ! -x "$PY" ]; then
   python3.13 -m venv "$WORK/venv"
   "$PY" -m pip install --cache-dir "$WORK/pipcache" bpy scipy numpy pillow
 fi
-"$PY" "$HERE/shots.py" all                                             # Blender/Cycles 3D shots
-"$PY" "$HERE/audio.py"                                                 # synthesised score
-"$PY" "$HERE/assemble.py" "$HERE/../../submissions/kiln_v$V.mp4"       # edit, grade, grain, encode
+# STAGES: any of "shots audio assemble check" (default: all). e.g. STAGES="assemble check" ./render.sh 2
+STAGES=${STAGES:-"shots audio assemble check"}
+OUT="$HERE/../../submissions/kiln_v$V.mp4"
+has() { [[ " $STAGES " == *" $1 "* ]]; }
+has shots    && "$PY" "$HERE/shots.py" all                             # build rigs/sets + Blender/Cycles 3D shots
+has audio    && "$PY" "$HERE/audio.py"                                 # synthesised score
+has assemble && "$PY" "$HERE/assemble.py" "$OUT"                       # edit, grade, grain, encode
+if has check; then                                                     # Critic toolkit self-check
+  python3 "$HERE/../../../critic/critique.py" "$OUT" --out "$WORK/selfcheck"
+  python3 -c "import json,sys; d=json.load(open('$WORK/selfcheck/stats.json')); print('inspector_pass', d['inspector_pass']); sys.exit(0 if d['inspector_pass'] else 1)"
+fi

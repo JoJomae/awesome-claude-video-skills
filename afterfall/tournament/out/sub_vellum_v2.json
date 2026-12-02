@@ -1,0 +1,30 @@
+{
+ "id": "vellum_v2",
+ "animator": "vellum",
+ "version": 2,
+ "round": 2,
+ "total": 73.0,
+ "decision": "REVISION REQUIRED",
+ "critical": 0,
+ "cats": {
+  "character": 6,
+  "animation": 7,
+  "facial": 7,
+  "environment": 8,
+  "cinematography": 8,
+  "lighting": 7,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "summary": "The first render under the round 2 rule, and it complies fully: four authored, rigged polygon creatures with IK legs, step cycles, a crawl, a forelimb step, a silk descent and a walk.",
+ "fixes": [
+  "Rebuild the Weeping Mother rig to the sheet's silhouette (see issue 1). This is the biggest point loss.",
+  "Add mass and texture to the Widow's legs and the Stag's hide (see issue 2).",
+  "Irregular slate-glass crystal plates for the Glassback, dark in its silhouette shot.",
+  "Morph-tween the Stag's head turn.",
+  "Keep everything else."
+ ],
+ "video": "renders/vellum_v2.mp4",
+ "contact": "posters/vellum_v2.jpg",
+ "at": "2026-12-02T11:23:40Z"
+}

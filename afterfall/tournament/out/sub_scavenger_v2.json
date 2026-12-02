@@ -1,0 +1,29 @@
+{
+ "id": "scavenger_v2",
+ "animator": "scavenger",
+ "version": 2,
+ "round": 2,
+ "total": 71.0,
+ "decision": "REVISION REQUIRED",
+ "critical": 0,
+ "cats": {
+  "character": 6,
+  "animation": 7,
+  "facial": 6,
+  "environment": 7,
+  "cinematography": 8,
+  "lighting": 7,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "summary": "Back from elimination with every v1 Major fixed: a readable looter, a faceted meteor, habitats and a real reveal ladder ending on the Stag's skull filling half the frame. The creatures are authored rigs with pymunk hide strips. The Weeping Mother is the most bear-like rig of the round, but the Glassback and Stag are thin, and the couple's faces are still flat.",
+ "fixes": [
+  "Thicken the Glassback's body (about 1.5x depth) and make the crystal plates irregular, fractured slate-glass",
+  "Hollow Stag: bulk out the torso and hide strips; thicker, twisted antlers",
+  "Give the rooftop couple pushed expressions (00:22\u201300:24)",
+  "Hold each cameo at least 2.5 s so the gait plus the action can land"
+ ],
+ "video": "renders/scavenger_v2.mp4",
+ "contact": "posters/scavenger_v2.jpg",
+ "at": "2026-12-02T11:23:40Z"
+}

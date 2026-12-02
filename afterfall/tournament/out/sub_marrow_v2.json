@@ -1,0 +1,29 @@
+{
+ "id": "marrow_v2",
+ "animator": "marrow",
+ "version": 2,
+ "round": 2,
+ "total": 67.5,
+ "decision": "REVISION REQUIRED",
+ "critical": 0,
+ "cats": {
+  "character": 6,
+  "animation": 6,
+  "facial": 7,
+  "environment": 7,
+  "cinematography": 7,
+  "lighting": 7,
+  "storytelling": 8,
+  "pacing": 7
+ },
+ "summary": "Rule-compliant bone-puppet creatures, with the best Lantern Widow rig of the round (head-down on silk, thorned branch legs, a faceted glowing abdomen). It fixed its exposure, audio, meteor and crowbar issues. The other rigs are boxy (a grey Glassback with stubby feet, a blocky Mother, a rectangular Stag), the gaits slide, and the space shot is dark again.",
+ "fixes": [
+  "Plant the feet: replace the sine gaits with IK step cycles so feet don't slide",
+  "Glassback: charcoal-slate body, irregular plates, longer clawed feet",
+  "Mother and Stag: break the boxy silhouettes into hunched and tapered shapes with hide strips",
+  "Lift the space shot (about 25 brightness) and make the meteor big with its trail aimed at Earth"
+ ],
+ "video": "renders/marrow_v2.mp4",
+ "contact": "posters/marrow_v2.jpg",
+ "at": "2026-12-02T11:23:40Z"
+}

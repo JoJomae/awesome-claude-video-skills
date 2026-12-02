@@ -149,7 +149,7 @@ def card_frame(name, i, n):
     if name != 'c6_title':
         # fade from black at start (after optional black lead-in), quick fade out at end
         fi = min(1.0, max(0.0, (t - start) / 0.25))
-        fo = min(1.0, max(0.0, (dur - t) / 0.2))
+        fo = min(1.0, max(0.0, (dur - t) / 0.1))
         arr = arr * min(fi, fo)
     else:
         arr = arr * min(1.0, max(0.0, (dur - t) / 0.5) + 0.0) if t > dur - 0.5 else arr
