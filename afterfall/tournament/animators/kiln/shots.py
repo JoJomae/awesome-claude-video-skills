@@ -6,9 +6,9 @@ import bpy, bmesh
 from mathutils import Vector, Euler
 from kiln_lib import *
 from kiln_lib import _nt
+import creatures as CR
 import timeline
 
-CUT = os.path.join(WORK, 'cut')
 TEX = os.path.join(WORK, 'tex')
 PREVIEW = '--preview' in sys.argv
 STEP = {}  # per-shot frame step (2 = render on twos)
@@ -202,14 +202,6 @@ def fog_plane(name, w, h, loc, col, alpha, rot=(math.radians(90), 0, 0)):
 
 def glow_sprite(name, r, loc, col, strength):
     return rock(name, r, loc, mat_beam(col, strength, falloff=False, name='halo'), sub=2, jitter=0.0)
-
-
-def card(name, img, height, loc, glow_mask=None, glow=0.0, emit=0.25, diffuse=1.0, actions=(), tint=(1, 1, 1, 1), nx=48):
-    m = mat_card(os.path.join(CUT, img), emit=emit, diffuse=diffuse,
-                 glow_mask=os.path.join(CUT, glow_mask) if glow_mask else None, glow=glow, tint=tint, name=name + '_m')
-    ob = warp_card(name, os.path.join(CUT, img), height, m, nx=nx, ny=nx, actions=actions)
-    ob.location = loc
-    return ob, m
 
 
 # ============================================================ shots
@@ -745,15 +737,19 @@ def s10b_crystal():
 
 @shot(step=2)
 def s10c_abdomen():
+    """Macro: a widow's abdomen pulsing in the dark (built mesh, no sheet pixels)."""
     sc, n = start('s10c_abdomen', 10)
     set_world(hexc('#050405'), 1.0)
-    ob, m = card('abd', 'abdomen.png', 1.0, (0, 0, -0.5), glow_mask='abdomen_glow.png', glow=0.3, emit=0.35, diffuse=0.3)
-    for f, v in ((1, 0.15), (12, 0.8), (24, 0.2), (n, 0.7)):
-        key_node(m, 'glow', 1, f, v)
-    sp = scatter_tris('mote', 50, ((-0.6, 0.6), (-0.4, -0.1), (-0.5, 0.5)), 0.004, mat_emit(hexc('#ffd070'), 5, name='mote'), seed=3)
-    key(sp, 'location', 1, Vector((0, 0, 0)), 'LINEAR'); key(sp, 'location', n, Vector((0, 0, 0.08)), 'LINEAR')
-    cam, tgt = camera(lens=50)
-    cam_move(cam, tgt, 1, n, (0, -1.55, 0.0), (0.02, -1.35, 0.02), (0, 0, 0.0), (0.02, 0, 0.02))
+    set_ambient([0.05, 0.04, 0.04])
+    W = CR.widow('mac')
+    gm = W['abd_mat']
+    for f, g in ((1, 0.8), (14, 1.9), (26, 0.9), (n, 1.7)):
+        key_node(gm, 'pulse', 1, f, g)
+    L = light('POINT', 'in', (0, 0.85, 0.45), 120, hexc('#ffb02e'), 0.4); L.parent = W['abd']
+    sp = scatter_tris('mote', 60, ((-1.5, 1.5), (-0.5, 0.5), (-0.5, 1.8)), 0.008, mat_emit(hexc('#ffd070'), 5, name='mote'), seed=3)
+    key(sp, 'location', 1, Vector((0, 0, 0)), 'LINEAR'); key(sp, 'location', n, Vector((0, 0, 0.12)), 'LINEAR')
+    cam, tgt = camera(lens=45)
+    cam_move(cam, tgt, 1, n, (3.4, -1.2, 2.2), (3.0, -0.9, 2.05), (0.0, 1.1, 0.55), (0.0, 1.1, 0.6))
     return sc
 
 
@@ -776,7 +772,7 @@ def s11a_glass():
              (rnd.uniform(-10, 10), rnd.uniform(8, 18), 0.6), (rnd.uniform(-.8, .8), rnd.uniform(-.8, .8), 0))
     # foreground rubble (parallax layer)
     for i in range(8):
-        rock('fg', rnd.uniform(0.4, 0.9), (rnd.uniform(-4.5, 1.5), rnd.uniform(-1.2, 0.2), 0), mat_flat(hexc('#17181b')),
+        rock('fg', rnd.uniform(0.4, 0.9), (rnd.uniform(-7, -3.8), rnd.uniform(-1.2, 0.2), 0), mat_flat(hexc('#17181b')),
              seed=50 + i, sub=0, jitter=0.3, squash=(1.4, 1, 0.7))
     # broken sodium street lamp: the one motivated source
     pole = box('pole', (0.14, 0.14, 5.2), (4.2, 6.4, 0), mat_flat(hexc('#1c1d20')), origin='bottom',
@@ -790,13 +786,22 @@ def s11a_glass():
     for v in bm.verts: v.co.z -= 2.5
     beam = mesh_from_bm('beam', bm, mat_beam(hexc('#ffb060'), 0.10, axis='Z', name='lbeam'))
     beam.location = lamp.location; beam.rotation_euler = (Vector((0.5, 6.4, 0)) - lamp.location).to_track_quat('-Z', 'Y').to_euler()
-    # the Glassback (cut from its sheet), head raise as a shape-key warp
-    asp = 980 / 382
-    raise_fn = rot_region((0.215, 0.58), -0.27, lambda u, v: smooth01(0.26, 0.13, u) * smooth01(0.36, 0.5, v), asp)
-    gb, m = card('glassback', 'glassback.png', 2.3, (0.2, 6.4, -0.05), glow_mask='glassback_glow.png', glow=0.0,
-                 emit=0.28, diffuse=1.0, actions=[('raise', raise_fn)], nx=64)
-    key_shape(gb, 'raise', 1, 0.0); key_shape(gb, 'raise', 22, 0.0); key_shape(gb, 'raise', 62, 1.0)
-    key_node(m, 'glow', 1, 1, 0.0); key_node(m, 'glow', 1, 30, 0.0); key_node(m, 'glow', 1, 60, 6.0)
+    # the Glassback: rigged low-poly build, stalking left, head raise + tongue flicks
+    G = CR.glassback()
+    G['root'].rotation_euler = (0, 0, math.radians(-90))
+    key(G['root'], 'location', 1, Vector((0.6, 6.4, 0)), 'LINEAR'); key(G['root'], 'location', n, Vector((-0.5, 6.4, 0)), 'LINEAR')
+    CR.gait(G['legs'], 1, n, period=1.7, amp=14, lift=26, step=2)
+    for f in range(1, n + 1, 2):
+        t = f / 30
+        CR.rk(G['chest'], f, 1.5 * math.sin(2 * math.pi * t / 2.2), 0, 2 * math.sin(2 * math.pi * t / 1.7), 'LINEAR')
+        for i, j in enumerate(G['tail'][:-1]):
+            CR.rk(j, f, 0, 0, 7 * math.sin(2 * math.pi * t / 2.0 - i * 0.6), 'LINEAR')
+    CR.rk(G['neck'], 1, 4, 0, 0); CR.rk(G['neck'], 26, 4, 0, 0); CR.rk(G['neck'], 56, -15, 0, 0); CR.rk(G['neck'], n, -15, 0, 0)
+    CR.rk(G['head'], 1, 0, 0, 0); CR.rk(G['head'], 30, 0, 0, 0); CR.rk(G['head'], 58, -6, 0, 6); CR.rk(G['head'], n, -6, 0, 6)
+    CR.rk(G['jaw'], 1, 0); CR.rk(G['jaw'], 48, 0); CR.rk(G['jaw'], 58, 14); CR.rk(G['jaw'], 82, 10)
+    tg = G['tongue']
+    for f, v in ((1, 0.02), (54, 0.02), (59, 1.0), (64, 0.02), (69, 1.0), (74, 0.02), (n, 0.02)):
+        tg.scale = (1, v, 1); key(tg, 'scale', f, None, 'BEZIER')
     fog_plane('fog1', 40, 8, (0, 9.5, 2), hexc('#1a2230'), 0.35)
     fog_plane('fog2', 40, 10, (0, 16, 2), hexc('#1a2230'), 0.45)
     cam, tgt = camera(lens=34)
@@ -823,14 +828,25 @@ def s11b_mother():
     fire = light('POINT', 'fire', (-0.6, 3.2, 0.5), 160, hexc('#ff8a3a'), 0.15)
     for f in range(1, n + 1, 2):
         key(fire.data, 'energy', f, 140 + 60 * random.Random(f * 7).random(), 'LINEAR')
-    asp = 530 / 516
-    raise_fn = rot_region((0.38, 0.7), -0.13, lambda u, v: smooth01(0.42, 0.3, u) * smooth01(0.56, 0.66, v), asp)
-    jaw_fn = rot_region((0.31, 0.76), 0.6, lambda u, v: smooth01(0.35, 0.27, u) * smooth01(0.79, 0.73, v) * smooth01(0.58, 0.64, v), asp)
-    wm, m = card('mother', 'mother.png', 3.6, (1.0, 7.2, -0.1), glow_mask='mother_glow.png', glow=0.0, emit=0.26,
-                 actions=[('raise', raise_fn), ('jaw', jaw_fn)], nx=64)
-    key_shape(wm, 'raise', 1, 0.0); key_shape(wm, 'raise', 18, 0.0); key_shape(wm, 'raise', 58, 1.0)
-    key_shape(wm, 'jaw', 1, 0.0); key_shape(wm, 'jaw', 30, 0.0); key_shape(wm, 'jaw', 66, 1.0)
-    key_node(m, 'glow', 1, 1, 2.0)
+    M = CR.mother()
+    M['root'].rotation_euler = (0, 0, math.radians(-28))
+    key(M['root'], 'location', 1, Vector((1.2, 7.4, 0)), 'BEZIER'); key(M['root'], 'location', 10, Vector((1.2, 7.4, 0)), 'BEZIER')
+    key(M['root'], 'location', 44, Vector((1.05, 7.1, 0)), 'BEZIER')
+    for f in range(1, n + 1, 2):
+        t = f / 30
+        CR.rk(M['hump'], f, 2.5 * math.sin(2 * math.pi * t / 2.3), 0, 0, 'LINEAR')
+        CR.rk(M['pelvis'], f, 0, 2 * math.sin(2 * math.pi * t / 2.9), 1.5 * math.sin(2 * math.pi * t / 2.9), 'LINEAR')
+    # one forelimb steps in (weight shift), the other plants
+    arm = M['legs'][2][0]
+    CR.rk(arm[0], 1, 0); CR.rk(arm[0], 10, 0); CR.rk(arm[0], 26, -24); CR.rk(arm[0], 44, -4)
+    CR.rk(arm[1], 1, 0); CR.rk(arm[1], 10, 0); CR.rk(arm[1], 24, 34); CR.rk(arm[1], 44, 4)
+    CR.rk(arm[2], 1, 0); CR.rk(arm[2], 10, 0); CR.rk(arm[2], 24, -20); CR.rk(arm[2], 44, 0)
+    # signature: the head lifts and the segmented jaw splits as she "cries"
+    CR.rk(M['neck'], 1, 6); CR.rk(M['neck'], 30, 6); CR.rk(M['neck'], 56, -24); CR.rk(M['neck'], n, -26)
+    for jj, sx in M['jaws']:
+        CR.rk(jj, 1, 0); CR.rk(jj, 44, 0); CR.rk(jj, 64, 35, 0, sx * 20); CR.rk(jj, n, 32, 0, sx * 22)
+    CR.rk(M['chin'], 1, 0); CR.rk(M['chin'], 44, 0); CR.rk(M['chin'], 64, 38); CR.rk(M['chin'], n, 36)
+    CR.sway(M['sways'], 1, n, amp=9, period=1.9, step=3)
     fog_plane('fog1', 40, 12, (0, 11, 3), hexc('#161c24'), 0.4)
     fog_plane('fog2', 50, 16, (0, 19, 4), hexc('#161c24'), 0.55)
     cam, tgt = camera(lens=32)
@@ -856,23 +872,41 @@ def s11c_widow():
     for i in range(10):
         box('crate', (1.2, 1.2, 1.0), (rnd.choice((-1, 1)) * rnd.uniform(2.5, 5.5), rnd.uniform(4, 16), 0),
             mat_flat(hexc('#3b2e24')), rot=(0, 0, rnd.uniform(0, 1)), origin='bottom')
-    asp = 440 / 492
-    wd, m = card('widow', 'widow.png', 3.6, (0.3, 9.0, 2.6), glow_mask='widow_glow.png', glow=1.5, emit=0.35, nx=24)
-    key(wd, 'location', 1, Vector((0.3, 9.0, 3.4)), 'BEZIER'); key(wd, 'location', n, Vector((0.3, 9.0, 2.75)), 'BEZIER')
-    # silk thread to the truss
-    th = cone('silk', 0.01, 0.01, 6, 4, mat_emit(hexc('#c8c4b8'), 0.6, name='silk'), (0, 0, 0), top_origin=False)
-    for v in th.data.vertices: v.co.z += 3
-    th.parent = wd; th.location = (0.0, 0.01, 3.2)
+    W = CR.widow()
+    pitch = Euler((math.radians(52), 0, 0))
+    spin = Vector((0, 2.35, 0.95))           # spinnerets at the abdomen tip (root frame)
+    hang = empty('hang')
+    W['root'].parent = hang; W['root'].rotation_euler = pitch; W['root'].location = -(pitch.to_matrix() @ spin)
+    key(hang, 'location', 1, Vector((0.3, 9.6, 7.6)), 'BEZIER'); key(hang, 'location', n, Vector((0.3, 9.6, 6.7)), 'BEZIER')
+    for f in range(1, n + 1, 3):  # pendulum sway on the silk
+        t = f / 30
+        hang.rotation_euler = (math.radians(3 * math.sin(t * 2.1)), math.radians(2 * math.sin(t * 1.3 + 1)), math.radians(6 * math.sin(t * 0.9)))
+        key(hang, 'rotation_euler', f, None, 'LINEAR')
+    th = cone('silk', 0.012, 0.012, 1.0, 4, mat_emit(hexc('#c8c4b8'), 0.6, name='silk'), (0, 0, 0), top_origin=False)
+    for v in th.data.vertices: v.co.z += 0.5
+    th.parent = hang
+    key(th, 'scale', 1, Vector((1, 1, 8.7 - 7.6)), 'BEZIER'); key(th, 'scale', n, Vector((1, 1, 8.7 - 6.7)), 'BEZIER')
     for i in range(6):
         a = rnd.uniform(-1, 1)
-        w = cone('web', 0.005, 0.005, 4, 3, mat_emit(hexc('#bdb8ac'), 0.35, name='web'), (a * 3, 9 + rnd.uniform(-1, 1), 7),
-                 (rnd.uniform(-.6, .6), rnd.uniform(-.6, .6), 0))
-    glow = light('POINT', 'abdomen', (0, 0, 0), 120, hexc('#ffb02e'), 0.5); glow.parent = wd; glow.location = (0.0, -0.4, 2.8)
-    for f, e, g in ((1, 60, 1.0), (16, 220, 3.2), (34, 80, 1.2), (52, 240, 3.4), (70, 90, 1.3), (n, 230, 3.2)):
-        key(glow.data, 'energy', f, e); key_node(m, 'glow', 1, f, g)
+        cone('web', 0.005, 0.005, 4, 3, mat_emit(hexc('#bdb8ac'), 0.35, name='web'), (a * 3, 9 + rnd.uniform(-1, 1), 7),
+             (rnd.uniform(-.6, .6), rnd.uniform(-.6, .6), 0))
+    # legs flex as she descends: each leg its own slow phase, front legs open to reach
+    for li, lj in enumerate(W['legs']):
+        ph = li * 0.7; front = li % 4 == 0
+        for f in range(1, n + 1, 3):
+            t = f / 30
+            CR.rk(lj[0], f, 6 * math.sin(t * 2.2 + ph), 0, (10 * min(1, t / 2.5) * (1 if li < 4 else -1)) if front else 0, 'LINEAR')
+            CR.rk(lj[1], f, 9 * math.sin(t * 2.2 + ph + 0.8), 0, 0, 'LINEAR')
+            CR.rk(lj[2], f, -7 * math.sin(t * 2.2 + ph + 1.4), 0, 0, 'LINEAR')
+    gm = W['abd_mat']
+    glow = light('POINT', 'abdomen', (0, 0.85, 0.45), 120, hexc('#ffb02e'), 0.5); glow.parent = W['abd']
+    for f, e, g in ((1, 70, 1.6), (16, 240, 3.4), (34, 90, 1.8), (52, 260, 3.6), (70, 100, 1.9), (n, 240, 3.4)):
+        key(glow.data, 'energy', f, e); key_node(gm, 'pulse', 1, f, g)
+        sc_ = 1.0 + (g - 1.6) * 0.02
+        W['abd'].scale = (sc_, sc_, sc_); key(W['abd'], 'scale', f, None)
     fog_plane('haze', 30, 12, (0, 14, 4), hexc('#1d1a16'), 0.35)
     cam, tgt = camera(lens=26)
-    cam_move(cam, tgt, 1, n, (-0.9, 3.6, 1.2), (-0.6, 4.7, 1.3), (0.3, 9.0, 4.7), (0.3, 9.0, 4.6))
+    cam_move(cam, tgt, 1, n, (-0.9, 3.4, 1.2), (-0.6, 4.5, 1.3), (0.3, 9.4, 5.0), (0.3, 9.4, 4.5))
     return sc
 
 
@@ -910,16 +944,34 @@ def s11d_stag():
     box('car', (1.9, 4.3, 0.9), (-3.6, 13, 0.0), mat_flat(hexc('#2b2626')), origin='bottom', rot=(0.05, 0, 0.3))
     moon = light('SUN', 'moon', (0, 0, 0), 1.3, hexc('#9fb2c8'), 0.0)
     moon.rotation_euler = Vector((0.3, -1.0, -0.6)).to_track_quat('-Z', 'Y').to_euler()
-    asp = 464 / 640
-    wfn = lambda u, v: max(smooth01(0.72, 0.78, v), smooth01(0.42, 0.34, u) * smooth01(0.55, 0.62, v))
-    raise_fn = rot_region((0.37, 0.67), -0.14, wfn, asp)
-    st, m = card('stag', 'stag_body.png', 3.4, (1.1, 8.0, -0.12), glow_mask='stag_body_glow.png', glow=1.0, emit=0.26,
-                 actions=[('raise', raise_fn)], nx=64)
-    key_shape(st, 'raise', 1, 0.0); key_shape(st, 'raise', 40, 0.0); key_shape(st, 'raise', 100, 1.0)
-    for f, g in ((1, 1.0), (50, 1.2), (100, 4.0), (n, 3.6)):
-        key_node(m, 'glow', 1, f, g)
-    rib = light('POINT', 'rib', (0.95, 7.7, 1.75), 12, hexc('#ffb02e'), 0.05)
-    key(rib.data, 'energy', 1, 8); key(rib.data, 'energy', 100, 30); key(rib.data, 'energy', n, 26)
+    H = CR.stag()
+    yaw = math.radians(-22)
+    H['root'].rotation_euler = (0, 0, yaw)
+    fwd = Vector((math.sin(-yaw) * -1, -math.cos(yaw), 0))
+    fwd = Vector((-math.sin(yaw) * -1, 0, 0))
+    fwd = Euler((0, 0, yaw)).to_matrix() @ Vector((0, -1, 0))
+    p0 = Vector((1.75, 9.4, 0)); p1 = p0 + fwd * 1.5
+    key(H['root'], 'location', 1, p0, 'LINEAR'); key(H['root'], 'location', 78, p1, 'BEZIER'); key(H['root'], 'location', n, p1, 'LINEAR')
+    CR.gait(H['legs'], 1, 78, period=1.4, amp=16, lift=34, step=2)
+    for lj, ph, kind in H['legs']:
+        for j in lj[:-1]:
+            CR.rk(j, 84, 0, 0, 0)
+    for f in range(1, n + 1, 2):
+        t = f / 30
+        CR.rk(H['withers'], f, 1.2 * math.sin(2 * math.pi * t / 1.4), 0, 0, 'LINEAR')
+    # signature: the skull turns to camera and lifts
+    CR.rk(H['neck2'], 1, 0); CR.rk(H['neck2'], 70, 0); CR.rk(H['neck2'], 105, -10, 0, 0); CR.rk(H['neck2'], n, -10)
+    CR.rk(H['head'], 1, 0); CR.rk(H['head'], 72, 0); CR.rk(H['head'], 108, -4, 0, 24); CR.rk(H['head'], n, -4, 0, 26)
+    CR.sway(H['sways'], 1, n, amp=10, period=1.5, step=3)
+    for k, tj in enumerate(H['tendrils']):
+        for f in range(1, n + 1, 3):
+            t = f / 30
+            for i, j in enumerate(tj[:-1]):
+                CR.rk(j, f, 8 * math.sin(t * 2.4 + k + i * 0.7), 0, 6 * math.sin(t * 1.7 + k), 'LINEAR')
+    for f, g in ((1, 4.0), (40, 7.0), (80, 4.0), (110, 8.0), (n, 6.0)):
+        key_node(H['core_mat'], H['core_mat']['emit'], 1, f, g)
+    rib = light('POINT', 'rib', (0, -0.6, -0.3), 8, hexc('#ffb02e'), 0.05); rib.parent = H['withers']
+    key(rib.data, 'energy', 1, 6); key(rib.data, 'energy', 110, 14); key(rib.data, 'energy', n, 12)
     # survivor in the foreground, back to the creature, eyes sliding sideways
     P = person('surv', mat_flat(hexc('#2a2d33')), 1.78, skin_mat=mat_flat(hexc('#a88470')), hair_mat=mat_flat(hexc('#141010')))
     P['root'].location = (-0.85, 6.1, 0); P['root'].rotation_euler = (0, 0, math.radians(-12))
@@ -930,9 +982,9 @@ def s11d_stag():
     fill = light('POINT', 'fill', (-0.4, 4.9, 1.9), 5, hexc('#8fa3bd'), 0.05)
     cam, tgt = camera(lens=26)
     # low full-body angle, then an eased push past the survivor to the skull
-    key(cam, 'location', 1, Vector((0.3, 0.6, 0.35))); key(tgt, 'location', 1, Vector((0.9, 8.0, 2.0)))
-    key(cam, 'location', 30, Vector((0.25, 1.0, 0.4))); key(tgt, 'location', 30, Vector((0.9, 8.0, 2.0)))
-    key(cam, 'location', n, Vector((-0.75, 4.75, 1.72))); key(tgt, 'location', n, Vector((0.3, 8.0, 2.12)))
+    key(cam, 'location', 1, Vector((0.3, 0.6, 0.35))); key(tgt, 'location', 1, Vector((1.2, 8.6, 2.0)))
+    key(cam, 'location', 30, Vector((0.25, 1.0, 0.4))); key(tgt, 'location', 30, Vector((1.1, 8.4, 2.0)))
+    key(cam, 'location', n, Vector((-0.6, 4.6, 2.35))); key(tgt, 'location', n, Vector((0.75, 7.6, 3.0)))
     key(cam.data, 'lens', 1, 26); key(cam.data, 'lens', 30, 26); key(cam.data, 'lens', n, 34)
     return sc
 

@@ -159,37 +159,106 @@ def cl_sweep(t, dur):
 
 
 # ------------------------------------------------------------------ creature cameos with habitats
+def hs_bg():
+    f = vgrad(H, W, hexc('#25303b'), hexc('#2d3238'), 1.0)
+    u = tu8(f)
+    # house facades with dark windows, vines over them
+    rng = np.random.default_rng(13)
+    x = 380
+    while x < W + 50:
+        wd = rng.integers(160, 260)
+        ht = rng.integers(220, 360)
+        poly(u, [(x, 470), (x, 470 - ht), (x + wd / 2, 470 - ht - 60), (x + wd, 470 - ht), (x + wd, 470)], hexc('#394b58'))
+        poly(u, [(x + wd / 2, 470 - ht - 60), (x + wd, 470 - ht), (x + wd, 470), (x + wd * 0.7, 470)], hexc('#2e3c47'))
+        for wy in (470 - ht + 40, 470 - ht + 130):
+            poly(u, [(x + 30, wy), (x + 70, wy), (x + 70, wy + 55), (x + 30, wy + 55)], hexc('#141821'))
+        x += wd + 20
+    # sidewalk + road
+    poly(u, [(0, 470), (W, 470), (W, 500), (0, 500)], hexc('#5d6164'))
+    poly(u, [(0, 500), (W, 500), (W, H), (0, H)], hexc('#3a4149'))
+    # vines and grass slabs creeping over everything
+    for i in range(70):
+        x0 = rng.uniform(0, W)
+        y0 = rng.uniform(250, 720) if i > 20 else rng.uniform(460, 520)
+        s = rng.uniform(14, 50)
+        poly(u, [(x0, y0), (x0 + s * 0.25, y0 - s), (x0 + s * 0.5, y0)], hexc('#3d4a34') if i % 2 else hexc('#2b3328'))
+    # dead car
+    poly(u, [(420, 560), (470, 500), (640, 494), (700, 540), (705, 590), (410, 596)], hexc('#4b3d3a'))
+    poly(u, [(480, 506), (630, 500), (668, 538), (470, 542)], hexc('#25303b'))
+    # streetlight pole (the one source)
+    poly(u, [(1170, 60), (1182, 60), (1186, 500), (1166, 500)], hexc('#25303b'))
+    poly(u, [(1080, 60), (1182, 52), (1182, 64), (1084, 72)], hexc('#25303b'))
+    poly(u, [(1070, 66), (1110, 63), (1104, 80), (1076, 82)], hexc('#c8c09a'))
+    return tf(u)
+
+
+def lw_bg():
+    f = vgrad(H, W, hexc('#1b1f26'), hexc('#2d2420'))
+    u = tu8(f)
+    # back wall with tall grid windows (dim moon)
+    poly(u, [(0, 120), (W, 110), (W, 520), (0, 530)], hexc('#25303b'))
+    for x in range(40, W, 260):
+        poly(u, [(x, 160), (x + 150, 158), (x + 150, 380), (x, 382)], hexc('#394b58'))
+        for gx in range(1, 3):
+            poly(u, [(x + gx * 50, 158), (x + gx * 50 + 4, 158), (x + gx * 50 + 4, 381), (x + gx * 50, 381)], hexc('#25303b'))
+        poly(u, [(x, 268), (x + 150, 266), (x + 150, 271), (x, 273)], hexc('#25303b'))
+    # pallet racks (left and right)
+    for x0 in (0, 1010):
+        for yb in (300, 430, 560):
+            poly(u, [(x0, yb), (x0 + 270, yb), (x0 + 270, yb + 14), (x0, yb + 14)], hexc('#a23729') if yb == 300 else hexc('#7a3328'))
+        for xs in (x0 + 10, x0 + 250):
+            poly(u, [(xs, 200), (xs + 14, 200), (xs + 14, H), (xs, H)], hexc('#394b58'))
+        for yb in (300, 430, 560):
+            for c in range(3):
+                cx = x0 + 30 + c * 75
+                poly(u, [(cx, yb - 80), (cx + 66, yb - 80), (cx + 66, yb), (cx, yb)], hexc('#95735c'))
+                poly(u, [(cx + 44, yb - 80), (cx + 66, yb - 80), (cx + 66, yb), (cx + 44, yb)], hexc('#6a5240'))
+    # floor
+    poly(u, [(0, 600), (W, 600), (W, H), (0, H)], hexc('#3a3633'))
+    # ceiling girders
+    poly(u, [(0, 0), (W, 0), (W, 110), (0, 120)], hexc('#141821'))
+    for x in range(-100, W + 200, 230):
+        poly(u, [(x, 0), (x + 40, 0), (x + 200, 115), (x + 170, 118)], hexc('#25303b'))
+    for k in range(3):
+        y = 60 + k * 22
+        poly(u, [(0, y), (W, y - 8), (W, y + 6), (0, y + 14)], hexc('#394b58'))
+    return tf(u)
+
+
+def gb_bg():
+    f = vgrad(H, W, hexc('#25303b'), hexc('#394b58'), 1.2)
+    u = tu8(f)
+    far, fm = city_layer(61, 360, 40, 180, hexc('#2a3440'), wmin=60, wmax=150)
+    u = tu8(tf(u) * (1 - fm[:, :W, None]) + far[:, :W] * fm[:, :W, None])
+    # collapsed overpass slab
+    poly(u, [(560, 250), (1280, 215), (1280, 260), (900, 290), (700, 330), (560, 285)], hexc('#5d6164'))
+    poly(u, [(560, 285), (700, 330), (900, 290), (900, 305), (700, 350), (560, 300)], hexc('#394b58'))
+    for x in (760, 1000, 1180):
+        poly(u, [(x, 290), (x + 40, 285), (x + 46, 470), (x - 4, 470)], hexc('#4b5258'))
+        poly(u, [(x + 26, 286), (x + 40, 285), (x + 46, 470), (x + 30, 470)], hexc('#33383d'))
+    # highway: road plane with lane dashes in perspective
+    poly(u, [(0, 430), (W, 410), (W, H), (0, H)], hexc('#3a4149'))
+    poly(u, [(0, 430), (W, 410), (W, 425), (0, 446)], hexc('#5d6164'))  # far kerb
+    for k in range(9):
+        x = -60 + k * 170
+        poly(u, [(x, 575), (x + 90, 572), (x + 92, 582), (x + 2, 585)], hexc('#b8ad94'))
+    # cracks + rubble chunks
+    rng = np.random.default_rng(4)
+    for i in range(26):
+        x, y = rng.uniform(0, W), rng.uniform(450, 700)
+        s = rng.uniform(6, 26)
+        poly(u, [(x, y), (x + s, y - s * 0.5), (x + s * 1.6, y + s * 0.2), (x + s * 0.4, y + s * 0.5)], hexc('#5d6164') if i % 2 else hexc('#2a2e33'))
+    # abandoned car (left, far)
+    poly(u, [(40, 452), (60, 420), (150, 414), (185, 445), (190, 470), (35, 474)], hexc('#2d2420'))
+    poly(u, [(70, 424), (145, 419), (165, 442), (62, 446)], hexc('#688794'))
+    # guard rail
+    poly(u, [(0, 470), (500, 455), (500, 462), (0, 478)], hexc('#7a7f82'))
+    return tf(u)
+
+
 def glassback(t, dur):
     """Rung 1: wide. Rubble highway at night, moonlight cone from top-left."""
-    def bg():
-        f = vgrad(H, W, hexc('#25303b'), hexc('#394b58'), 1.2)
-        u = tu8(f)
-        far, fm = city_layer(61, 360, 40, 180, hexc('#2a3440'), wmin=60, wmax=150)
-        u = tu8(tf(u) * (1 - fm[:, :W, None]) + far[:, :W] * fm[:, :W, None])
-        # collapsed overpass slab
-        poly(u, [(560, 250), (1280, 215), (1280, 260), (900, 290), (700, 330), (560, 285)], hexc('#5d6164'))
-        poly(u, [(560, 285), (700, 330), (900, 290), (900, 305), (700, 350), (560, 300)], hexc('#394b58'))
-        for x in (760, 1000, 1180):
-            poly(u, [(x, 290), (x + 40, 285), (x + 46, 470), (x - 4, 470)], hexc('#4b5258'))
-            poly(u, [(x + 26, 286), (x + 40, 285), (x + 46, 470), (x + 30, 470)], hexc('#33383d'))
-        # highway: road plane with lane dashes in perspective
-        poly(u, [(0, 430), (W, 410), (W, H), (0, H)], hexc('#3a4149'))
-        poly(u, [(0, 430), (W, 410), (W, 425), (0, 446)], hexc('#5d6164'))  # far kerb
-        for k in range(9):
-            x = -60 + k * 170
-            poly(u, [(x, 575), (x + 90, 572), (x + 92, 582), (x + 2, 585)], hexc('#b8ad94'))
-        # cracks + rubble chunks
-        rng = np.random.default_rng(4)
-        for i in range(26):
-            x, y = rng.uniform(0, W), rng.uniform(450, 700)
-            s = rng.uniform(6, 26)
-            poly(u, [(x, y), (x + s, y - s * 0.5), (x + s * 1.6, y + s * 0.2), (x + s * 0.4, y + s * 0.5)], hexc('#5d6164') if i % 2 else hexc('#2a2e33'))
-        # abandoned car (left, far)
-        poly(u, [(40, 452), (60, 420), (150, 414), (185, 445), (190, 470), (35, 474)], hexc('#2d2420'))
-        poly(u, [(70, 424), (145, 419), (165, 442), (62, 446)], hexc('#688794'))
-        # guard rail
-        poly(u, [(0, 470), (500, 455), (500, 462), (0, 478)], hexc('#7a7f82'))
-        return tf(u)
+    bg = gb_bg
     f = cached(('gbbg2',), bg).copy()
     sc = 1.9
     rgb, a = CU.scaled('gb_side', sc, 0.5)
@@ -321,37 +390,7 @@ def mother(t, dur):
 
 def widow(t, dur):
     """Rung 3: close. Warehouse: racks, crates, high windows; the abdomen is the light."""
-    def bg():
-        f = vgrad(H, W, hexc('#1b1f26'), hexc('#2d2420'))
-        u = tu8(f)
-        # back wall with tall grid windows (dim moon)
-        poly(u, [(0, 120), (W, 110), (W, 520), (0, 530)], hexc('#25303b'))
-        for x in range(40, W, 260):
-            poly(u, [(x, 160), (x + 150, 158), (x + 150, 380), (x, 382)], hexc('#394b58'))
-            for gx in range(1, 3):
-                poly(u, [(x + gx * 50, 158), (x + gx * 50 + 4, 158), (x + gx * 50 + 4, 381), (x + gx * 50, 381)], hexc('#25303b'))
-            poly(u, [(x, 268), (x + 150, 266), (x + 150, 271), (x, 273)], hexc('#25303b'))
-        # pallet racks (left and right)
-        for x0 in (0, 1010):
-            for yb in (300, 430, 560):
-                poly(u, [(x0, yb), (x0 + 270, yb), (x0 + 270, yb + 14), (x0, yb + 14)], hexc('#a23729') if yb == 300 else hexc('#7a3328'))
-            for xs in (x0 + 10, x0 + 250):
-                poly(u, [(xs, 200), (xs + 14, 200), (xs + 14, H), (xs, H)], hexc('#394b58'))
-            for yb in (300, 430, 560):
-                for c in range(3):
-                    cx = x0 + 30 + c * 75
-                    poly(u, [(cx, yb - 80), (cx + 66, yb - 80), (cx + 66, yb), (cx, yb)], hexc('#95735c'))
-                    poly(u, [(cx + 44, yb - 80), (cx + 66, yb - 80), (cx + 66, yb), (cx + 44, yb)], hexc('#6a5240'))
-        # floor
-        poly(u, [(0, 600), (W, 600), (W, H), (0, H)], hexc('#3a3633'))
-        # ceiling girders
-        poly(u, [(0, 0), (W, 0), (W, 110), (0, 120)], hexc('#141821'))
-        for x in range(-100, W + 200, 230):
-            poly(u, [(x, 0), (x + 40, 0), (x + 200, 115), (x + 170, 118)], hexc('#25303b'))
-        for k in range(3):
-            y = 60 + k * 22
-            poly(u, [(0, y), (W, y - 8), (W, y + 6), (0, y + 14)], hexc('#394b58'))
-        return tf(u)
+    bg = lw_bg
     f = cached(('lwbg2',), bg).copy()
     sc = 2.75
     rgb, a = CU.scaled('lw_front', sc, 0.6)
@@ -390,37 +429,7 @@ def widow(t, dur):
 
 def stag(t, dur):
     """Rung 4: right beside the victim. Overgrown street under one failing streetlight."""
-    def bg():
-        f = vgrad(H, W, hexc('#25303b'), hexc('#2d3238'), 1.0)
-        u = tu8(f)
-        # house facades with dark windows, vines over them
-        rng = np.random.default_rng(13)
-        x = 380
-        while x < W + 50:
-            wd = rng.integers(160, 260)
-            ht = rng.integers(220, 360)
-            poly(u, [(x, 470), (x, 470 - ht), (x + wd / 2, 470 - ht - 60), (x + wd, 470 - ht), (x + wd, 470)], hexc('#394b58'))
-            poly(u, [(x + wd / 2, 470 - ht - 60), (x + wd, 470 - ht), (x + wd, 470), (x + wd * 0.7, 470)], hexc('#2e3c47'))
-            for wy in (470 - ht + 40, 470 - ht + 130):
-                poly(u, [(x + 30, wy), (x + 70, wy), (x + 70, wy + 55), (x + 30, wy + 55)], hexc('#141821'))
-            x += wd + 20
-        # sidewalk + road
-        poly(u, [(0, 470), (W, 470), (W, 500), (0, 500)], hexc('#5d6164'))
-        poly(u, [(0, 500), (W, 500), (W, H), (0, H)], hexc('#3a4149'))
-        # vines and grass slabs creeping over everything
-        for i in range(70):
-            x0 = rng.uniform(0, W)
-            y0 = rng.uniform(250, 720) if i > 20 else rng.uniform(460, 520)
-            s = rng.uniform(14, 50)
-            poly(u, [(x0, y0), (x0 + s * 0.25, y0 - s), (x0 + s * 0.5, y0)], hexc('#3d4a34') if i % 2 else hexc('#2b3328'))
-        # dead car
-        poly(u, [(420, 560), (470, 500), (640, 494), (700, 540), (705, 590), (410, 596)], hexc('#4b3d3a'))
-        poly(u, [(480, 506), (630, 500), (668, 538), (470, 542)], hexc('#25303b'))
-        # streetlight pole (the one source)
-        poly(u, [(1170, 60), (1182, 60), (1186, 500), (1166, 500)], hexc('#25303b'))
-        poly(u, [(1080, 60), (1182, 52), (1182, 64), (1084, 72)], hexc('#25303b'))
-        poly(u, [(1070, 66), (1110, 63), (1104, 80), (1076, 82)], hexc('#c8c09a'))
-        return tf(u)
+    bg = hs_bg
     f = cached(('hsbg2',), bg).copy()
     flick = 1.0 if (int(t * 30) % 37) not in (3, 4, 20) else 0.55
     f = light_cone(f, (1090, 78), (560, 720), (1280, 720), (190, 185, 150), 0.22 * flick)

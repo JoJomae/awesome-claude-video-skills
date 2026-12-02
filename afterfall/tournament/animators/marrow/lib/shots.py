@@ -4,7 +4,8 @@ import numpy as np
 from engine import *
 from people import face, figure, hand, limb, ngon
 from env import *
-import creatures as C
+import puppets as P
+TAU = 2 * math.pi
 
 _cache = {}
 
@@ -540,173 +541,183 @@ def macro_fungus(cv, t, dur):
 
 
 def macro_abdomen(cv, t, dur):
-    cv.fill(hexc('#1a120a'))
-    p = 0.5 + 0.5 * math.sin(t * 5)
+    """inside the Widow's abdomen: translucent membrane cells, organisms glowing on (eased 1 s)"""
+    cv.fill(hexc('#140d07'))
+    g = ramp(t, 0.0, dur)
+    p = g * (0.85 + 0.15 * math.sin(t * 6))
     r = np.random.default_rng(4)
-    for i in range(16):
-        x, y, s = r.uniform(200, 1100), r.uniform(100, 640), r.uniform(50, 120)
-        cv.poly(ngon(x, y, s, s, 7, r.uniform(0, 1)), hexc('#4a3010'), 0.85)
-        cv.poly(ngon(x, y, s * 0.55, s * 0.55, 7, 0.3), hexc('#a8761e'), 0.8)
-        cv.glow(x, y, s * 0.5, AMBER, 0.1 + 0.12 * p)
-    for i in range(10):
-        x0, y0 = r.uniform(0, 1280), r.uniform(0, 720)
-        x1, y1 = x0 + r.uniform(-500, 500), y0 + r.uniform(-300, 300)
-        cv.poly([(x0, y0), (x1, y1), (x1 + 12, y1 + 6), (x0 + 16, y0 + 8)], hexc('#1a1008'), 0.9)
+    # membrane cells: faceted plates with dark seams
+    for j in range(-1, 6):
+        for i in range(-1, 9):
+            x, y = i * 165 + (j % 2) * 80 + r.uniform(-20, 20), j * 140 + r.uniform(-20, 20)
+            pts = [(x + 78 * math.cos(a) + r.uniform(-8, 8), y + 66 * math.sin(a) + r.uniform(-8, 8)) for a in np.linspace(0, TAU, 7)[:-1]]
+            cv.poly(pts, mix(hexc('#3a2410'), hexc('#6a4416'), r.random() * (0.4 + 0.6 * g)))
+            cv.poly(pts[:3] + [(x, y)], hexc('#2a1a0c'), 0.6)
+    for i, (x, y, s) in enumerate([(520, 330, 120), (760, 260, 90), (700, 470, 100), (380, 500, 70), (900, 420, 70), (600, 150, 60)]):
+        gi = ramp(t, i * 0.08, dur)
+        sc = s * (0.6 + 0.4 * gi)
+        cv.poly(ngon(x, y, sc, sc, 9, 0.2), mix(hexc('#4a3010'), hexc('#e8a83a'), gi))
+        cv.poly(ngon(x - sc * 0.15, y - sc * 0.15, sc * 0.55, sc * 0.55, 8, 0.4), mix(hexc('#5a3a14'), hexc('#ffd878'), gi))
+        cv.glow(x, y, sc * 0.8, AMBER, 0.32 * p * gi)
+    for k in range(7):   # dark branching veins over the glow
+        x0, y0 = r.uniform(100, 1180), r.uniform(0, 720)
+        a = r.uniform(0, TAU)
+        for seg_i in range(4):
+            x1, y1 = x0 + 120 * math.cos(a), y0 + 120 * math.sin(a)
+            cv.poly([(x0, y0), (x1, y1), (x1 + 5, y1 + 5), (x0 + 7, y0 + 7)], hexc('#1a0f06'), 0.9)
+            x0, y0, a = x1, y1, a + r.uniform(-0.6, 0.6)
 
 
-def macro_antler(cv, t, dur):
-    cv.fill(hexc('#141a1e'))
-    g = ramp(t, 0.1, dur)
-    bone, bone_d = hexc('#a8988a'), hexc('#6e6258')
-    cv.poly([(300, 800), (380, 800), (620, 300), (580, 280)], bone)
-    cv.poly([(340, 800), (380, 800), (620, 300), (600, 292)], bone_d)
-    # the tip splits: two tines spread apart, a crack opens
-    a = 22 * g
-    cv.poly([(600, 290), (620, 300), (560, 40), (548, 44)], bone, 1, 1.0, about(605, 300, -a))
-    cv.poly([(600, 290), (620, 300), (760, 70), (750, 62)], bone, 1, 1.0, about(605, 300, a))
-    cv.poly([(605, 300), (616, 300), (750, 66), (742, 60)], bone_d, 1, 1.0, about(605, 300, a))
-    cv.poly([(560, 380), (612, 296), (600, 300)], hexc('#2a1a10'), g)
-    cv.glow(608, 300, 30, AMBER, 0.6 * g)
+def macro_ribs(cv, t, dur):
+    """the Stag's hollow ribcage: bone arcs, the amber core pulsing on (eased 1 s)"""
+    cv.fill(hexc('#120d0b'))
+    g = ramp(t, 0.0, dur)
+    cv.glow(660, 400, 220, AMBER, 0.55 * g * (0.85 + 0.15 * math.sin(t * 5)))
+    r = np.random.default_rng(9)
+    for i in range(9):
+        x, y, s = r.uniform(420, 900), r.uniform(240, 560), r.uniform(18, 46)
+        cv.poly(ngon(x, y, s * (0.5 + 0.5 * g), s * (0.5 + 0.5 * g), 7, r.uniform(0, 1)), mix(hexc('#3a2410'), hexc('#f0b040'), g))
+    bone_c, bone_d = hexc('#b8ae9c'), hexc('#7a7266')
+    for k in range(6):
+        x = 180 + k * 190
+        pts = [(x, -60), (x - 70, 160), (x - 60, 420), (x + 10, 800)]
+        q = []
+        for (ax, ay) in pts:
+            q.append((ax - 30, ay))
+        for (ax, ay) in reversed(pts):
+            q.append((ax + 30, ay))
+        cv.poly(q, bone_c)
+        cv.poly([(px + 30 if j >= 4 else px, py) for j, (px, py) in enumerate(q)][:4] + [(px + 34, py) for px, py in reversed(pts)], bone_d)
+    # torn hide strips hanging in front, swaying
+    for k in range(5):
+        x = 80 + k * 300
+        a = 4 * math.sin(t * 2 + k)
+        cv.poly([(x, -40), (x + 120, -40), (x + 90, 260), (x + 60, 200), (x + 30, 300)], hexc('#3a2e28'), 1, 1.0, about(x + 60, -40, a))
 
 
 def s_macro(t, dur):
-    import macros
-    parts = ['crystal', 'fungus', 'abdomen', 'ribs']
-    grades = [hexc('#7a8890'), hexc('#7a5a44'), hexc('#c0702a'), hexc('#7a6a50')]
+    parts = [macro_crystal, macro_fungus, macro_abdomen, macro_ribs]
+    grades = [hexc('#7a8890'), hexc('#7a5a44'), hexc('#c0702a'), hexc('#8a6a40')]
     seg = dur / len(parts)
     xf = 0.18
     out = None
-    for i, nm in enumerate(parts):
+    for i, fn in enumerate(parts):
         t0 = i * seg
         if t0 - xf <= t <= t0 + seg + (xf if i < len(parts) - 1 else 0):
             lt = t - t0
-            cam = Camera(1.0, 1.08, focus=(640, 360), dur=seg + xf)
-            cv = Canvas(cam.at(lt + xf), bg=hexc('#0b0c0e'))
-            macros.draw(cv, nm, lt, grow_t0=-0.05, grow_dur=min(1.0, seg - 0.05))
+            cam = Camera(1.0, 1.1, focus=(640, 360), dur=seg + xf)
+            cv = Canvas(cam.at(lt + xf), bg=INK)
+            fn(cv, max(0.0, lt), seg)
             f = cv.finish(grade=grades[i], grade_k=0.25, vignette=0.7, grain=GR(16 + i)).astype(np.float32)
             w = clamp01((lt + xf) / (2 * xf)) if i > 0 else 1.0
             out = f if out is None else out * (1 - w) + f * w
     return out.astype(np.uint8)
 
 
-# ------------------------------------------------------------------ creature cameos
+# ------------------------------------------------------------------ creature cameos (authored polygon puppets)
+_PUP = {}
+
+
+def pup(name):
+    if name not in _PUP:
+        _PUP[name] = {'g': P.build_glassback, 'm': P.build_mother, 'w': P.build_widow, 's': P.build_stag}[name]()
+    return _PUP[name]
+
+
 def s_glassback(t, dur):
-    """ladder step 1: low wide, mostly silhouette and eyes; one action: head raise"""
+    """ladder step 1: low wide; stalks in, stops, raises its head and flicks its tongue"""
     cam = Camera(1.0, 1.1, focus=(600, 420), drift=(-10, 0), dur=dur)
     cv = Canvas(cam.at(t), bg=hexc('#10161c'))
     cv.bands([hexc('#0e1318'), hexc('#121a21'), hexc('#18222a'), hexc('#1f2a32')], -200, 520, 0.1)
     cv.poly(ngon(1040, 110, 40, 40, 12), hexc('#a8b4b8'), 0.85, 0.1)
     cv.glow(1040, 110, 90, hexc('#8fb0c0'), 0.25, 0.1)
     skyline(cv, 470, 61, hexc('#0c1014'), 0.3, 60, 200)
-    # broken highway: slab + snapped guard rail + toppled sign
     cv.poly([(-300, 520), (1600, 500), (1600, 900), (-300, 900)], hexc('#1a1f24'), 1, 0.8)
     cv.poly([(-300, 520), (1600, 500), (1600, 520), (-300, 545)], hexc('#2a323a'), 1, 0.8)
     cv.poly([(1150, 500), (1200, 380), (1215, 385), (1170, 505)], hexc('#2c3238'), 1, 0.8)
     cv.poly([(1150, 360), (1290, 340), (1300, 400), (1160, 420)], hexc('#2f4a3c'), 1, 0.8)
     cv.cone((1040, 110), (300, 640), (1100, 640), hexc('#9fc0d0'), 0.07, 0.3)
-    raise_ = ramp(t, 0.5, 1.9)
-    HR = 13
-    M = aff(130, 285, 0, 1.06)
-    C.glassback().draw(cv, M, {'head': HR * raise_}, 0.9, tint=hexc('#2a3a48'), tint_k=0.28, bright=0.9,
-                       rim=(5, -5, hexc('#b8d4e4'), 0.75))
-    T = about(200, 168, HR * raise_)
-    ex, ey = apply(T, [C.GLASS_EYE])[0]
-    cv.glow(ex, ey, 7, AMBER, 1.1, 0.9, M)
-    cv.glow(ex, ey, 22, AMBER, 0.35, 0.9, M)
-    # flat cast shadow under it
-    cv.poly([(220, 650), (1110, 640), (1150, 670), (200, 680)], BLACK, 0.45, 0.9)
-    # foreground rubble
-    cv.poly([(-100, 900), (-100, 640), (150, 600), (330, 690), (420, 900)], hexc('#0b0e11'), 1, 1.0)
-    cv.poly([(1100, 900), (1180, 700), (1350, 660), (1450, 900)], hexc('#0b0e11'), 1, 1.0)
-    return cv.finish(grade=hexc('#5a7488'), grade_k=0.35, vignette=0.65, grain=GR(20))
+    walk = min(t, 1.5) + 0.3 * ease_io((t - 1.5) / 0.4)
+    x = 760 - 120 * walk
+    sc = 0.95
+    cv.poly([(x - 330 * sc, 628), (x + 560 * sc, 622), (x + 600 * sc, 650), (x - 360 * sc, 656)], BLACK, 0.45, 0.9)
+    pup('g').draw(cv, aff(x, 520, 0, sc), P.pose_glassback(t), 0.9, bright=1.15, rim=(5, -5, hexc('#b8d4e4'), 0.8))
+    cv.poly([(-100, 900), (-100, 660), (150, 620), (330, 700), (420, 900)], hexc('#0b0e11'), 1, 1.0)
+    cv.poly([(1100, 900), (1180, 710), (1350, 670), (1450, 900)], hexc('#0b0e11'), 1, 1.0)
+    return cv.finish(grade=hexc('#5a7488'), grade_k=0.3, vignette=0.65, grain=GR(20))
 
 
 def s_mother(t, dur):
-    """ladder step 2: medium shot, still, then the jaw splits (with the head lifting to call)"""
-    cam = Camera(1.0, 1.1, focus=(620, 330), drift=(8, 0), dur=dur)
+    """ladder step 2: medium shot; breathing, weight shift, then the segmented jaw splits as she cries"""
+    cam = Camera(1.0, 1.1, focus=(560, 330), drift=(8, 0), dur=dur)
     cv = Canvas(cam.at(t), bg=hexc('#151110'))
     cv.bands([hexc('#110d0c'), hexc('#171211'), hexc('#1e1715'), hexc('#251d1a')], -200, 700, 0.1)
     for i, (x, w) in enumerate([(80, 60), (230, 40), (1000, 70), (1150, 50), (900, 30), (420, 30)]):
         tree(cv, x, 640, 900, w, hexc('#0f0b0a') if i < 4 else hexc('#16110f'), 0.4 if i < 4 else 0.25, seed=i + 2)
-    cv.poly([(-300, 620), (1600, 600), (1600, 900), (-300, 900)], hexc('#14100e'), 1, 0.7)
-    # abandoned tent + fallen lantern (the single light source, low and warm)
-    cv.poly([(980, 640), (1120, 470), (1300, 640)], hexc('#3a4038'), 1, 0.8)
-    cv.poly([(1120, 470), (1300, 640), (1180, 640)], hexc('#2a2e28'), 1, 0.8)
-    cv.poly([(1010, 640), (1120, 470), (1080, 640)], hexc('#151310'), 1, 0.8)
-    cv.poly([(860, 628), (900, 618), (906, 640), (866, 646)], hexc('#3a3020'), 1, 0.9)
-    cv.glow(885, 630, 26, AMBER, 0.9, 0.9)
-    cv.cone((885, 628), (300, 120), (760, 60), hexc('#f0c070'), 0.06, 0.9)
-    act = ramp(t, 0.6, 1.9)
-    M = aff(250, 15, 0, 1.36)
-    C.mother().draw(cv, M, {'head': 9 * act, 'jaw': -35 * act, 'jaw2': -18 * act}, 0.95, tint=hexc('#5a4030'), tint_k=0.15, bright=1.05,
-                    rim=(6, 3, hexc('#ffc070'), 0.45))
-    # pale eye glints
-    T = about(182, 140, 9 * act)
-    for e in C.MOTHER_EYES:
-        ex, ey = apply(T, [e])[0]
-        cv.glow(ex, ey, 4, hexc('#f0e0c0'), 0.9, 0.95, M)
-    cv.poly([(250, 640), (900, 628), (920, 650), (230, 664)], BLACK, 0.45, 0.95)
-    # foreground: dark fern slabs
+    cv.poly([(-300, 640), (1600, 620), (1600, 900), (-300, 900)], hexc('#14100e'), 1, 0.7)
+    cv.poly([(980, 650), (1120, 480), (1300, 650)], hexc('#3a4038'), 1, 0.8)
+    cv.poly([(1120, 480), (1300, 650), (1180, 650)], hexc('#2a2e28'), 1, 0.8)
+    cv.poly([(1010, 650), (1120, 480), (1080, 650)], hexc('#151310'), 1, 0.8)
+    cv.poly([(900, 640), (940, 630), (946, 652), (906, 658)], hexc('#3a3020'), 1, 0.9)
+    cv.glow(925, 642, 26, AMBER, 0.9, 0.9)
+    cv.cone((925, 640), (300, 100), (800, 60), hexc('#f0c070'), 0.06, 0.9)
+    sc = 0.78
+    cv.poly([(330, 650), (900, 640), (920, 662), (310, 676)], BLACK, 0.45, 0.95)
+    pup('m').draw(cv, aff(560, 330, 0, sc), P.pose_mother(t), 0.95, bright=1.1, rim=(6, 3, hexc('#ffc070'), 0.55))
     for x in (-60, 60, 1180, 1290):
-        cv.poly([(x, 900), (x + 30, 640), (x + 70, 900)], hexc('#090706'), 1, 1.0)
-        cv.poly([(x + 40, 900), (x + 110, 680), (x + 120, 900)], hexc('#090706'), 1, 1.0)
-    return cv.finish(grade=hexc('#7a5a44'), grade_k=0.35, vignette=0.65, grain=GR(21))
+        cv.poly([(x, 900), (x + 30, 650), (x + 70, 900)], hexc('#090706'), 1, 1.0)
+        cv.poly([(x + 40, 900), (x + 110, 690), (x + 120, 900)], hexc('#090706'), 1, 1.0)
+    return cv.finish(grade=hexc('#7a5a44'), grade_k=0.3, vignette=0.65, grain=GR(21))
 
 
 def s_widow(t, dur):
-    """ladder step 3: close-up filling half the frame, hanging on web; one action: abdomen pulse"""
-    cam = Camera(1.0, 1.1, focus=(700, 300), drift=(-6, 4), dur=dur)
+    """ladder step 3: close-up; she descends on silk, legs flexing, abdomen pulsing"""
+    cam = Camera(1.0, 1.1, focus=(640, 330), drift=(-6, 4), dur=dur)
     cv = Canvas(cam.at(t), bg=hexc('#0f0c09'))
     cv.rect(-200, -200, 1500, 900, hexc('#130f0b'), depth=0.3)
-    # warehouse roof trusses (lit from below by the abdomen)
     for x in range(-200, 1500, 260):
         cv.poly([(x, -100), (x + 40, -100), (x + 160, 260), (x + 120, 260)], hexc('#231b12'), 1, 0.35)
     cv.poly([(-300, -40), (1600, -40), (1600, 10), (-300, 10)], hexc('#2c2216'), 1, 0.5)
     cv.poly([(-300, 100), (1600, 60), (1600, 90), (-300, 130)], hexc('#241c13'), 1, 0.4)
-    pulse = math.sin(math.pi * clamp01((t - 0.5) / 2.0)) ** 2
-    M = aff(380, -40, 0, 1.25)
-    # web: silk lines up to the ceiling, catching the glow
-    for (sx, sy), (ex, ey) in [((234, 30), (180, -400)), ((150, 120), (-200, -300)), ((330, 110), (700, -380)), ((60, 160), (-300, 30)), ((420, 170), (900, 40))]:
-        cv.poly([(sx, sy), (ex, ey), (ex + 2, ey), (sx + 2, sy)], hexc('#d8ccb4'), 0.35, 0.95, M)
-    C.draw_widow(cv, M, 0.25 + 0.75 * pulse, 0.95, tint=hexc('#3a2a14'), tint_k=0.1, bright=1.1, glow_k=1.2,
-                 rim=(0, -5, hexc('#ffcf70'), 0.5))
-    cv.cone((680, 120), (380, 720), (1100, 720), hexc('#ffc060'), 0.05 + 0.05 * pulse, 0.6)
-    return cv.finish(grade=hexc('#9a7030'), grade_k=0.35, vignette=0.7, grain=GR(22))
+    pose, pulse, d = P.pose_widow(t, 0.0, 1.9, 300)
+    M = aff(640, 470, 0, 0.62)
+    w = pup('w')
+    T = w.world(pose)
+    top = apply(M @ T['abd'], [(0, -165 * 1.85)])[0]
+    cv.poly([(top[0] - 1.5, top[1]), (top[0] + 1.5, top[1]), (top[0] + 1.5, -400), (top[0] - 1.5, -400)], hexc('#e6dcc6'), 0.55, 0.95)
+    for (ex, ey) in ((-500, -300), (900, -260)):
+        cv.poly([(top[0], top[1]), (ex, ey), (ex + 2, ey), (top[0] + 2, top[1])], hexc('#d8ccb4'), 0.18, 0.95)
+    w.draw(cv, M, pose, 0.95, bright=1.05, glow_k={'abd': 0.55 + 0.75 * pulse, 'eyes': 1.0}, rim=(0, -5, hexc('#ffcf70'), 0.45))
+    cv.cone((640, 200), (300, 720), (1000, 720), hexc('#ffc060'), 0.05 + 0.05 * pulse, 0.6)
+    return cv.finish(grade=hexc('#9a7030'), grade_k=0.3, vignette=0.7, grain=GR(22))
 
 
 def s_stag(t, dur):
-    """ladder step 4: right beside a survivor; one action: the skull turns toward them"""
-    cam = Camera(1.0, 1.12, focus=(760, 330), drift=(-10, 0), dur=dur)
+    """ladder step 4: beside a survivor; it steps on reverse-jointed legs, then turns its skull to him"""
+    cam = Camera(1.0, 1.1, focus=(760, 330), drift=(-10, 0), dur=dur)
     cv = Canvas(cam.at(t), bg=hexc('#0e1416'))
     cv.bands([hexc('#0c1113'), hexc('#10171a'), hexc('#151d20'), hexc('#1b2427')], -200, 700, 0.1)
-    for i, (x, w) in enumerate([(120, 30), (300, 22), (980, 26), (1220, 34), (560, 18)]):
-        tree(cv, x, 680, 900, w, hexc('#0b1012'), 0.3, seed=20 + i, branches=5)
-    # fog slabs
+    for i, (x, w) in enumerate([(120, 30), (300, 22), (1180, 26), (1240, 34), (520, 18)]):
+        tree(cv, x, 690, 900, w, hexc('#0b1012'), 0.3, seed=20 + i, branches=5)
+    cv.poly([(-300, 640), (1600, 620), (1600, 900), (-300, 900)], hexc('#121819'), 1, 0.6)
     cv.poly([(-300, 520), (1600, 480), (1600, 600), (-300, 640)], hexc('#3a4a50'), 0.12, 0.4)
-    # leaning street lamp: the motivated key light
     cv.poly([(640, 700), (652, 700), (600, 40), (588, 40)], hexc('#151b1e'), 1, 0.5)
     cv.poly([(560, 30), (640, 40), (636, 54), (566, 48)], hexc('#20282c'), 1, 0.5)
     cv.poly([(572, 48), (628, 52), (620, 60), (578, 58)], hexc('#dfe8d8'), 1, 0.5)
     cv.glow(600, 56, 40, hexc('#cfe0d0'), 0.5, 0.5)
     cv.cone((600, 58), (360, 720), (1050, 720), hexc('#cfe0d8'), 0.06, 0.5)
-    turn = ramp(t, 0.8, 2.3)
-    M = aff(560, -230, 0, 2.2)
-    rig = C.stag()
-    rig.draw(cv, M, {'head': (-12 * turn, 1 - 0.1 * turn, 1)}, 0.95, tint=hexc('#30484e'), tint_k=0.2, bright=1.0,
-             rim=(-5, -6, hexc('#d8e8e0'), 0.6))
-    T = about(180, 232, -12 * turn, 1 - 0.1 * turn, 1)
-    ex, ey = apply(T, [C.STAG_EYE])[0]
-    cv.glow(ex, ey, 5, AMBER, 1.1, 0.95, M)
-    cv.glow(ex, ey, 16, AMBER, 0.35, 0.95, M)
-    rx, ry = C.STAG_RIBS
-    cv.glow(rx, ry, 30, AMBER, 0.55 + 0.1 * math.sin(t * 3), 0.95, M)
-    # survivor in the foreground, profile, frozen (eyes wide), amber rim from the ribcage
+    pose, core = P.pose_stag(t, step_until=2.0, turn_t0=1.7, turn_dur=1.2)
+    x = 900 - 70 * min(t, 2.0) - 15 * ease_io((t - 2.0) / 0.5)
+    sc = 0.78
+    cv.poly([(x - 200, 652), (x + 200, 646), (x + 260, 668), (x - 230, 674)], BLACK, 0.45, 0.95)
+    pup('s').draw(cv, aff(x, 380, 0, sc), pose, 0.95, bright=1.05, glow_k={'core': core, 'eye': 1.0}, rim=(-5, -6, hexc('#d8e8e0'), 0.6))
     Mv = aff(250, 340, 0, 1)
     cv.poly([(-260, 600), (-220, 230), (-60, 160), (120, 170), (220, 260), (250, 600)], hexc('#151a1c'), 1, 1.0, Mv)
     cv.poly([(120, 170), (220, 260), (250, 600), (200, 600), (170, 270)], hexc('#3a3020'), 0.7, 1.0, Mv)
-    face(cv, Mv @ aff(30, 20, 6, 300), dict(sex='m', yaw=0.85, light=1, eye_open=1.45, brow_in=0.9, brow=0.5, mouth=0.25,
-                                            look=(1, 0), skin=hexc('#7a6a5e'), skin_d=hexc('#3e3834'), hair=hexc('#141414')), 1.0)
-    return cv.finish(grade=hexc('#4a6a6e'), grade_k=0.35, vignette=0.65, grain=GR(23))
+    look = ramp(t, 2.0, 2.6)
+    face(cv, Mv @ aff(30, 20, 6, 300), dict(sex='m', yaw=0.85, light=1, eye_open=1.2 + 0.3 * look, brow_in=0.7 + 0.3 * look, brow=0.3 + 0.3 * look,
+                                            mouth=0.1 + 0.2 * look, look=(1, -0.2), skin=hexc('#7a6a5e'), skin_d=hexc('#3e3834'), hair=hexc('#141414')), 1.0)
+    return cv.finish(grade=hexc('#4a6a6e'), grade_k=0.3, vignette=0.65, grain=GR(23))
 
 
 # ------------------------------------------------------------------ title

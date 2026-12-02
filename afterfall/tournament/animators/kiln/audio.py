@@ -127,14 +127,14 @@ add(np.sin(2 * np.pi * 48 * ab) * (0.5 + 0.5 * np.sin(2 * np.pi * 1.2 * ab)) * 0
 for nm in ('s11a_glass', 's11b_mother', 's11c_widow', 's11d_stag'):
     add(sub_hit(2.5, 60, 28, 0.1), S[nm], 0.8)
 g = np.arange(int(1.4 * SR)) / SR  # Glassback: hiss + tongue rattle
-add(bp(rng.normal(0, 1, len(g)), 2500, 7000) * np.sin(np.pi * g / 1.4) * (1 + 0.6 * np.sin(2 * np.pi * 28 * g)), S['s11a_glass'] + 0.9, 0.35)
+add(bp(rng.normal(0, 1, len(g)), 2500, 7000) * np.sin(np.pi * g / 1.4) * (1 + 0.6 * np.sin(2 * np.pi * 28 * g)), S['s11a_glass'] + 1.7, 0.35)
 w = np.arange(int(2.0 * SR)) / SR  # Weeping Mother: a child-like cry, slid down and detuned
 f = 620 - 160 * (w / 2.0) + 18 * np.sin(2 * np.pi * 6 * w)
 ph = 2 * np.pi * np.cumsum(f) / SR
 cry = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph)) * np.sin(np.pi * w / 2.0) ** 0.6
 cry = bp(cry, 400, 2600) + 0.3 * bp(cry * 0.7, 1200, 3200)
-add(cry * 0.22, S['s11b_mother'] + 1.0, 1.0, pan=-0.2)
-add(np.sin(2 * np.pi * np.cumsum(f * 0.497) / SR) * np.sin(np.pi * w / 2.0) * 0.08, S['s11b_mother'] + 1.0, 1.0, pan=0.25)
+add(cry * 0.22, S['s11b_mother'] + 1.4, 1.0, pan=-0.2)
+add(np.sin(2 * np.pi * np.cumsum(f * 0.497) / SR) * np.sin(np.pi * w / 2.0) * 0.08, S['s11b_mother'] + 1.4, 1.0, pan=0.25)
 for k in range(26):  # Lantern Widow: dry leg clicks + glow throb
     c = bp(rng.normal(0, 1, 500), 1500, 6000) * np.exp(-np.arange(500) / 50)
     add(c, S['s11c_widow'] + 0.3 + k * 0.1 + rng.uniform(0, 0.05), 0.25, pan=rng.uniform(-.6, .6))
@@ -143,7 +143,12 @@ add(np.sin(2 * np.pi * 41 * wt) * (0.5 + 0.5 * np.sin(2 * np.pi * (1 / 1.2) * wt
 st = np.arange(int(2.4 * SR)) / SR  # Hollow Stag: distorted low bellow
 sf = 72 + 20 * np.sin(np.pi * st / 2.4)
 saw = 2 * ((np.cumsum(sf) / SR) % 1) - 1
-add(lp(np.tanh(saw * 3), 900) * np.sin(np.pi * st / 2.4) * 0.3, S['s11d_stag'] + 1.4, 1.0)
+add(lp(np.tanh(saw * 3), 900) * np.sin(np.pi * st / 2.4) * 0.3, S['s11d_stag'] + 2.2, 1.0)
+for k in range(8):  # Hollow Stag hoof falls while it walks; Glassback claw scrapes
+    add(sub_hit(0.25, 120, 60, 0.4) * 0.5, S['s11d_stag'] + 0.2 + k * 0.33, 0.4)
+for k in range(5):
+    sc_ = np.arange(int(0.18 * SR)) / SR
+    add(bp(rng.normal(0, 1, len(sc_)), 800, 3000) * np.exp(-sc_ * 20), S['s11a_glass'] + 0.3 + k * 0.42, 0.2)
 
 # ---- title: reversed riser into the sting, big hit, ringing tail
 add(riser(1.6, 200, 5000), S['c6_title'] + 0.3 - 1.6, 0.4)

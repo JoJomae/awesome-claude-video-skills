@@ -10,9 +10,7 @@ cv2.setNumThreads(1)
 W, H, FPS = 1280, 720, 30
 SS = 2  # supersample factor for vector drawing
 HERE = os.path.dirname(os.path.abspath(__file__))
-REFS = os.path.abspath(os.path.join(HERE, '../../../creature-refs'))
 CACHE = os.environ.get('CACHE', '/tmp/afterfall-scavenger')
-ASSETS = os.path.join(CACHE, 'assets')
 FONT_HAND = os.path.join(HERE, 'fonts', 'PermanentMarker-Regular.ttf')
 FONT_TYPE = os.path.join(HERE, 'fonts', 'SpecialElite-Regular.ttf')
 
@@ -229,92 +227,6 @@ class Particles:
         return pos, age, alive
 
 
-# ---------------------------------------------------------------- images / rigs
-@functools.lru_cache(maxsize=32)
-def load_asset(name, clean=True):
-    im = np.asarray(Image.open(os.path.join(ASSETS, name + '.png')).convert('RGBA'), np.float32) / 255.0
-    if clean:
-        a = im[..., 3].copy()
-        a[:14] = 0
-        m = (a > 0.3).astype(np.uint8)
-        n, lbl, st, _ = cv2.connectedComponentsWithStats(m)
-        if n > 2:
-            big = st[1:, 4].max()
-            ok = np.zeros(n, bool)
-            ok[1:] = st[1:, 4] > 0.04 * big
-            keep = cv2.dilate(ok[lbl].astype(np.uint8), np.ones((7, 7), np.uint8))
-            a = a * keep
-        im = im.copy()
-        im[..., 3] = a
-    return im
-
-
-@functools.lru_cache(maxsize=32)
-def load_panel(sheet, box, up=4):
-    """a detail panel cropped straight from a reference sheet (label-free box), EDSR-upscaled if cached."""
-    key = f'{sheet}_{box[0]}_{box[1]}_{box[2]}_{box[3]}'
-    p = os.path.join(ASSETS, 'panel_' + key + '.png')
-    if os.path.exists(p):
-        return np.asarray(Image.open(p).convert('RGB'), np.float32) / 255.0
-    im = Image.open(os.path.join(REFS, sheet + '.png')).convert('RGB').crop(box)
-    im = im.resize((im.width * up, im.height * up), Image.LANCZOS)
-    return np.asarray(im, np.float32) / 255.0
-
-
-class MeshRig:
-    """Mesh deformation rig. Control grid points are moved by weighted 'bones'
-    (rotation/scale about a pivot); scikit-image's PiecewiseAffineTransform
-    triangulates the grid and gives the dense warp, which is cached as a
-    displacement field. Per frame we apply identity + e(t) * displacement
-    with cv2.remap (cheap)."""
-
-    def __init__(self, shape, bones, grid=22, ds=4):
-        from skimage.transform import PiecewiseAffineTransform
-        h, w = shape[:2]
-        gx = np.linspace(0, w - 1, grid)
-        gy = np.linspace(0, h - 1, grid)
-        src = np.array([(x, y) for y in gy for x in gx], np.float64)
-        dst = src.copy()
-        for b in bones:
-            wgt = b['weight'](src)  # (N,) 0..1
-            piv = np.array(b['pivot'], np.float64)
-            rel = src - piv
-            ang = math.radians(b.get('rot', 0.0))
-            sx, sy = b.get('scale', (1.0, 1.0))
-            c, s = math.cos(ang), math.sin(ang)
-            r2 = np.stack([rel[:, 0] * sx, rel[:, 1] * sy], 1)
-            r2 = np.stack([c * r2[:, 0] - s * r2[:, 1], s * r2[:, 0] + c * r2[:, 1]], 1)
-            moved = piv + r2 + np.array(b.get('shift', (0, 0)))
-            dst = dst + wgt[:, None] * (moved - src)
-        t = PiecewiseAffineTransform()
-        t.estimate(dst, src)  # maps output (deformed) coords -> source coords
-        sh, sw = h // ds, w // ds
-        yy, xx = np.mgrid[0:sh, 0:sw].astype(np.float64)
-        q = np.stack([xx.ravel() * ds, yy.ravel() * ds], 1)
-        m = t(q)
-        bad = ~np.isfinite(m).all(1)
-        m[bad] = q[bad]
-        disp = (m - q).reshape(sh, sw, 2).astype(np.float32)
-        self.disp = cv2.resize(disp, (w, h), interpolation=cv2.INTER_LINEAR)
-        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-        self.ix, self.iy = xx, yy
-
-    def apply(self, img, e):
-        if e <= 1e-4:
-            return img
-        mx = self.ix + e * self.disp[..., 0]
-        my = self.iy + e * self.disp[..., 1]
-        return cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-
-
-def soft_weight(fn, soft):
-    """weight from a signed distance-like function f(x,y) (>0 inside), softened."""
-    def w(p):
-        v = fn(p[:, 0], p[:, 1])
-        return np.clip(v / soft, 0, 1) ** 1.0 * 1.0
-    return w
-
-
 def composite_rgba(base, rgba, M, tint=(1, 1, 1), add=None):
     """warp an RGBA float image into the frame with affine M (2x3) and alpha-over."""
     warped = cv2.warpAffine(rgba, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
@@ -340,11 +252,3 @@ def apply_M(M, x, y):
 FONT_DIRT = os.path.join(HERE, 'fonts', 'RubikDirt-Regular.ttf')
 
 
-def poly_weight(poly, soft):
-    """bone weight: 1 inside polygon, falling off linearly over `soft` px outside."""
-    cnt = np.array(poly, np.float32).reshape(-1, 1, 2)
-
-    def w(p):
-        d = np.array([cv2.pointPolygonTest(cnt, (float(x), float(y)), True) for x, y in p])
-        return np.clip(1 + d / soft, 0, 1)
-    return w

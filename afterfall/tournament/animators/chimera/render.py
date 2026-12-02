@@ -16,7 +16,7 @@ import cv2
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from lib.common import W, H, FPS, paper, tu8
-from lib import shots_v2 as S
+from lib import shots_v3 as S
 
 TMP = '/tmp/afterfall-chimera'
 SUB = os.path.abspath(os.path.join(HERE, '..', '..', 'submissions'))

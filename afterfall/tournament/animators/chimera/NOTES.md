@@ -5,7 +5,7 @@ Each shot uses whichever renderer suits it, and everything is composited in one 
 | Element | Renderer | Where |
 |---|---|---|
 | Space, Earth, meteor, impact flash, shockwave, crater spores | procedural numpy (faceted globe with posterised light bands, faceted meteor with an additive glow and ember tail) | `lib/cosmos.py`, `lib/shots.py` |
-| Creatures | 2D cut-outs from the channel's reference sheets: art regions only, keyed against the sheet background, holes filled, feathered and upscaled. Rigged as puppets (head layers split at a soft neck seam and rotated about a pivot), with amber eye and glow masks found automatically | `lib/cutouts.py` |
+| Creatures (v2) | **Authored, rigged polygon characters with no sheet pixels.** A small rig kit (`lib/rig.py`: layers, faceted 3-tone fills, FK chains, 2-bone IK, gait foot planting) drives `lib/creatures.py`. The sheets were only looked at for proportions, palette and features. v1 used cut-outs (`lib/cutouts.py`, now unused by the render) | `lib/rig.py`, `lib/creatures.py`, `lib/shots_v3.py` |
 | People, cities, props | vector polygon puppets (full-body rig with a run cycle; close-up face rig with brows, almond eyes, lids and a mouth driven by expression presets) | `lib/people.py` |
 | Cards and title | (v2) Permanent Marker hand-lettered caps in bone #e6dcc6, per-letter size/baseline/rotation jitter, noise-eroded edges, cut-paper drop shadow, on a textured charcoal-slate card | `lib/shots_v2.py`, `lib/common.py` |
 | Grade, vignette, film grain, encode | ffmpeg filter graph (`eq`, `colorbalance`, `vignette`, `noise`) | `render.py` |
@@ -14,9 +14,16 @@ Each shot uses whichever renderer suits it, and everything is composited in one 
 
 `shots.json` is the shot list. It sets the renderer, duration, parameters and an optional dissolve for every shot. Start times are cumulative, and `audio.py` reads the same file, so every hit lands on a cut. To retime the edit, change `dur` in the JSON; picture and sound follow.
 
+Creature rigs and motion (v2):
+- **Glassback**: a heavy low-slung body (scaled flank, tan belly, translucent fractured crystal plates in irregular rows), a 10-segment tail with sway and crystal spikes, and 4 legs (3 joints each, IK with planted feet) in a diagonal stalking gait. It stops, raises its head on the neck joint, the jaw drops and the forked tongue flicks twice. It breathes throughout.
+- **Weeping Mother**: a hunched hump with shelf fungus and a shaggy matted hide (shards that sway), and long forelimbs (IK) with curling claws. She breathes and shifts her weight forward, and her head lifts. The segmented jaw (upper snout, near and far mandibles, two cheek plates, all on the skull hinge) has a 2-frame anticipation close, then opens over 1.0 s with an ease-out and trembles while she cries.
+- **Lantern Widow**: 8 legs with 3 segments each (branch-like knuckles and spurs) that flex on staggered phases. A faceted cephalothorax with 8 amber eyes and fangs. The translucent abdomen has membrane cells, glowing organisms and veins, and pulses. She descends on silk and sways.
+- **Hollow Stag**: a bare elongated skull that turns from profile to three-quarter toward camera, recursive branching antlers, a hollow ribcage with an amber glow, long reverse-jointed legs (IK) taking a stalking step, hide strips hanging and swaying, and fibrous back tendrils.
+- Mutation macros are drawn too: a crystal splitting up through scales, fungus growing on fur, abdomen cells pulsing, and an antler splitting with an amber crack.
+
 Creature reveal ladder: Glassback wide in a moonlight cone (the head rises); Weeping Mother medium close-up (the jaw splits, a dissolve between the sheet's side-view and jaw-split heads); Lantern Widow close, hanging upside down from the warehouse ceiling on web (the abdomen pulses and it slowly descends); Hollow Stag right beside an unaware victim (the head turns, the ribcage glows).
 
-v2 renderers live in `lib/shots_v2.py` (overriding `lib/shots.py`). `render.py` calibrates exposure per shot: it renders 3 sample frames, then solves a midtone lift `f*(1+k)/(1+k*f)` so the shot's mean (measured like the Inspector) is about 54/255. Blacks stay deep and mids come up. The impact is excluded.
+v2 renderers live in `lib/shots_v3.py` (creatures and macros) over `lib/shots_v2.py` (cards, space, sweep, habitats) over `lib/shots.py`. `render.py` calibrates exposure per shot: it renders 3 sample frames, then solves a midtone lift `f*(1+k)/(1+k*f)` so the shot's mean (measured like the Inspector) is about 64/255 before the post grade (about 51 after it). Blacks stay deep and mids come up. The impact is excluded.
 
 ## Re-render
 ```
@@ -28,11 +35,9 @@ Intermediates (chunks, cache, score) live in `/tmp/afterfall-chimera/`. Fonts ar
 
 ## Known weaknesses (v2)
 - The creature art is upscaled about 2-4x from the sheet panels, so it is softer than the vector shots. The macro inserts (about 7x) are the softest.
-- The Mother's jaw rig cuts four segments out of a single sheet drawing, so the gaps it opens are filled with a flat dark throat, and the head still sits in a soft elliptical patch of the sheet's own background. The Glassback and Stag head moves are small rotations.
 - The people are simple. Running figures are stiff stick puppets, and the watchers and crowd silhouettes are blocky.
 - The impact shockwave ring is subtle; most of the impact is carried by the flash, dome, shake and boom.
-- The cut-out keying leaves a little sheet background around dark fur edges (hidden by the dark grading).
 
 ## Versions
 - v1: first cut (72.0, round 1).
-- v2: every shot calibrated to a mean of about 53-55 (v1 was 24.8), with a lighter vignette and no darkening gamma. All cards re-lettered in hand-drawn caps in bone #e6dcc6; THE WORLD DIDN'T END held 2.0 s. The 0:28 tangle of legs is replaced by `cl_sweep` (a side-lit arm sweeps tins into a bag, with a clatter on the score). The Mother's jaw dissolve is replaced by a segmented jaw rig (upper, lower, left and right mandible segments rotating about skull hinges, a 2-frame anticipation close, a 1.0 s ease-out open, then a tremble; the cry is kept). Space has a big foreground meteor driving at a small Earth with a 1.00 to 1.12 push. The cameos have habitats and motivated rim light: Glassback on a rubble highway under a moon cone, Mother in a campfire-lit forest, Widow in a warehouse lit by her abdomen, Stag in an overgrown street under a flickering streetlight. Keying halos are eroded. The cold open is 0.4 s shorter.
+- v2: every shot calibrated to a mean of about 53-55 (v1 was 24.8), with a lighter vignette and no darkening gamma. All cards re-lettered in hand-drawn caps in bone #e6dcc6; THE WORLD DIDN'T END held 2.0 s. The 0:28 tangle of legs is replaced by `cl_sweep` (a side-lit arm sweeps tins into a bag, with a clatter on the score). The Mother's jaw dissolve is replaced by a segmented jaw rig (upper, lower, left and right mandible segments rotating about skull hinges, a 2-frame anticipation close, a 1.0 s ease-out open, then a tremble; the cry is kept). Space has a big foreground meteor driving at a small Earth with a 1.00 to 1.12 push. The cameos have habitats and motivated rim light: Glassback on a rubble highway under a moon cone, Mother in a campfire-lit forest, Widow in a warehouse lit by her abdomen, Stag in an overgrown street under a flickering streetlight. The cold open is 0.4 s shorter. **Producer rule change:** every creature and mutation macro was rebuilt as an authored, rigged polygon character with real motion (gaits, breathing, signature actions, secondary sway); no sheet pixels appear in frame. Exposure target raised to land at about 51 per second after the post grade; true peak is limited to -2 dBTP.
