@@ -51,7 +51,7 @@ def rock(seed, n=11, jag=0.22):
     return [(math.cos(2 * math.pi * i / n) * (1 + r.uniform(-jag, jag)), math.sin(2 * math.pi * i / n) * (1 + r.uniform(-jag, jag))) for i in range(n)]
 
 
-def meteor(cv, x, y, R, ang=200, t=0.0, depth=1.0, heat=1.0, tail=1.0, seed=3):
+def meteor(cv, x, y, R, ang=200, t=0.0, depth=1.0, heat=1.0, tail=1.0, seed=3, gtarget='glow'):
     """burning rock: dark faceted body, glowing leading facets, flame tail of layered flat polygons.
     ang: direction of travel in degrees (screen space)."""
     a = math.radians(ang)
@@ -75,8 +75,8 @@ def meteor(cv, x, y, R, ang=200, t=0.0, depth=1.0, heat=1.0, tail=1.0, seed=3):
             pts.append((x - dx * Lk * u * fl * 0.92 - nx * ww, y - dy * Lk * u * fl * 0.92 - ny * ww))
         pts.append((x - nx * wk, y - ny * wk))
         cv.poly(pts, c, al * heat, depth)
-    cv.glow(x, y, R * 2.2, hexc('#c4521f'), 0.55 * heat, depth)
-    cv.glow(x, y, R * 5, RED, 0.25 * heat, depth)
+    cv.glow(x, y, R * 2.2, hexc('#c4521f'), 0.55 * heat, depth, target=gtarget)
+    cv.glow(x, y, R * 5, RED, 0.25 * heat, depth, target=gtarget)
     body = [(x + R * px, y + R * py) for px, py in rock(seed)]
     cv.poly(body, hexc('#2a1d18'), 1, depth)
     # facets: lit leading side
@@ -88,7 +88,7 @@ def meteor(cv, x, y, R, ang=200, t=0.0, depth=1.0, heat=1.0, tail=1.0, seed=3):
             cv.poly([(x + dx * R * 0.2, y + dy * R * 0.2), p0, p1], mix(hexc('#7a3a1f'), hexc('#f0b04a'), clamp01(facing)), 1, depth)
         elif facing > -0.4:
             cv.poly([(x, y), p0, p1], hexc('#3a2820'), 1, depth)
-    cv.glow(x + dx * R * 0.7, y + dy * R * 0.7, R * 0.6, hexc('#ffd27a'), 0.5 * heat, depth)
+    cv.glow(x + dx * R * 0.7, y + dy * R * 0.7, R * 0.6, hexc('#ffd27a'), 0.5 * heat, depth, target=gtarget)
 
 
 def skyline(cv, y_base, seed, col, depth, h0=120, h1=360, x0=-300, x1=1600, win=None, win_k=0.0):

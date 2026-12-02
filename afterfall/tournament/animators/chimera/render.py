@@ -16,7 +16,7 @@ import cv2
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from lib.common import W, H, FPS, paper, tu8
-from lib import shots as S
+from lib import shots_v2 as S
 
 TMP = '/tmp/afterfall-chimera'
 SUB = os.path.abspath(os.path.join(HERE, '..', '..', 'submissions'))
@@ -35,6 +35,36 @@ def render_shot(s, lt):
     return S.REGISTRY[s['r']](lt, s['dur'], **s.get('p', {}))
 
 
+def lift(f, k):
+    """Midtone lift with a finite slope at black: blacks stay deep, mids come up."""
+    f = np.clip(f, 0, 1)
+    return f * (1 + k) / (1 + k * f)
+
+
+def calibrate(shots, default=54.0):
+    """Per-shot exposure: solve the lift k so the shot's mean (as the Inspector measures it) hits its target."""
+    pap = paper()
+    for s in shots:
+        s['k'] = 0.0
+        if s.get('target') is None and s['r'] in ('impact', 'black'):
+            continue
+        T = s.get('target', default) / 255.0
+        smp = []
+        for fr in (0.3, 0.55, 0.8):
+            f = np.clip(render_shot(s, s['dur'] * fr), 0, 1)
+            smp.append(cv2.resize(f, (160, 90), interpolation=cv2.INTER_AREA) * cv2.resize(pap, (160, 90))[..., None])
+        smp = np.stack(smp)
+        lo, hi = -0.6, 14.0
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            if (lift(smp, mid)).mean() < T:
+                lo = mid
+            else:
+                hi = mid
+        s['k'] = round(lo, 3)
+    return shots
+
+
 def frame(shots, t):
     i = 0
     for j, s in enumerate(shots):
@@ -42,11 +72,11 @@ def frame(shots, t):
             i = j
     s = shots[i]
     lt = t - s['start']
-    f = render_shot(s, lt)
+    f = lift(render_shot(s, lt), s.get('k', 0))
     d = s.get('dissolve', 0)
     if d and lt < d and i > 0:
         p = shots[i - 1]
-        g = render_shot(p, p['dur'] + lt)
+        g = lift(render_shot(p, p['dur'] + lt), p.get('k', 0))
         a = lt / d
         f = g * (1 - a) + f * a
     # paper grain + sparse dark specks on every frame
@@ -77,6 +107,8 @@ def main():
     a = ap.parse_args()
     shots, total = load()
     os.makedirs(TMP, exist_ok=True)
+    calibrate(shots)
+    print('exposure k:', {x['id']: x['k'] for x in shots})
     if a.stills:
         os.makedirs(TMP + '/stills', exist_ok=True)
         for s in shots:
@@ -111,9 +143,9 @@ def main():
     os.makedirs(SUB, exist_ok=True)
     out = os.path.join(SUB, f'chimera_v{a.version}.mp4')
     # post: grade + vignette + temporal film grain (ffmpeg filter graph)
-    vf = ('eq=contrast=1.06:saturation=0.92:gamma=0.97,'
+    vf = ('eq=contrast=1.04:saturation=0.95,'
           'colorbalance=bs=0.03:bm=0.015:rh=0.01,'
-          'vignette=angle=PI/4.6,'
+          'vignette=angle=PI/7,'
           'noise=c0s=5:c0f=t+u,'
           'format=yuv420p')
     subprocess.check_call(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{TMP}/chunks.txt',

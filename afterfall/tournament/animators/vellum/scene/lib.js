@@ -136,6 +136,11 @@ function creatureParts(name, partsFn, opt = {}) {
   }
   const out = {}; for (const k in parts) out[k] = parts[k].join('');
   out._base = `<path d="${C.base.join('')}" fill="${shade(C.basecol, dark)}" fill-rule="evenodd"/>`;
+  if (C.clip) {  // facets clipped to the traced silhouette (keeps thin legs crisp)
+    const id = 'clip_' + name;
+    out._base = `<clipPath id="${id}"><path d="${C.base.join('')}" clip-rule="evenodd"/></clipPath>` + out._base;
+    for (const k in out) if (k[0] !== '_') out[k] = `<g clip-path="url(#${id})">${out[k]}</g>`;
+  }
   out._w = C.w; out._h = C.h;
   _cent[key] = out; return out;
 }

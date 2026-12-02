@@ -176,7 +176,7 @@ def main(out, total):
     s = lambda k: S[k]
     # 1. cold open: low drone, card braam
     M.add(0.0, drone(17.0, 36.7, 220), 0.35)
-    M.add(s('01_cold_open') + 1.0, braam(43.65, 4.0, 0.8), 0.55)
+    M.add(s('01_cold_open') + 0.6, braam(43.65, 4.0, 0.8), 0.55)
     # 2. space: swell + shimmer as meteor drifts
     M.add(s('02_space'), drone(7.5, 55, 500, 0.15), 0.25, rev=0.5)
     M.add(s('02_space') + 0.2, shimmer(3.0, 660), 0.08, pan=-0.4, rev=0.8)
@@ -199,10 +199,13 @@ def main(out, total):
         M.add(t + gap / 2, thud(180, 90, 0.05, 0.2), 0.18)
         t += gap
         gap = max(0.2, gap * 0.93)
-    for k in ['06_rooftop', '07_looter', '08_scavenger', '09_cl_feet', '10_cl_scream', '11_cl_hug', '12_cl_crowd']:
+    for k in ['06_rooftop', '07_looter', '08_scavenger', '09_cl_sweep', '10_cl_scream', '11_cl_hug', '12_cl_crowd']:
         M.add(s(k), thud(90, 40, 0.3, 1.0), 0.45)
     M.add(s('07_looter') + 0.55, hp(rng.normal(0, 1, SR // 2), 3000) * env_adsr(SR // 2, 0.002, 0.12), 0.5, pan=0.2)  # glass
-    M.add(s('09_cl_feet') - 1.2, riser(m1 - s('09_cl_feet') + 1.2, 150, 3500), 0.55)
+    for j in range(7):  # tins clattering into the bag
+        nn = int(0.25 * SR)
+        M.add(s('09_cl_sweep') + 0.25 + j * 0.07, bp(rng.normal(0, 1, nn), 1800, 6000) * env_adsr(nn, 0.001, 0.05), 0.35, pan=-0.3)
+    M.add(s('09_cl_sweep') - 1.2, riser(m1 - s('09_cl_sweep') + 1.2, 150, 3500), 0.55)
     # 6. HOW WILL YOU SPEND THE END?
     M.add(m1, braam(36.7, 4.0), 0.9)
     M.add(m1, sub_boom(3.0, 80, 30), 0.6)

@@ -245,7 +245,8 @@ def s_looter(t, dur):
     cv.rect(300, 120, 1180, 200, hexc('#2c1a18'), depth=0.9)
     sg = cached('sign', lambda: letter_sprite('ELECTRONICS', 'bebas', 64, hexc('#b89a6a'), jitter=0.2, rough=True))
     cv.sprite(sg, aff(740 - sg.shape[1] / 2, 128), 0.9)
-    smash = 0.55
+    w0 = 0.30                     # wind-up start
+    smash = w0 + 10 / 30          # 6 frames back, 4 frames swing
     broke = t > smash
     cv.rect(360, 230, 1120, 600, hexc('#0b0a0d'), depth=0.9)
     # goods inside: TVs boxes
@@ -265,10 +266,13 @@ def s_looter(t, dur):
     cv.rect(1180, 90, 1220, 120, RED2 * (0.4 + 0.6 * al), depth=0.9)
     cv.glow(1200, 105, 70, RED2, 0.5 * al, 0.9)
     # looter: hooded figure swinging a crowbar into the glass
-    sw = ramp(t, 0.15, smash)
-    rec = ramp(t, smash + 0.1, smash + 0.6)
-    armR = -150 + 120 * sw - 20 * rec
-    pose = dict(lean=-8 + 18 * sw, thighL=-20, shinL=15, thighR=25, shinR=5, armL=30, foreL=-40, armR=armR, foreR=-20 + 30 * sw, neck=-6)
+    wind = ramp(t, w0, w0 + 6 / 30)                         # arm back 25 deg
+    sw = lin(t, w0 + 6 / 30, smash) ** 1.6                   # fast 4-frame swing
+    fol = ramp(t, smash, smash + 6 / 30)                     # 6-frame follow-through
+    settle = ramp(t, smash + 6 / 30, smash + 0.6)
+    armR = -140 - 25 * wind + 135 * sw + 22 * fol - 10 * settle
+    pose = dict(lean=-8 - 6 * wind + 20 * sw + 6 * fol - 4 * settle, thighL=-20, shinL=15, thighR=25, shinR=5, armL=30, foreL=-40,
+                armR=armR, foreR=-20 - 15 * wind + 45 * sw, neck=-6)
     col = dict(coat=hexc('#22252b'), pants=hexc('#1a1c22'), hair=hexc('#111317'), skin=SKIN2)
 
     def bar(T):
@@ -281,7 +285,7 @@ def s_looter(t, dur):
     hw = apply(aff(250, 470) @ about(0, 0, pose['lean']), [hnd])[0]
     bx, by = hw[0] - math.sin(a) * 150, hw[1] + math.cos(a) * 150
     cv.poly([(hw[0] - 4, hw[1]), (hw[0] + 4, hw[1]), (bx + 4, by), (bx - 4, by)], hexc('#5b5f66'), 1, 1.0)
-    shards(cv, t - smash, (560, 360), 7, n=55, depth=0.95)
+    shards(cv, t - smash, (560, 360), 7, n=60, depth=0.95)
     cv.glow(560, 360, 80, hexc('#cfe8f0'), 0.6 * math.exp(-max(0, t - smash) * 6) * (t > smash), 0.95)
     # light: street lamp cone from upper-left
     cv.cone((120, -40), (100, 700), (700, 700), hexc('#ffb070'), 0.07, 0.9)
@@ -407,38 +411,30 @@ def s_crowd(t, dur):
 
 # ------------------------------------------------------------------ calm before
 def s_watchers(t, dur):
-    cam = Camera(1.0, 1.1, focus=(640, 300), drift=(0, -8), dur=dur)
+    """the whole meteor hangs over silhouettes on a hill, descending (scale 1.0 -> 1.2); a parent pulls a child in"""
+    cam = Camera(1.0, 1.06, focus=(640, 360), drift=(0, -6), dur=dur)
     cv = Canvas(cam.at(t), bg=hexc('#1a0d0c'))
     cv.bands([hexc('#160b0b'), hexc('#24100e'), hexc('#3a1812'), hexc('#552414'), hexc('#6e3018')], -200, 700, 0.1)
-    # the meteor fills the sky: dark faceted rock, only its leading rim burns
-    R = 330 + 40 * (t / dur)
-    cx, cy = 640, 20
-    cv.glow(cx, cy + R * 0.7, R * 0.9, hexc('#ff5a20'), 0.22, 0.15, target='img')
-    body = [(cx + R * px, cy + R * py) for px, py in rock(9, 13, 0.12)]
-    cv.poly(body, hexc('#241612'), 1, 0.15)
-    r = np.random.default_rng(9)
-    for i in range(len(body)):
-        p0, p1 = body[i], body[(i + 1) % len(body)]
-        inner = (cx + r.uniform(-0.3, 0.3) * R, cy + r.uniform(-0.2, 0.3) * R)
-        cv.poly([inner, p0, p1], mix(hexc('#2e1c16'), hexc('#3e2418'), r.random()), 1, 0.15)
-        my = (p0[1] + p1[1]) / 2 - cy
-        if my > R * 0.25:
-            k = clamp01((my - R * 0.25) / (R * 0.75))
-            rim_in = [(p0[0] * 0.88 + cx * 0.12, p0[1] * 0.88 + cy * 0.12), (p1[0] * 0.88 + cx * 0.12, p1[1] * 0.88 + cy * 0.12)]
-            cv.poly([p0, p1, rim_in[1], rim_in[0]], mix(hexc('#a23729'), hexc('#f0a040'), k), 0.95, 0.15)
-    cv.glow(cx, cy + R * 0.95, R * 0.35, hexc('#ffb060'), 0.25 + 0.05 * math.sin(t * 2), 0.15)
+    u = ease_io(t / dur) * 0.5 + 0.5 * (t / dur)
+    s = 1.0 + 0.2 * u
+    R = 180 * s
+    mx, my = 660, 270 + 40 * u
+    # burning halo behind the rock
+    cv.glow(mx, my, R * 1.25, hexc('#ff5a20'), 0.28, 0.15, target='img')
+    cv.glow(mx, my, R * 2.6, RED, 0.12, 0.15, target='img')
+    meteor(cv, mx, my, R, ang=118, t=t * 0.35, depth=0.15, tail=0.9, heat=0.8, seed=9, gtarget='img')
     ash(cv, t, 3, 50, hexc('#ffb070'), 0.3, fall=20, k=0.45, size=(0.8, 1.8))
-    # hill + silhouettes watching (back view), one action: the child looks up
-    cv.poly([(-200, 600), (300, 540), (700, 520), (1100, 550), (1500, 600), (1500, 900), (-200, 900)], hexc('#0b0606'), 1, 0.8)
+    cv.poly([(-200, 600), (300, 545), (700, 528), (1100, 552), (1500, 600), (1500, 900), (-200, 900)], hexc('#0b0606'), 1, 0.8)
     sil = hexc('#050304')
-    for x, h, nk in [(380, 240, -4), (470, 260, 3), (760, 250, 0), (860, 230, -3)]:
+    for x, h, nk in [(330, 240, -4), (850, 250, 0), (960, 228, -3)]:
         figure(cv, aff(x, 545 - h * 0.47) @ aff(0, 0, 0, 1.25, 1), dict(armL=6, armR=-6, thighL=-3, thighR=3, neck=nk), h=h, sil=sil, back=True)
-    look = ramp(t, 1.2, 2.8)
-    figure(cv, aff(560, 545 - 150 * 0.47), dict(armL=4, armR=-40, foreR=-10, neck=-28 * look, lean=-4 * look), h=150, sil=sil, back=True)
-    for x, h in [(380, 240), (470, 260), (760, 250), (860, 230), (560, 150)]:
-        cv.poly([(x - 2, 545 - h), (x + 2, 545 - h), (x + 1, 545 - h * 0.6), (x - 1, 545 - h * 0.6)], hexc('#ff8a40'), 0.35, 1.0)
-    # rim glow on the silhouettes' top edges
-        return cv.finish(grade=hexc('#a0451e'), grade_k=0.35, vignette=0.6, grain=GR(13), exposure=fade(t, dur, 0.15, 0))
+    # parent + child: at ~1.9 s she pulls the child in against her side
+    pull = ramp(t, 1.7, 2.8)
+    figure(cv, aff(520, 545 - 255 * 0.47) @ aff(0, 0, 0, 1.25, 1), dict(armL=6, armR=-6 - 30 * pull, foreR=26 * pull, lean=5 * pull, neck=8 * pull),
+           h=255, sil=sil, back=True)
+    cx = 640 - 62 * pull
+    figure(cv, aff(cx, 545 - 150 * 0.47) @ aff(0, 0, 0, 1.2, 1), dict(armL=10 + 20 * pull, armR=-4, lean=-8 * pull, neck=-12 * pull), h=150, sil=sil, back=True)
+    return cv.finish(grade=hexc('#a0451e'), grade_k=0.3, vignette=0.6, grain=GR(13), exposure=fade(t, dur, 0.15, 0))
 
 
 # ------------------------------------------------------------------ impact
@@ -573,19 +569,20 @@ def macro_antler(cv, t, dur):
 
 
 def s_macro(t, dur):
-    parts = [macro_crystal, macro_fungus, macro_abdomen, macro_antler]
+    import macros
+    parts = ['crystal', 'fungus', 'abdomen', 'ribs']
+    grades = [hexc('#7a8890'), hexc('#7a5a44'), hexc('#c0702a'), hexc('#7a6a50')]
     seg = dur / len(parts)
-    xf = 0.25
+    xf = 0.18
     out = None
-    for i, fn in enumerate(parts):
+    for i, nm in enumerate(parts):
         t0 = i * seg
         if t0 - xf <= t <= t0 + seg + (xf if i < len(parts) - 1 else 0):
             lt = t - t0
-            cam = Camera(1.05, 1.18, focus=(640, 360), dur=seg + xf)
-            cv = Canvas(cam.at(lt + xf), bg=INK)
-            fn(cv, lt, seg)
-            grade = [hexc('#7a8890'), hexc('#7a5a44'), hexc('#c08a30'), hexc('#6a7a80')][i]
-            f = cv.finish(grade=grade, grade_k=0.3, vignette=0.75, grain=GR(16 + i)).astype(np.float32)
+            cam = Camera(1.0, 1.08, focus=(640, 360), dur=seg + xf)
+            cv = Canvas(cam.at(lt + xf), bg=hexc('#0b0c0e'))
+            macros.draw(cv, nm, lt, grow_t0=-0.05, grow_dur=min(1.0, seg - 0.05))
+            f = cv.finish(grade=grades[i], grade_k=0.25, vignette=0.7, grain=GR(16 + i)).astype(np.float32)
             w = clamp01((lt + xf) / (2 * xf)) if i > 0 else 1.0
             out = f if out is None else out * (1 - w) + f * w
     return out.astype(np.uint8)
@@ -606,10 +603,12 @@ def s_glassback(t, dur):
     cv.poly([(1150, 500), (1200, 380), (1215, 385), (1170, 505)], hexc('#2c3238'), 1, 0.8)
     cv.poly([(1150, 360), (1290, 340), (1300, 400), (1160, 420)], hexc('#2f4a3c'), 1, 0.8)
     cv.cone((1040, 110), (300, 640), (1100, 640), hexc('#9fc0d0'), 0.07, 0.3)
-    raise_ = ramp(t, 0.6, 2.2)
-    M = aff(170, 300, 0, 0.98)
-    C.glassback().draw(cv, M, {'head': 16 * raise_}, 0.9, tint=hexc('#2a3a48'), tint_k=0.35, bright=0.62)
-    T = about(200, 168, 16 * raise_)
+    raise_ = ramp(t, 0.5, 1.9)
+    HR = 13
+    M = aff(130, 285, 0, 1.06)
+    C.glassback().draw(cv, M, {'head': HR * raise_}, 0.9, tint=hexc('#2a3a48'), tint_k=0.28, bright=0.9,
+                       rim=(5, -5, hexc('#b8d4e4'), 0.75))
+    T = about(200, 168, HR * raise_)
     ex, ey = apply(T, [C.GLASS_EYE])[0]
     cv.glow(ex, ey, 7, AMBER, 1.1, 0.9, M)
     cv.glow(ex, ey, 22, AMBER, 0.35, 0.9, M)
@@ -618,7 +617,6 @@ def s_glassback(t, dur):
     # foreground rubble
     cv.poly([(-100, 900), (-100, 640), (150, 600), (330, 690), (420, 900)], hexc('#0b0e11'), 1, 1.0)
     cv.poly([(1100, 900), (1180, 700), (1350, 660), (1450, 900)], hexc('#0b0e11'), 1, 1.0)
-    name_tag(cv, 'THE GLASSBACK', t, 0.7)
     return cv.finish(grade=hexc('#5a7488'), grade_k=0.35, vignette=0.65, grain=GR(20))
 
 
@@ -637,11 +635,12 @@ def s_mother(t, dur):
     cv.poly([(860, 628), (900, 618), (906, 640), (866, 646)], hexc('#3a3020'), 1, 0.9)
     cv.glow(885, 630, 26, AMBER, 0.9, 0.9)
     cv.cone((885, 628), (300, 120), (760, 60), hexc('#f0c070'), 0.06, 0.9)
-    act = ramp(t, 0.7, 2.1)
-    M = aff(270, 105, 0, 1.02)
-    C.mother().draw(cv, M, {'head': 6 * act, 'jaw': -24 * act, 'jaw2': -16 * act}, 0.95, tint=hexc('#5a4030'), tint_k=0.2, bright=0.85)
+    act = ramp(t, 0.6, 1.9)
+    M = aff(250, 15, 0, 1.36)
+    C.mother().draw(cv, M, {'head': 9 * act, 'jaw': -35 * act, 'jaw2': -18 * act}, 0.95, tint=hexc('#5a4030'), tint_k=0.15, bright=1.05,
+                    rim=(6, 3, hexc('#ffc070'), 0.45))
     # pale eye glints
-    T = about(182, 140, 6 * act)
+    T = about(182, 140, 9 * act)
     for e in C.MOTHER_EYES:
         ex, ey = apply(T, [e])[0]
         cv.glow(ex, ey, 4, hexc('#f0e0c0'), 0.9, 0.95, M)
@@ -650,7 +649,6 @@ def s_mother(t, dur):
     for x in (-60, 60, 1180, 1290):
         cv.poly([(x, 900), (x + 30, 640), (x + 70, 900)], hexc('#090706'), 1, 1.0)
         cv.poly([(x + 40, 900), (x + 110, 680), (x + 120, 900)], hexc('#090706'), 1, 1.0)
-    name_tag(cv, 'THE WEEPING MOTHER', t, 0.6, seed=12)
     return cv.finish(grade=hexc('#7a5a44'), grade_k=0.35, vignette=0.65, grain=GR(21))
 
 
@@ -669,9 +667,9 @@ def s_widow(t, dur):
     # web: silk lines up to the ceiling, catching the glow
     for (sx, sy), (ex, ey) in [((234, 30), (180, -400)), ((150, 120), (-200, -300)), ((330, 110), (700, -380)), ((60, 160), (-300, 30)), ((420, 170), (900, 40))]:
         cv.poly([(sx, sy), (ex, ey), (ex + 2, ey), (sx + 2, sy)], hexc('#d8ccb4'), 0.35, 0.95, M)
-    C.draw_widow(cv, M, 0.25 + 0.75 * pulse, 0.95, tint=hexc('#3a2a14'), tint_k=0.15, bright=0.9)
+    C.draw_widow(cv, M, 0.25 + 0.75 * pulse, 0.95, tint=hexc('#3a2a14'), tint_k=0.1, bright=1.1, glow_k=1.2,
+                 rim=(0, -5, hexc('#ffcf70'), 0.5))
     cv.cone((680, 120), (380, 720), (1100, 720), hexc('#ffc060'), 0.05 + 0.05 * pulse, 0.6)
-    name_tag(cv, 'THE LANTERN WIDOW', t, 0.6, seed=13)
     return cv.finish(grade=hexc('#9a7030'), grade_k=0.35, vignette=0.7, grain=GR(22))
 
 
@@ -684,10 +682,17 @@ def s_stag(t, dur):
         tree(cv, x, 680, 900, w, hexc('#0b1012'), 0.3, seed=20 + i, branches=5)
     # fog slabs
     cv.poly([(-300, 520), (1600, 480), (1600, 600), (-300, 640)], hexc('#3a4a50'), 0.12, 0.4)
+    # leaning street lamp: the motivated key light
+    cv.poly([(640, 700), (652, 700), (600, 40), (588, 40)], hexc('#151b1e'), 1, 0.5)
+    cv.poly([(560, 30), (640, 40), (636, 54), (566, 48)], hexc('#20282c'), 1, 0.5)
+    cv.poly([(572, 48), (628, 52), (620, 60), (578, 58)], hexc('#dfe8d8'), 1, 0.5)
+    cv.glow(600, 56, 40, hexc('#cfe0d0'), 0.5, 0.5)
+    cv.cone((600, 58), (360, 720), (1050, 720), hexc('#cfe0d8'), 0.06, 0.5)
     turn = ramp(t, 0.8, 2.3)
     M = aff(560, -230, 0, 2.2)
     rig = C.stag()
-    rig.draw(cv, M, {'head': (-12 * turn, 1 - 0.1 * turn, 1)}, 0.95, tint=hexc('#30484e'), tint_k=0.25, bright=0.8)
+    rig.draw(cv, M, {'head': (-12 * turn, 1 - 0.1 * turn, 1)}, 0.95, tint=hexc('#30484e'), tint_k=0.2, bright=1.0,
+             rim=(-5, -6, hexc('#d8e8e0'), 0.6))
     T = about(180, 232, -12 * turn, 1 - 0.1 * turn, 1)
     ex, ey = apply(T, [C.STAG_EYE])[0]
     cv.glow(ex, ey, 5, AMBER, 1.1, 0.95, M)
@@ -700,7 +705,6 @@ def s_stag(t, dur):
     cv.poly([(120, 170), (220, 260), (250, 600), (200, 600), (170, 270)], hexc('#3a3020'), 0.7, 1.0, Mv)
     face(cv, Mv @ aff(30, 20, 6, 300), dict(sex='m', yaw=0.85, light=1, eye_open=1.45, brow_in=0.9, brow=0.5, mouth=0.25,
                                             look=(1, 0), skin=hexc('#7a6a5e'), skin_d=hexc('#3e3834'), hair=hexc('#141414')), 1.0)
-    name_tag(cv, 'THE HOLLOW STAG', t, 0.6, x=60, seed=14)
     return cv.finish(grade=hexc('#4a6a6e'), grade_k=0.35, vignette=0.65, grain=GR(23))
 
 
@@ -742,11 +746,11 @@ SHOTS = [
     ('watchers', 5.0, s_watchers),
     ('impact', 3.0, s_impact),
     ('card4', 3.0, s_card4),
-    ('aftermath', 2.2, s_aftermath),
-    ('macro', 3.0, s_macro),
+    ('aftermath', 1.6, s_aftermath),
+    ('macro', 4.0, s_macro),
     ('glassback', 3.2, s_glassback),
     ('mother', 3.2, s_mother),
     ('widow', 3.2, s_widow),
     ('stag', 3.4, s_stag),
-    ('title', 4.7, s_title),
+    ('title', 4.3, s_title),
 ]

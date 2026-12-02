@@ -450,6 +450,92 @@ def _limb(name, length, r_top, r_bot, mat, segs=5):
     return mesh_from_bm(name, bm, mat)
 
 
+def _poly(name, pts, mat, y=0.0):
+    """Flat polygon in the XZ plane (faces -Y) from (x, z) points."""
+    bm = bmesh.new(); vs = [bm.verts.new((x, y, z)) for x, z in pts]; bm.faces.new(vs)
+    return mesh_from_bm(name, bm, mat)
+
+
+def head_rig(name, s=1.0, skin=None, skin_d=None, hair=None, female=False, child=False):
+    """Faceted cut-paper head: skull block + jaw block in the shadow tone, an angled face plane in the light tone,
+    almond eyes with irises, upper-lid wedges, brow wedges, a nose wedge and a mouth polygon. Root = neck base.
+    Expressions are keyed with expr(rig, frame, ...)."""
+    R = {}
+    root = empty(name); R['root'] = root
+    skin = skin or mat_flat(hexc('#bc9685'))
+    if skin_d is None:
+        c = skin.diffuse_color; skin_d = mat_flat((c[0] * 0.55, c[1] * 0.5, c[2] * 0.5, 1))
+    dark = mat_flat(hexc('#1a1210'), emit=0.0); white = mat_flat(hexc('#e6dcc6'), emit=0.35)
+    iris_m = mat_flat(hexc('#2a1a12'), emit=0.0)
+    chin = 0.06 if (female or child) else 0.092
+    ew = 0.04 if child else 0.034
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * 0.086 * s, v.co.y * 0.1 * s + 0.015 * s, v.co.z * 0.102 * s + 0.16 * s))
+    cr = mesh_from_bm(name + '_skull', bm, skin_d); cr.parent = root
+    bm = bmesh.new()
+    top = [(-0.07, -0.06, 0.13), (0.07, -0.06, 0.13), (0.07, 0.05, 0.14), (-0.07, 0.05, 0.14)]
+    bot = [(-chin / 2, -0.078, 0.0), (chin / 2, -0.078, 0.0), (chin / 2 * 0.8, -0.02, 0.02), (-chin / 2 * 0.8, -0.02, 0.02)]
+    vt = [bm.verts.new(Vector(p) * s) for p in top]; vb = [bm.verts.new(Vector(p) * s) for p in bot]
+    bm.faces.new(vt[::-1]); bm.faces.new(vb)
+    for i in range(4):
+        bm.faces.new((vt[i], vt[(i + 1) % 4], vb[(i + 1) % 4], vb[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    jaw = mesh_from_bm(name + '_jaw', bm, skin_d); jaw.parent = root
+    hw = chin / 2
+    face = _poly(name + '_face', [(-0.064, 0.21), (0.064, 0.21), (0.074, 0.13), (0.058, 0.06), (hw, 0.004), (-hw, 0.004),
+                                  (-0.058, 0.06), (-0.074, 0.13)], skin)
+    face.parent = root; face.location = (0, -0.089 * s, 0); face.rotation_euler = (math.radians(-6), 0, 0)
+    face.scale = (s, s, s); R['face'] = face
+    for side, sx in (('L', 1), ('R', -1)):
+        ex, ez = sx * 0.034, 0.138
+        eye = _poly(f'{name}_eye{side}', [(-ew / 2, 0), (-ew / 6, 0.009), (ew / 6, 0.009), (ew / 2, 0), (ew / 6, -0.008), (-ew / 6, -0.008)], white, y=-0.002)
+        eye.parent = face; eye.location = (ex, 0, ez); R['eye' + side] = eye
+        ir = _poly(f'{name}_iris{side}', [(0.0068 * math.cos(a * 1.047), 0.0068 * math.sin(a * 1.047)) for a in range(6)], iris_m, y=-0.0045)
+        ir.parent = eye; R['iris' + side] = ir
+        lid = _poly(f'{name}_lid{side}', [(-ew / 2 - 0.004, 0.003), (ew / 2 + 0.004, 0.003), (ew / 4, 0.014), (-ew / 4, 0.014)], dark, y=-0.0025)
+        lid.parent = face; lid.location = (ex, 0, ez); R['lid' + side] = lid
+        lash = _poly(f'{name}_lash{side}', [(-ew / 2, 0.001), (0, -0.004), (ew / 2, 0.001), (0, -0.0015)], dark, y=-0.003)
+        lash.parent = face; lash.location = (ex, 0, ez); lash.scale = (1, 1, 0.0001); R['lash' + side] = lash
+        br = _poly(f'{name}_brow{side}', [(-0.024, -0.004), (0.024, -0.003), (0.022, 0.004), (-0.02, 0.007)], dark, y=-0.003)
+        br.parent = face; br.location = (ex, 0, 0.166); R['brow' + side] = br
+        bm = bmesh.new()
+        ev = [bm.verts.new(Vector(p) * s) for p in ((sx * 0.084, 0.0, 0.15), (sx * 0.084, 0.03, 0.15), (sx * 0.09, 0.015, 0.09))]
+        bm.faces.new(ev); e = mesh_from_bm(f'{name}_ear{side}', bm, skin_d); e.parent = root
+    bm = bmesh.new()
+    nv = [bm.verts.new(p) for p in ((0, 0, 0.15), (-0.014, 0, 0.082), (0.014, 0, 0.082), (0, -0.026, 0.09))]
+    for f in ((0, 1, 3), (0, 3, 2), (1, 2, 3)): bm.faces.new([nv[i] for i in f])
+    nose = mesh_from_bm(name + '_nose', bm, skin); nose.parent = face
+    mo = _poly(name + '_mouth', [(-0.02, 0), (-0.01, 0.012), (0.01, 0.012), (0.02, 0), (0.012, -0.016), (-0.012, -0.016)], dark, y=-0.002)
+    mo.parent = face; mo.location = (0, 0, 0.052); mo.scale = (1, 1, 0.18); R['mouth'] = mo
+    if hair:
+        slabs = [(-0.05, 0.03, 0.245, 0.11, 0.2, 0.05, 20), (0.045, 0.03, 0.25, 0.12, 0.2, 0.05, -18), (0, 0.06, 0.26, 0.12, 0.16, 0.05, 0),
+                 (-0.088, 0.03, 0.18, 0.03, 0.17, 0.12, 0), (0.088, 0.03, 0.18, 0.03, 0.17, 0.12, 0)]
+        if female:
+            slabs += [(-0.09, 0.05, 0.08, 0.035, 0.15, 0.24, 6), (0.09, 0.05, 0.08, 0.035, 0.15, 0.24, -6), (0, 0.11, 0.1, 0.16, 0.05, 0.3, 0)]
+        for i, (x, y, z, w, d, h, ry) in enumerate(slabs):
+            hb = box(f'{name}_hair{i}', (w * s, d * s, h * s), (x * s, y * s, z * s), hair, rot=(0, math.radians(ry), 0)); hb.parent = root
+    return R
+
+
+def expr(R, frame, eye=1.0, brow=0.0, mouth=0.0, look=(0.0, 0.0), interp='BEZIER'):
+    """Key an expression. eye: 0 closed .. 1 normal .. 1.5 wide; brow: +1 fear (inner ends up), -1 anger; mouth 0..1."""
+    for side, sx in (('L', 1), ('R', -1)):
+        e = R['eye' + side]
+        e.scale = (1, 1, max(0.0001, eye if eye > 0.15 else 0.0001)); key(e, 'scale', frame, None, interp)
+        ir = R['iris' + side]
+        k = 0.72 if eye > 1.2 else 1.0
+        ir.scale = (k, 1, k / max(0.2, e.scale.z) if eye > 0.15 else 1); key(ir, 'scale', frame, None, interp)
+        ir.location = (look[0] * 0.008, 0, look[1] * 0.004 / max(0.3, e.scale.z)); key(ir, 'location', frame, None, interp)
+        ls = R['lash' + side]; ls.scale = (1, 1, 1 if eye <= 0.15 else 0.0001); key(ls, 'scale', frame, None, interp)
+        ld = R['lid' + side]; ld.location.z = 0.138 + (0.006 * (eye - 1) if eye > 0.15 else -0.004)
+        ld.scale = (1, 1, 0.0001 if eye <= 0.15 else 1); key(ld, 'location', frame, None, interp); key(ld, 'scale', frame, None, interp)
+        b = R['brow' + side]
+        b.rotation_euler = (0, sx * math.radians(17) * brow, 0); b.location.z = 0.166 + 0.009 * max(0, brow) - 0.004 * max(0, -brow)
+        key(b, 'rotation_euler', frame, None, interp); key(b, 'location', frame, None, interp)
+    m = R['mouth']; m.scale = (1 - 0.3 * mouth, 1, 0.15 + 0.95 * mouth); key(m, 'scale', frame, None, interp)
+
+
 def person(name, mat, height=1.75, build=1.0, female=False, hair_mat=None, skin_mat=None, child=False):
     """Low-poly cut-out person. Faces -Y. Returns dict of parts; root at hip height (z=0 at feet)."""
     s = height / 1.75
@@ -465,21 +551,8 @@ def person(name, mat, height=1.75, build=1.0, female=False, hair_mat=None, skin_
         v.co = Vector((math.copysign(wx, v.co.x), v.co.y * td, (v.co.z + 0.5) * th))
     torso = mesh_from_bm(name + '_torso', bm, mat); torso.parent = hip; P['torso'] = torso
     neck = empty(name + '_neck'); neck.parent = torso; neck.location = (0, 0, th + 0.02 * s); P['neck'] = neck
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.115 * s)
-    for v in bm.verts:
-        v.co = Vector((v.co.x * 0.85, v.co.y * 0.95, v.co.z * 1.12 + 0.12 * s))
-        if v.co.y < -0.03 * s and v.co.z < 0.1 * s:
-            v.co.y *= 0.8  # jaw
-    head = mesh_from_bm(name + '_head', bm, skin_mat or mat); head.parent = neck; P['head'] = head
-    if hair_mat:
-        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.125 * s)
-        for v in bm.verts:
-            v.co = Vector((v.co.x * 0.92, v.co.y * 1.0 + 0.02 * s, v.co.z * 1.05 + 0.15 * s))
-            if v.co.y < -0.02 * s and v.co.z < 0.2 * s:
-                v.co.y = max(v.co.y, -0.0)
-            if female and v.co.z < 0.12 * s and v.co.y > -0.02:
-                v.co.z -= 0.14 * s  # long hair slab at back
-        hair = mesh_from_bm(name + '_hair', bm, hair_mat); hair.parent = head
+    rig = head_rig(name + '_h', s=s * (1.12 if child else 1.0), skin=skin_mat or mat, hair=hair_mat, female=female, child=child)
+    rig['root'].parent = neck; P['head'] = rig['root']; P['rig'] = rig
     sh = tw * 0.5
     for side, sx in (('L', 1), ('R', -1)):
         ua = _limb(f'{name}_uarm{side}', 0.30 * s, 0.055 * s, 0.045 * s, mat); ua.parent = torso

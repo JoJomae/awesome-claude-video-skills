@@ -98,7 +98,7 @@ add(bp(rng.normal(0, 1, len(mm)), 300, 1400) * (0.5 + 0.5 * np.sin(2 * np.pi * 0
 
 # ---- calm before the hit: near silence, one high thin tone that fades out
 cb = np.arange(int(4.4 * SR)) / SR
-add(np.sin(2 * np.pi * 1318 * cb) * 0.02 * np.minimum(1, cb) * np.maximum(0, 1 - cb / 4.4), S['s07_watch'] + 0.6, 1.0)
+add(np.sin(2 * np.pi * 1318 * cb) * 0.02 * np.minimum(1, cb) * np.maximum(0, 1 - cb / 4.4), S['s07a_watch'] + 0.6, 1.0)
 
 # ---- IMPACT: boom + crackle + debris, hard cut to silence at the black
 it = S['s08_impact'] + 10 / 30
@@ -143,7 +143,7 @@ add(np.sin(2 * np.pi * 41 * wt) * (0.5 + 0.5 * np.sin(2 * np.pi * (1 / 1.2) * wt
 st = np.arange(int(2.4 * SR)) / SR  # Hollow Stag: distorted low bellow
 sf = 72 + 20 * np.sin(np.pi * st / 2.4)
 saw = 2 * ((np.cumsum(sf) / SR) % 1) - 1
-add(lp(np.tanh(saw * 3), 900) * np.sin(np.pi * st / 2.4) * 0.3, S['s11d_stag'] + 0.6, 1.0)
+add(lp(np.tanh(saw * 3), 900) * np.sin(np.pi * st / 2.4) * 0.3, S['s11d_stag'] + 1.4, 1.0)
 
 # ---- title: reversed riser into the sting, big hit, ringing tail
 add(riser(1.6, 200, 5000), S['c6_title'] + 0.3 - 1.6, 0.4)

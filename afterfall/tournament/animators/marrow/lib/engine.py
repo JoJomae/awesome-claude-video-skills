@@ -22,6 +22,8 @@ def shade(c, k):
     return np.clip(np.asarray(c, np.float32) * k, 0, 1)
 
 
+GAMMA = 0.8  # global midtone lift (v2)
+
 # palette
 INK = hexc('#141821'); BLACK = hexc('#0a0708'); SLATE = hexc('#25303b'); BROWN = hexc('#2d2420')
 LSLATE = hexc('#394b58'); MBROWN = hexc('#4b3d3a'); CONC = hexc('#5d6164'); SKIN = hexc('#bc9685')
@@ -174,7 +176,7 @@ class Canvas:
             p = [apex + (a - apex) * t0, apex + (b - apex) * t0, apex + (b - apex) * t1, apex + (a - apex) * t1]
             self.poly(p, color, alpha * (1 - 0.55 * t0), depth, local)
 
-    def sprite(self, rgba, local, depth=1.0, alpha=1.0, tint=None, tint_k=0.0, bright=1.0, target='img'):
+    def sprite(self, rgba, local, depth=1.0, alpha=1.0, tint=None, tint_k=0.0, bright=1.0, target='img', rim=None):
         """rgba: float32 HxWx4 straight alpha. local: 3x3 matrix sprite px -> world"""
         M = self.M(depth, local)
         h, w = rgba.shape[:2]
@@ -200,8 +202,45 @@ class Canvas:
         else:
             sub = self.img[y0:y1, x0:x1]
             sub[:] = sub * (1 - a) + rgb
+        if rim is not None:
+            # motivated rim light: lit where the silhouette edge faces the light (lx, ly in screen px)
+            lx, ly, col, k = rim
+            a2 = a[..., 0]
+            sh = np.zeros_like(a2)
+            ix, iy = int(round(lx)), int(round(ly))
+            hh, ww = a2.shape
+            ys0, ys1 = max(0, iy), min(hh, hh + iy)
+            xs0, xs1 = max(0, ix), min(ww, ww + ix)
+            sh[ys0 - iy:ys1 - iy, xs0 - ix:xs1 - ix] = a2[ys0:ys1, xs0:xs1]
+            r = np.clip(a2 - sh, 0, 1)
+            r = cv2.GaussianBlur(r, (0, 0), 1.2) * a2
+            self.glowbuf[y0:y1, x0:x1] += r[..., None] * np.asarray(col, np.float32) * k
 
-    def finish(self, grade=None, grade_k=0.45, vignette=0.55, grain=None, exposure=1.0, lift=0.0):
+    def rim_from(self, alpha_full, mask, local, depth, rim):
+        """rim light computed from a whole silhouette (alpha_full), applied only where mask is set.
+        Used by puppet rigs so the cut seams between parts never catch light."""
+        M = self.M(depth, local)
+        h, w = alpha_full.shape[:2]
+        corners = apply(M, [(0, 0), (w, 0), (w, h), (0, h)])
+        x0, y0 = np.floor(corners.min(0)).astype(int) - 1
+        x1, y1 = np.ceil(corners.max(0)).astype(int) + 1
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
+        if x1 <= x0 or y1 <= y0:
+            return
+        Mo = (aff(-x0, -y0) @ M)[:2]
+        a2 = cv2.warpAffine(alpha_full, Mo, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR)
+        m2 = cv2.warpAffine(mask, Mo, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR)
+        lx, ly, col, k = rim
+        ix, iy = int(round(lx)), int(round(ly))
+        hh, ww = a2.shape
+        sh = np.zeros_like(a2)
+        ys0, ys1 = max(0, iy), min(hh, hh + iy)
+        xs0, xs1 = max(0, ix), min(ww, ww + ix)
+        sh[ys0 - iy:ys1 - iy, xs0 - ix:xs1 - ix] = a2[ys0:ys1, xs0:xs1]
+        r = cv2.GaussianBlur(np.clip(a2 - sh, 0, 1), (0, 0), 1.2) * a2 * m2
+        self.glowbuf[y0:y1, x0:x1] += r[..., None] * np.asarray(col, np.float32) * k
+
+    def finish(self, grade=None, grade_k=0.45, vignette=0.55, grain=None, exposure=1.0, lift=0.0, gamma=GAMMA):
         img = self.img * exposure
         if grade is not None:
             lum = (img * [0.3, 0.55, 0.15]).sum(-1, keepdims=True)
@@ -211,6 +250,9 @@ class Canvas:
         img = img + self.glowbuf
         if vignette:
             img = img * vign(vignette)
+        if gamma != 1.0:
+            # lift the midtones, keep the black floor
+            img = np.power(np.clip(img, 0, None), gamma)
         if grain is not None:
             img = grain.apply(img)
         img = img + lift

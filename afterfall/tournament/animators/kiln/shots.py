@@ -345,39 +345,36 @@ def s05g_sky():
 
 @shot(step=2)
 def s05b_roof():
+    """v2: medium close-up of the couple. Her eyes closed against him; he stares up at the sky, brows up in fear."""
     sc, n = start('s05b_roof', 10)
     rnd = random.Random(21)
     world_gradient(hexc('#c8401f'), hexc('#2a0e12'), horizon=0.0, strength=1.0)
-    met = meteor('m', 22, (-160, 520, 190), glow=9, trail_len=200, trail_dir=(-0.6, 0.5, 0.6), trail_r=26)
-    sun = light('SUN', 'sun', (0, 0, 0), 2.5, hexc('#ff6a3a'), 0.02)
-    sun.rotation_euler = (Vector((0, 0, 0)) - Vector((-160, 520, 190))).to_track_quat('-Z', 'Y').to_euler()
-    roof = mat_flat(hexc('#2a2a2e'))
-    box('roof', (30, 20, 1), (0, 4, -0.5), roof)
-    box('ledge', (30, 0.4, 0.9), (0, -1.4, 0), mat_flat(hexc('#33302f')), origin='bottom')
-    # water tower
-    wt = mat_flat(hexc('#1d1718'))
-    box('vent', (1.2, 1.0, 0.9), (2.6, 3.0, 0), wt, origin='bottom')
-    # skyline layers (atmospheric: farther = redder & lighter)
+    set_ambient([0.32, 0.16, 0.16])
+    key_l = light('SUN', 'meteor_key', (0, 0, 0), 3.0, hexc('#ff8a52'), 0.0)
+    key_l.rotation_euler = Vector((0.45, 0.85, -0.45)).to_track_quat('-Z', 'Y').to_euler()
     for layer, (dist, hmax, col) in enumerate(((60, 30, '#2a1518'), (140, 55, '#4a1d1a'), (280, 90, '#6e2a1e'))):
         m = mat_emit(hexc(col), 1.0, name=f'sky{layer}')
         x = -200
         while x < 200:
             w = rnd.uniform(6, 20); h = rnd.uniform(8, hmax)
             box('b', (w, 10, h), (x, dist, -30), m, origin='bottom'); x += w + rnd.uniform(0, 4)
-    skin = mat_flat(hexc('#7a5444')); coat = mat_flat(hexc('#1c1d24')); dress = mat_flat(hexc('#3a2328'))
-    hair = mat_flat(hexc('#120e0e'))
+    box('roof', (30, 20, 1), (0, 4, -0.5), mat_flat(hexc('#2a2a2e')))
+    skin = mat_flat(hexc('#bc9685')); skin2 = mat_flat(hexc('#c99a84'))
+    coat = mat_flat(hexc('#2a2c36')); dress = mat_flat(hexc('#5a2a2e')); hair = mat_flat(hexc('#1a1210'))
     he = person('he', coat, 1.82, skin_mat=skin, hair_mat=hair)
-    she = person('she', dress, 1.66, female=True, skin_mat=skin, hair_mat=hair)
-    he['root'].location = (-0.2, 0.6, 0); he['root'].rotation_euler = (0, 0, math.radians(90))
-    she['root'].location = (0.12, 0.6, 0); she['root'].rotation_euler = (0, 0, math.radians(-90))
-    # embrace: his arms around her, her arms around his waist
-    pose(he, 1, torso=(6, 0, 0), neck=(28, 0, 0), uarmL=(-62, 0, -38), farmL=(-40, 0, -50), uarmR=(-58, 0, 40), farmR=(-45, 0, 50))
-    pose(she, 1, torso=(4, 0, 0), neck=(22, 0, 0), uarmL=(-55, 0, -30), farmL=(-35, 0, -55), uarmR=(-55, 0, 30), farmR=(-35, 0, 55))
-    pose(she, 22, neck=(22, 0, 0))
-    pose(she, n - 10, neck=(-26, 0, 0))   # she lifts her head to the sky (one eased action)
-    pose(he, 22, neck=(28, 0, 0)); pose(he, n - 4, neck=(18, 0, 0))
-    cam, tgt = camera(lens=45)
-    cam_move(cam, tgt, 1, n, (0.6, -2.9, 1.3), (0.5, -2.45, 1.33), (-0.05, 0.6, 1.5), (-0.05, 0.6, 1.56))
+    she = person('she', dress, 1.6, female=True, skin_mat=skin2, hair_mat=mat_flat(hexc('#2d1a14')))
+    he['root'].location = (-0.08, 0.62, 0); he['root'].rotation_euler = (0, 0, math.radians(22))
+    she['root'].location = (0.27, 0.36, 0); she['root'].rotation_euler = (0, 0, math.radians(-38))
+    pose(he, 1, torso=(2, 0, 0), neck=(4, 8, 0), uarmR=(-75, 0, 52), farmR=(-55, 0, 40), uarmL=(-20, 0, 10))
+    pose(she, 1, torso=(6, 0, 0), neck=(10, -24, 4), uarmL=(-70, 0, -40), farmL=(-50, 0, -40), uarmR=(-62, 0, 30), farmR=(-50, 0, 40))
+    # one eased action: he slowly lifts his face to the sky
+    pose(he, 14, neck=(4, 8, 0)); pose(he, n - 8, neck=(-16, 8, 6))
+    expr(he['rig'], 1, eye=1.15, brow=0.6, mouth=0.1, look=(0.5, 0.3))
+    expr(he['rig'], 14, eye=1.15, brow=0.6, mouth=0.1, look=(0.5, 0.3))
+    expr(he['rig'], n - 8, eye=1.5, brow=1.0, mouth=0.4, look=(0.6, 0.9))
+    expr(she['rig'], 1, eye=0.0, brow=0.5, mouth=0.0)
+    cam, tgt = camera(lens=50)
+    cam_move(cam, tgt, 1, n, (0.22, -1.6, 1.7), (0.2, -1.3, 1.7), (0.06, 0.5, 1.6), (0.06, 0.5, 1.62))
     return sc
 
 
@@ -507,67 +504,30 @@ def s05e_tins():
     return sc
 
 
-def face_head(name, skin, skin_d, loc):
-    """Close-up low-poly face built from facets: egg skull, separate brow/nose/eyes/mouth pieces."""
-    root = empty(name, loc)
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.12)
-    for v in bm.verts:
-        x, y, z = v.co
-        z *= 1.22
-        if z < 0: x *= 1 - min(0.35, -z * 2.2)   # chin narrows
-        if y < 0: y *= 0.82                      # flatter face plane
-        v.co = Vector((x, y, z))
-    head = mesh_from_bm(name + '_skull', bm, skin); head.parent = root
-    head.data.materials.append(skin_d)
-    for p in head.data.polygons:
-        if p.center.x < -0.04: p.material_index = 1  # shadow side, hard edge
-    W = mat_flat(hexc('#e6dcc6'), emit=0.15); I = mat_flat(hexc('#1a1412')); D = mat_flat(hexc('#120c0c'))
-    for s in (-1, 1):
-        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.022)
-        for v in bm.verts: v.co = Vector((v.co.x * 1.35, v.co.y * 0.4, v.co.z * 1.0))
-        e = mesh_from_bm(f'{name}_eye{s}', bm, W); e.parent = root; e.location = (s * 0.043, -0.097, 0.03)
-        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.0085)
-        ir = mesh_from_bm(f'{name}_iris{s}', bm, I); ir.parent = e; ir.location = (0, -0.008, 0.004)
-        brow = box(f'{name}_brow{s}', (0.05, 0.02, 0.012), (s * 0.045, -0.1, 0.07), D)
-        brow.parent = root; brow.rotation_euler = (0, math.radians(-s * 16), 0)  # inner ends raised: fear
-    nose = cone(name + '_nose', 0.022, 0.0, 0.06, 3, skin, (0, -0.118, -0.005), (math.radians(-12), 0, math.radians(180)))
-    nose.parent = root
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.03)
-    for v in bm.verts: v.co = Vector((v.co.x * 0.9, v.co.y * 0.3, v.co.z * 1.1))
-    mouth = mesh_from_bm(name + '_mouth', bm, D); mouth.parent = root; mouth.location = (0, -0.1, -0.075)
-    hair = mat_flat(hexc('#1a1210'))
-    for i, (x, z, ry, sx, sz) in enumerate(((-0.06, 0.14, 25, 0.13, 0.06), (0.05, 0.15, -20, 0.14, 0.06), (0.0, 0.16, 0, 0.12, 0.07),
-                                            (-0.115, 0.05, 80, 0.14, 0.05), (0.115, 0.05, -80, 0.14, 0.05))):
-        h = box(f'{name}_hair{i}', (sx, 0.2, sz), (x, 0.01, z), hair, rot=(0, math.radians(ry), 0)); h.parent = root
-    neck = cone(name + '_neck', 0.055, 0.05, 0.2, 6, skin_d, (0, 0.01, -0.2)); neck.parent = root
-    collar = cone(name + '_coat', 0.26, 0.09, 0.3, 6, mat_flat(hexc('#22252c')), (0, 0.02, -0.36)); collar.parent = root
-    return root, mouth
-
-
 @shot(step=2)
 def s05f_face():
     sc, n = start('s05f_face', 10)
     world_gradient(hexc('#4a1410'), hexc('#140808'), strength=0.6)
-    skin = mat_flat(hexc('#c99a84')); skin_d = mat_flat(hexc('#7a5444'))
-    root, mouth = face_head('face', skin, skin_d, (0, 0, 0))
-    root.rotation_euler = (math.radians(-6), 0, math.radians(-12))
-    key(root, 'rotation_euler', 1, None, 'BEZIER')
-    root.rotation_euler = (math.radians(-20), 0, math.radians(-16))    # lifts face to the sky
-    key(root, 'rotation_euler', n - 6, None, 'BEZIER')
-    mouth.scale = (0.8, 1, 0.7); key(mouth, 'scale', 1, None, 'BEZIER')
-    mouth.scale = (1.0, 1, 1.35); key(mouth, 'scale', n - 6, None, 'BEZIER')
-    key_light = light('SUN', 'sky', (0, 0, 0), 3.2, hexc('#ff5a36'), 0.02)
-    key_light.rotation_euler = Vector((0.5, 0.6, -1)).to_track_quat('-Z', 'Y').to_euler()
-    fill = light('POINT', 'rim', (-0.5, 0.5, 0.2), 4, hexc('#4a5d78'), 0.1)
+    set_ambient([0.3, 0.14, 0.14])
+    R = head_rig('face', 1.0, skin=mat_flat(hexc('#c99a84')), hair=mat_flat(hexc('#1a1210')))
+    root = R['root']
+    neck = cone('neck', 0.05, 0.05, 0.2, 6, mat_flat(hexc('#7a5444')), (0, 0.01, -0.08)); neck.parent = root
+    coat = cone('coat', 0.26, 0.09, 0.3, 6, mat_flat(hexc('#22252c')), (0, 0.02, -0.25)); coat.parent = root
+    root.rotation_euler = (math.radians(4), 0, math.radians(-14)); key(root, 'rotation_euler', 1, None)
+    root.rotation_euler = (math.radians(-14), 0, math.radians(-18)); key(root, 'rotation_euler', n - 6, None)
+    expr(R, 1, eye=1.25, brow=0.8, mouth=0.35, look=(0.2, 0.4))
+    expr(R, n - 6, eye=1.55, brow=1.0, mouth=1.0, look=(0.1, 1.0))
+    key_light = light('SUN', 'sky', (0, 0, 0), 3.2, hexc('#ff6a40'), 0.0)
+    key_light.rotation_euler = Vector((0.4, 0.7, -1)).to_track_quat('-Z', 'Y').to_euler()
     box('bgwall', (4, 0.2, 3), (0, 1.8, -0.5), mat_flat(hexc('#2a1616')))
     cam, tgt = camera(lens=55)
-    cam_move(cam, tgt, 1, n, (0.08, -0.85, 0.02), (0.07, -0.74, 0.02), (0.0, 0, 0.01), (0.0, 0, 0.02))
+    cam_move(cam, tgt, 1, n, (0.06, -0.85, 0.15), (0.05, -0.72, 0.15), (0.0, 0, 0.13), (0.0, 0, 0.14))
     return sc
 
 
 @shot(step=3)
-def s07_watch():
-    sc, n = start('s07_watch', 10)
+def s07a_watch():
+    sc, n = start('s07a_watch', 10)
     rnd = random.Random(71)
     world_gradient(hexc('#d04a20'), hexc('#2a0e12'), horizon=0.0, strength=1.1)
     met = meteor('big', 150, (40, 900, 330), glow=9, trail_len=1800, trail_dir=(0.3, 0.6, 0.75), trail_r=170, spin=0.06)
@@ -594,53 +554,119 @@ def s07_watch():
     # mum holds the kid's hand
     pose(Ps['mum'], 1, uarmL=(0, 0, 18), farmL=(-10, 0, 0), neck=(-12, 0, 0))
     pose(Ps['kid'], 1, uarmR=(0, 0, -25), neck=(-8, 0, 0))
-    pose(Ps['kid'], 40, neck=(-8, 0, 0))
-    pose(Ps['kid'], 100, neck=(-8, 0, -35))     # the child turns to look at mum, then holds
+    pose(Ps['kid'], 20, neck=(-8, 0, 0))
+    pose(Ps['kid'], 66, neck=(-14, 0, -30))     # the child turns to look at mum, then holds
     cam, tgt = camera(lens=30)
     cam_move(cam, tgt, 1, n, (0.3, -2.6, 0.75), (0.25, -1.7, 0.8), (0, 60, 21), (0, 60, 23))
     return sc
 
 
+
+@shot(step=2)
+def s07b_child():
+    """v2: the child's face lit by the approaching meteor; mum's hand on the shoulder."""
+    sc, n = start('s07b_child', 10)
+    rnd = random.Random(72)
+    world_gradient(hexc('#3a1210'), hexc('#120808'), strength=0.7)
+    set_ambient([0.22, 0.12, 0.1])
+    lowpoly_ground('hill', 40, 14, mat_flat(hexc('#181416')), seed=3, amp=0.25, center=(0, 10, -0.2))
+    for layer, (dist, hmax, col) in enumerate(((60, 18, '#2a1214'), (140, 40, '#3e1816'))):
+        m = mat_emit(hexc(col), 1.0, name=f'sky{layer}')
+        x = -120
+        while x < 120:
+            w = rnd.uniform(6, 16); h = rnd.uniform(6, hmax)
+            box('b', (w, 10, h), (x, dist, -20), m, origin='bottom'); x += w + rnd.uniform(0, 4)
+    skin = mat_flat(hexc('#c99a84')); coat = mat_flat(hexc('#3b4a5a'))
+    kid = person('kid', coat, 1.15, child=True, skin_mat=skin, hair_mat=mat_flat(hexc('#3a2418')))
+    kid['root'].rotation_euler = (0, 0, math.radians(-12))
+    pose(kid, 1, neck=(-8, 0, 0)); pose(kid, n - 10, neck=(-20, 0, 4))
+    expr(kid['rig'], 1, eye=1.25, brow=0.7, mouth=0.2, look=(0.0, 0.8))
+    expr(kid['rig'], n - 10, eye=1.6, brow=1.0, mouth=0.6, look=(0.0, 1.0))
+    # the meteor's light grows as it closes in
+    k = light('SUN', 'meteor', (0, 0, 0), 2.0, hexc('#ffa060'), 0.0)
+    k.rotation_euler = Vector((0.15, 0.9, -0.6)).to_track_quat('-Z', 'Y').to_euler()
+    key(k.data, 'energy', 1, 2.0, 'LINEAR'); key(k.data, 'energy', n, 4.2, 'LINEAR')
+    cam, tgt = camera(lens=50)
+    hz = 1.15 * (0.95 + 0.58) / 1.75 + 0.02 + 0.14
+    cam_move(cam, tgt, 1, n, (0.1, -0.8, 1.1), (0.08, -0.62, 1.11), (0.0, 0, 1.1), (0.0, 0, 1.11))
+    return sc
+
 @shot(step=2)
 def s08_impact():
+    """v2: meteor strikes behind the skyline; full white-out (post), then a ring of dust and debris sweeps toward camera,
+    buildings tilt as it passes, 3D camera shake; the edit hard-cuts to black."""
     sc, n = start('s08_impact', 10)
     rnd = random.Random(81)
-    bg = world_gradient(hexc('#a83a1e'), hexc('#2a0e12'), strength=1.0)
-    hit = Vector((30, 420, 0)); hf = 10
-    m = meteor('fall', 40, (260, 900, 600), glow=10, trail_len=900, trail_dir=(0.33, 0.6, 0.72), trail_r=40)
-    key(m, 'location', 1, Vector((180, 820, 380)), 'LINEAR'); key(m, 'location', hf, hit + Vector((0, 0, 10)), 'LINEAR')
-    key(m, 'hide_render', hf, False, 'CONSTANT'); key(m, 'hide_render', hf + 1, True, 'CONSTANT')
-    for c in m.children_recursive:
+    world_gradient(hexc('#a83a1e'), hexc('#2a0e12'), strength=1.0)
+    set_ambient([0.35, 0.18, 0.15])
+    hit = Vector((20, 330, 0)); hf = 10
+    m = meteor('fall', 30, (260, 900, 600), glow=10, trail_len=700, trail_dir=(0.33, 0.6, 0.72), trail_r=30)
+    key(m, 'location', 1, Vector((150, 760, 330)), 'LINEAR'); key(m, 'location', hf, hit + Vector((0, 0, 10)), 'LINEAR')
+    for c in [m] + list(m.children_recursive):
         c.hide_render = False; key(c, 'hide_render', hf, None, 'CONSTANT')
         c.hide_render = True; key(c, 'hide_render', hf + 1, None, 'CONSTANT')
-    plane('ground', 3000, 3000, (0, 400, -1), mat=mat_flat(hexc('#191517')))
-    mats = [mat_flat(hexc(h)) for h in ('#2b3440', '#30282a', '#3a4552', '#352c2a')]
-    for i in range(140):
-        x = rnd.uniform(-160, 200); y = rnd.uniform(60, 360); w = rnd.uniform(6, 16)
-        box('b', (w, w, rnd.uniform(8, 60) * (1.3 - y / 600)), (x, y, 0), rnd.choice(mats), origin='bottom')
-    # flash dome
-    dome = rock('dome', 1, hit, mat_emit(hexc('#fff2d8'), 30, name='dome'), sub=2, jitter=0.05, squash=(1, 1, 0.6))
+    plane('ground', 3000, 3000, (0, 400, -0.5), mat=mat_flat(hexc('#191517')))
+    flash = light('SUN', 'flash', (0, 0, 0), 0, hexc('#ffe0b0'), 0)
+    flash.rotation_euler = Vector((-0.06, -1, -0.35)).to_track_quat('-Z', 'Y').to_euler()
+    key(flash.data, 'energy', hf - 1, 0, 'LINEAR'); key(flash.data, 'energy', hf + 2, 14, 'LINEAR'); key(flash.data, 'energy', n, 3.5, 'LINEAR')
+    # fireball: an orange faceted dome rising behind the skyline
+    dome = rock('dome', 1, hit, mat_emit(hexc('#ffb060'), 7, name='dome'), sub=2, jitter=0.12, squash=(1, 1, 0.75))
     dome.scale = (0.01,) * 3; key(dome, 'scale', hf, None, 'LINEAR')
-    dome.scale = (120, 120, 120); key(dome, 'scale', hf + 12, None, 'BEZIER')
-    dome.scale = (200, 200, 160); key(dome, 'scale', n, None, 'LINEAR')
-    flash = light('SUN', 'flash', (0, 0, 0), 0, hexc('#ffe8c0'), 0)
-    flash.rotation_euler = Vector((-0.1, -1, -0.25)).to_track_quat('-Z', 'Y').to_euler()
-    key(flash.data, 'energy', hf - 1, 0, 'LINEAR'); key(flash.data, 'energy', hf + 2, 25, 'LINEAR'); key(flash.data, 'energy', n, 4, 'LINEAR')
-    # shockwave ring racing along the ground toward camera
-    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=48, radius1=1.0, radius2=0.97, depth=0.05)
-    ring = mesh_from_bm('ring', bm, mat_beam(hexc('#ffd9a0'), 3.0, falloff=False, name='ringm'))
-    ring.location = hit; ring.scale = (1, 1, 300)
-    key(ring, 'scale', hf, Vector((1, 1, 300)), 'LINEAR')
-    ring.scale = (480, 480, 600); key(ring, 'scale', n, None, 'LINEAR')
-    dust = cone('dustwall', 1.0, 0.8, 1.0, 40, mat_beam(hexc('#c9a27a'), 0.5, falloff=False, name='dustm'), hit)
-    dust.scale = (1, 1, 1); key(dust, 'scale', hf, None, 'LINEAR')
-    dust.scale = (330, 330, 45); key(dust, 'scale', n, None, 'LINEAR')
-    cam, tgt = camera(lens=28)
-    p0 = Vector((0, -20, 14)); t0 = Vector((20, 300, 30))
+    dome.scale = (70, 70, 70); key(dome, 'scale', hf + 14, None, 'BEZIER')
+    dome.scale = (110, 110, 120); key(dome, 'scale', n, None, 'LINEAR')
+    speed = 6.2  # m per frame
+    arrive = lambda d: hf + 4 + d / speed
+    # buildings: each tilts away from the blast as the ring reaches it
+    mats = [mat_flat(hexc(h)) for h in ('#2b3440', '#30282a', '#3a4552', '#352c2a')]
+    for i in range(170):
+        x = rnd.uniform(-140, 170); y = rnd.uniform(25, 300); w = rnd.uniform(5, 14)
+        h = rnd.uniform(8, 55) * (1.25 - y / 500)
+        b = box('b', (w, w, h), (x, y, 0), rnd.choice(mats), origin='bottom')
+        d = (Vector((x, y, 0)) - hit).length
+        fa = arrive(d)
+        if fa < n:
+            dirv = (Vector((x, y, 0)) - hit).normalized()
+            key(b, 'rotation_euler', max(1, fa - 1), Vector((0, 0, 0)), 'LINEAR')
+            ang = math.radians(rnd.uniform(12, 30))
+            b.rotation_euler = (-dirv.y * ang, dirv.x * ang, rnd.uniform(-0.1, 0.1))
+            key(b, 'rotation_euler', min(n, fa + 10), None, 'BEZIER')
+    # the shockwave: a ring of dust puffs + flying debris, expanding toward camera
+    dust = [mat_flat(hexc(h), emit=0.7) for h in ('#a08670', '#8a7260', '#b89a7a')]
+    hot = mat_emit(hexc('#ffb070'), 2.5, name='hotdust')
+    for i in range(90):
+        a = i / 90 * 2 * math.pi + rnd.uniform(-0.03, 0.03)
+        dv = Vector((math.cos(a), math.sin(a), 0))
+        r0 = rnd.uniform(9, 16)
+        p = rock(f'puff{i}', 1.0, hit, hot if rnd.random() < 0.15 else rnd.choice(dust), seed=i, sub=1, jitter=0.25, squash=(1.3, 1.3, 0.9))
+        p.scale = (0.01,) * 3; key(p, 'scale', hf + 2, None, 'LINEAR'); key(p, 'location', hf + 2, hit, 'LINEAR')
+        for f in range(hf + 4, n + 1, 6):
+            R_ = (f - hf - 4) * speed
+            p.location = hit + dv * R_ + Vector((0, 0, r0 * 0.4))
+            sc_ = r0 * (0.8 + 1.6 * min(1, R_ / 250))
+            p.scale = (sc_, sc_, sc_ * rnd.uniform(0.8, 1.3))
+            key(p, 'location', f, None, 'LINEAR'); key(p, 'scale', f, None, 'LINEAR')
+    deb = mat_flat(hexc('#141214'))
+    for i in range(110):
+        a = rnd.uniform(-1.9, -0.1) if rnd.random() < 0.7 else rnd.uniform(0, 2 * math.pi)
+        dv = Vector((math.cos(a), math.sin(a), 0))
+        d0 = rnd.uniform(20, 220)
+        fa = int(arrive(d0))
+        if fa >= n - 2: continue
+        o = rock(f'deb{i}', rnd.uniform(0.6, 2.6), hit + dv * d0, deb, seed=200 + i, sub=0, jitter=0.4)
+        o.scale = (0.001,) * 3; key(o, 'scale', fa - 1, None, 'CONSTANT')
+        o.scale = (1, 1, 1); key(o, 'scale', fa, None, 'CONSTANT')
+        v = dv * speed * rnd.uniform(0.9, 1.3) + Vector((0, 0, rnd.uniform(1.5, 4)))
+        for f in range(fa, n + 1, 3):
+            t = f - fa
+            o.location = hit + dv * d0 + v * t + Vector((0, 0, -0.06 * t * t))
+            o.rotation_euler = (t * 0.2, t * 0.13, 0)
+            key(o, 'location', f, None, 'LINEAR'); key(o, 'rotation_euler', f, None, 'LINEAR')
+    cam, tgt = camera(lens=30)
+    p0 = Vector((0, -24, 10)); t0 = Vector((20, 300, 22))
     for f in range(1, n + 1):
-        amp = 0.0 if f < hf else 2.4 * math.exp(-(f - hf) / 26.0)
-        cam.location = p0 + Vector((rnd.uniform(-amp, amp), 0, rnd.uniform(-amp, amp))) + Vector((0, f * 0.05, 0))
-        tgt.location = t0 + Vector((rnd.uniform(-amp, amp), 0, rnd.uniform(-amp, amp))) * 4
+        amp = 0.0 if f < hf else 1.6 * math.exp(-(f - hf) / 30.0) + (0.9 if f > n - 22 else 0)
+        cam.location = p0 + Vector((rnd.uniform(-amp, amp), 0, rnd.uniform(-amp, amp))) + Vector((0, f * 0.04, 0))
+        tgt.location = t0 + Vector((rnd.uniform(-amp, amp), 0, rnd.uniform(-amp, amp))) * 5
         key(cam, 'location', f, None, 'LINEAR'); key(tgt, 'location', f, None, 'LINEAR')
     return sc
 
@@ -766,7 +792,7 @@ def s11a_glass():
     beam.location = lamp.location; beam.rotation_euler = (Vector((0.5, 6.4, 0)) - lamp.location).to_track_quat('-Z', 'Y').to_euler()
     # the Glassback (cut from its sheet), head raise as a shape-key warp
     asp = 980 / 382
-    raise_fn = rot_region((0.215, 0.58), -0.2, lambda u, v: smooth01(0.26, 0.13, u) * smooth01(0.36, 0.5, v), asp)
+    raise_fn = rot_region((0.215, 0.58), -0.27, lambda u, v: smooth01(0.26, 0.13, u) * smooth01(0.36, 0.5, v), asp)
     gb, m = card('glassback', 'glassback.png', 2.3, (0.2, 6.4, -0.05), glow_mask='glassback_glow.png', glow=0.0,
                  emit=0.28, diffuse=1.0, actions=[('raise', raise_fn)], nx=64)
     key_shape(gb, 'raise', 1, 0.0); key_shape(gb, 'raise', 22, 0.0); key_shape(gb, 'raise', 62, 1.0)
@@ -799,7 +825,7 @@ def s11b_mother():
         key(fire.data, 'energy', f, 140 + 60 * random.Random(f * 7).random(), 'LINEAR')
     asp = 530 / 516
     raise_fn = rot_region((0.38, 0.7), -0.13, lambda u, v: smooth01(0.42, 0.3, u) * smooth01(0.56, 0.66, v), asp)
-    jaw_fn = rot_region((0.31, 0.76), 0.2, lambda u, v: smooth01(0.35, 0.27, u) * smooth01(0.79, 0.73, v) * smooth01(0.58, 0.64, v), asp)
+    jaw_fn = rot_region((0.31, 0.76), 0.6, lambda u, v: smooth01(0.35, 0.27, u) * smooth01(0.79, 0.73, v) * smooth01(0.58, 0.64, v), asp)
     wm, m = card('mother', 'mother.png', 3.6, (1.0, 7.2, -0.1), glow_mask='mother_glow.png', glow=0.0, emit=0.26,
                  actions=[('raise', raise_fn), ('jaw', jaw_fn)], nx=64)
     key_shape(wm, 'raise', 1, 0.0); key_shape(wm, 'raise', 18, 0.0); key_shape(wm, 'raise', 58, 1.0)
@@ -852,30 +878,62 @@ def s11c_widow():
 
 @shot(step=3)
 def s11d_stag():
+    """v2: overgrown street. Low full-body angle (reverse-jointed legs), then a push to the skull past a survivor's face."""
     sc, n = start('s11d_stag', 10)
     rnd = random.Random(151)
-    set_world(hexc('#080a0e'), 1.0)
-    lowpoly_ground('ground', 50, 22, mat_flat(hexc('#1a1c1e')), seed=6, amp=0.2, center=(0, 10, 0))
-    for i in range(20):
-        x = rnd.uniform(-14, 14); y = rnd.uniform(6, 30)
-        r = rnd.uniform(0.12, 0.35)
-        cone('trunk', r, r * 0.6, 14, 6, mat_flat(hexc('#1b1e22')), (x, y, 7))
-    moon = light('SUN', 'moon', (0, 0, 0), 1.4, hexc('#9fb2c8'), 0.02)
+    set_world(hexc('#0a0d12'), 1.0)
+    set_ambient([0.12, 0.13, 0.16])
+    plane('road', 30, 60, (0, 15, 0), mat=mat_flat(hexc('#1f2024')))
+    crack = mat_flat(hexc('#101114'))
+    for i in range(40):
+        bm = bmesh.new(); x, y = rnd.uniform(-5, 5), rnd.uniform(0, 30)
+        vs = [bm.verts.new((x + rnd.uniform(-0.6, 0.6), y + rnd.uniform(-0.6, 0.6), 0.005)) for _ in range(3)]; bm.faces.new(vs)
+        mesh_from_bm('crack', bm, crack)
+    wm = [mat_flat(hexc(h)) for h in ('#262c33', '#2d2a2c', '#30363e')]
+    for side in (-1, 1):
+        y = -4
+        while y < 40:
+            w = rnd.uniform(5, 9); h = rnd.uniform(6, 16)
+            box('ruin', (6, w - 0.3, h), (side * 9, y + w / 2, 0), rnd.choice(wm), origin='bottom',
+                rot=(0, side * rnd.uniform(-0.04, 0.04), 0))
+            for k in range(5):  # hanging vines
+                cone('vine', 0.05, 0.02, rnd.uniform(1.5, 4), 4, mat_flat(hexc('#1d2a1e')),
+                     (side * 5.95, y + rnd.uniform(0.3, w - 0.3), h - 1.5), (0, 0, 0))
+            y += w
+    weed = [mat_flat(hexc(h)) for h in ('#25331f', '#1c2818', '#33402a')]
+    for i in range(160):
+        x, y = rnd.uniform(-6, 6), rnd.uniform(-1, 26)
+        if abs(x - 1.1) < 1.2 and 7 < y < 9: continue
+        hgt = rnd.uniform(0.2, 0.9)
+        cone('weed', rnd.uniform(0.04, 0.12), 0.0, hgt, 3, rnd.choice(weed), (x, y, hgt / 2),
+             (rnd.uniform(-.4, .4), rnd.uniform(-.4, .4), 0))
+    box('car', (1.9, 4.3, 0.9), (-3.6, 13, 0.0), mat_flat(hexc('#2b2626')), origin='bottom', rot=(0.05, 0, 0.3))
+    moon = light('SUN', 'moon', (0, 0, 0), 1.3, hexc('#9fb2c8'), 0.0)
     moon.rotation_euler = Vector((0.3, -1.0, -0.6)).to_track_quat('-Z', 'Y').to_euler()
     asp = 464 / 640
     wfn = lambda u, v: max(smooth01(0.72, 0.78, v), smooth01(0.42, 0.34, u) * smooth01(0.55, 0.62, v))
-    raise_fn = rot_region((0.37, 0.67), -0.12, wfn, asp)
-    st, m = card('stag', 'stag_body.png', 3.4, (1.1, 4.2, -0.15), glow_mask='stag_body_glow.png', glow=1.0, emit=0.26,
+    raise_fn = rot_region((0.37, 0.67), -0.14, wfn, asp)
+    st, m = card('stag', 'stag_body.png', 3.4, (1.1, 8.0, -0.12), glow_mask='stag_body_glow.png', glow=1.0, emit=0.26,
                  actions=[('raise', raise_fn)], nx=64)
-    key_shape(st, 'raise', 1, 0.0); key_shape(st, 'raise', 20, 0.0); key_shape(st, 'raise', 62, 1.0)
-    for f, g in ((1, 0.8), (30, 0.8), (62, 4.0), (n, 3.5)):
+    key_shape(st, 'raise', 1, 0.0); key_shape(st, 'raise', 40, 0.0); key_shape(st, 'raise', 100, 1.0)
+    for f, g in ((1, 1.0), (50, 1.2), (100, 4.0), (n, 3.6)):
         key_node(m, 'glow', 1, f, g)
-    # victim in the foreground (back of head and shoulders), unaware
-    dark = mat_flat(hexc('#15161a')); skin = mat_flat(hexc('#2e2522'))
-    fog_plane('fog1', 40, 10, (0, 7, 3), hexc('#1a2129'), 0.4)
-    fog_plane('fog2', 40, 14, (0, 14, 4), hexc('#1a2129'), 0.5)
-    cam, tgt = camera(lens=35)
-    cam_move(cam, tgt, 1, n, (-0.6, -0.1, 1.7), (-0.45, 0.6, 1.8), (0.9, 4.2, 2.35), (0.9, 4.2, 2.45))
+    rib = light('POINT', 'rib', (0.95, 7.7, 1.75), 12, hexc('#ffb02e'), 0.05)
+    key(rib.data, 'energy', 1, 8); key(rib.data, 'energy', 100, 30); key(rib.data, 'energy', n, 26)
+    # survivor in the foreground, back to the creature, eyes sliding sideways
+    P = person('surv', mat_flat(hexc('#2a2d33')), 1.78, skin_mat=mat_flat(hexc('#a88470')), hair_mat=mat_flat(hexc('#141010')))
+    P['root'].location = (-0.85, 6.1, 0); P['root'].rotation_euler = (0, 0, math.radians(-12))
+    pose(P, 1, neck=(2, 0, 0)); pose(P, 60, neck=(2, 0, 0)); pose(P, n - 6, neck=(4, 0, 14))
+    expr(P['rig'], 1, eye=1.1, brow=0.5, mouth=0.05, look=(0.0, 0.0))
+    expr(P['rig'], 60, eye=1.1, brow=0.5, mouth=0.05, look=(0.0, 0.0))
+    expr(P['rig'], n - 6, eye=1.5, brow=1.0, mouth=0.3, look=(0.9, 0.0))
+    fill = light('POINT', 'fill', (-0.4, 4.9, 1.9), 5, hexc('#8fa3bd'), 0.05)
+    cam, tgt = camera(lens=26)
+    # low full-body angle, then an eased push past the survivor to the skull
+    key(cam, 'location', 1, Vector((0.3, 0.6, 0.35))); key(tgt, 'location', 1, Vector((0.9, 8.0, 2.0)))
+    key(cam, 'location', 30, Vector((0.25, 1.0, 0.4))); key(tgt, 'location', 30, Vector((0.9, 8.0, 2.0)))
+    key(cam, 'location', n, Vector((-0.75, 4.75, 1.72))); key(tgt, 'location', n, Vector((0.3, 8.0, 2.12)))
+    key(cam.data, 'lens', 1, 26); key(cam.data, 'lens', 30, 26); key(cam.data, 'lens', n, 34)
     return sc
 
 

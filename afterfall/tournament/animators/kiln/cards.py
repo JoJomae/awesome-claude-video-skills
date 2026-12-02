@@ -33,14 +33,14 @@ def _letter_line(text, size, seed, color=BONE, spacing=0.06, font=FONT):
     for ch in text:
         if ch == ' ':
             glyphs.append(None); continue
-        sz = int(size * S * rnd.uniform(0.93, 1.08))
+        sz = int(size * S * rnd.uniform(0.96, 1.04))
         f = ImageFont.truetype(font, sz)
         bb = f.getbbox(ch)
         gw, gh = bb[2] - bb[0] + 20, int(size * S * 1.4)
         g = Image.new('L', (gw, gh), 0)
-        ImageDraw.Draw(g).text((10 - bb[0], int(size * S * 1.25) - f.getmetrics()[0]), ch, font=f, fill=255)
-        g = g.rotate(rnd.uniform(-3, 3), resample=Image.BICUBIC, expand=False)
-        glyphs.append((g, rnd.randint(-5, 5) * S))
+        ImageDraw.Draw(g).text((10 - bb[0], int(size * S * 1.25)), ch, font=f, fill=255, anchor='ls')
+        g = g.rotate(rnd.uniform(-2, 2), resample=Image.BICUBIC, expand=False)
+        glyphs.append((g, rnd.randint(-2, 2) * S))
     total = sum((g.width if g else int(size * S * 0.32)) + int(size * S * spacing) for g in [x[0] if x else None for x in glyphs])
     hh = int(size * S * 1.6)
     canvas = Image.new('L', (total + 40, hh), 0)
@@ -122,7 +122,7 @@ CARDS = {
     'c1_saw': ([('NOBODY SAW IT COMING', 92, BONE)], 1.3),
     'c2_stop': ([('NOBODY CAN STOP IT', 92, BONE)], 0.1),
     'c3_spend': ([('HOW WILL YOU', 80, BONE), ('SPEND THE END?', 104, BONE)], 0.15),
-    'c4_didnt': ([("THE WORLD DIDN'T END", 92, BONE)], 0.15),
+    'c4_didnt': ([("THE WORLD DIDN'T END", 92, BONE2)], 0.05),
     'c5_changed': ([('IT CHANGED', 132, BONE2)], 0.0),
 }
 
@@ -148,7 +148,7 @@ def card_frame(name, i, n):
     arr = np.asarray(a, np.float32)
     if name != 'c6_title':
         # fade from black at start (after optional black lead-in), quick fade out at end
-        fi = min(1.0, max(0.0, (t - start) / 0.35))
+        fi = min(1.0, max(0.0, (t - start) / 0.25))
         fo = min(1.0, max(0.0, (dur - t) / 0.2))
         arr = arr * min(fi, fo)
     else:

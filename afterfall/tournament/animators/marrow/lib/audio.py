@@ -248,7 +248,7 @@ def build(path, shots, total):
     m.add(w, S('watchers'), 0.6)
     # IMPACT
     hit_t = S('impact') + 0.12
-    m.add(boom(D('impact') - 0.92), hit_t, 1.4)
+    m.add(boom(D('impact') - 0.92), hit_t, 1.0)
     m.add(verb(boom(1.0), 0.6)[:int((D('impact') - 0.92) * SR)], hit_t, 0.5)
     # (hard silence for the cut to black is enforced below)
     # cards 4
@@ -301,11 +301,13 @@ def build(path, shots, total):
     from scipy.io import wavfile
     wavfile.write(raw, SR, (st * 32767).astype(np.int16))
     # two-pass loudnorm to -14 LUFS
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', raw, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'],
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', raw, '-af', 'loudnorm=I=-14:TP=-2:LRA=11:print_format=json', '-f', 'null', '-'],
                        capture_output=True, text=True)
     js = r.stderr[r.stderr.rfind('{'):r.stderr.rfind('}') + 1]
     ms = json.loads(js)
-    af = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={ms['input_i']}:measured_TP={ms['input_tp']}:measured_LRA={ms['input_lra']}:"
-          f"measured_thresh={ms['input_thresh']}:offset={ms['target_offset']}:linear=true,aresample=48000")
+    af = (f"loudnorm=I=-14:TP=-2:LRA=11:measured_I={ms['input_i']}:measured_TP={ms['input_tp']}:measured_LRA={ms['input_lra']}:"
+          f"measured_thresh={ms['input_thresh']}:offset={ms['target_offset']}:linear=true,"
+          # true-peak safety: limit at -2 dBFS on a 4x oversampled signal (the impact boom was the culprit in v1)
+          f"aresample=192000,alimiter=limit=0.79:attack=1:release=60:level=disabled,aresample=48000")
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, '-af', af, '-ar', '48000', path], check=True)
     print('audio ->', path, 'input I', ms['input_i'])

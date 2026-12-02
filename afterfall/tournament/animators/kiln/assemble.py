@@ -8,7 +8,7 @@ import timeline, cards
 
 WORK = os.environ.get('WORK', '/tmp/afterfall-kiln')
 W, H, FPS = 1280, 720, 30
-STEP = {'s02_space': 3, 's03_crt': 3, 's07_watch': 3, 's10a_crater': 3, 's11a_glass': 3, 's11b_mother': 3,
+STEP = {'s02_space': 3, 's03_crt': 3, 's07a_watch': 3, 's10a_crater': 3, 's11a_glass': 3, 's11b_mother': 3,
         's11c_widow': 3, 's11d_stag': 3}
 # per-shot grade: (exposure gain, rgb tint multiplier, black lift)
 GRADE = {
@@ -18,7 +18,7 @@ GRADE = {
     's05c_smash': (1.25, (1.04, 0.97, 0.95), 5), 's05d_run': (1.15, (1.05, 0.95, 0.92), 5),
     's05e_tins': (1.15, (1.0, 0.98, 0.96), 5), 's05f_face': (1.05, (1.04, 0.96, 0.94), 4),
     's05g_sky': (1.05, (1.05, 0.95, 0.92), 4),
-    's07_watch': (0.95, (1.03, 0.96, 0.94), 3), 's08_impact': (1.0, (1.02, 0.98, 0.95), 3),
+    's07a_watch': (0.95, (1.03, 0.96, 0.94), 3), 's07b_child': (1.05, (1.04, 0.97, 0.93), 4), 's08_impact': (1.0, (1.02, 0.98, 0.95), 3),
     's10a_crater': (1.35, (0.98, 0.98, 1.02), 6), 's10b_crystal': (1.25, (0.95, 1.0, 1.05), 6),
     's10c_abdomen': (0.85, (1.0, 0.97, 0.9), 3),
     's11a_glass': (1.45, (0.95, 0.99, 1.06), 7), 's11b_mother': (1.5, (0.97, 0.99, 1.05), 7),
@@ -106,7 +106,7 @@ def frame(k):
         img = bloom(img)
         if name == 's08_impact':
             fl = 0.0
-            if i >= 9: fl = max(0.0, 1.0 - max(0, i - 12) / 16.0)
+            if i >= 9: fl = 1.0 if i <= 12 else max(0.0, 0.75 - (i - 13) / 14.0)
             img = img * (1 - fl) + 255 * fl
         if name in ('s05a_street', 's05b_roof', 's11c_widow', 's11a_glass'):
             pass

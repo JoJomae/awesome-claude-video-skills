@@ -47,8 +47,13 @@ class Rig:
             self.parts.insert(0, dict(p, layer=layer))
         self.base = base
         self.h, self.w = h, w
+        full = np.maximum(img[..., 3], 1e-4)
+        self.full_a = img[..., 3].copy()
+        self.base_m = np.clip(base[..., 3] / full, 0, 1).astype(np.float32)
+        for p in self.parts:
+            p['m'] = np.clip(p['layer'][..., 3] / full, 0, 1).astype(np.float32)
 
-    def draw(self, cv, M, pose=None, depth=1.0, under=None, **kw):
+    def draw(self, cv, M, pose=None, depth=1.0, under=None, rim=None, **kw):
         """pose: {part: (rot_deg, sx, sy)}; under: callback(cv, M) drawn between parts-behind and base"""
         pose = pose or {}
         T = {}
@@ -75,6 +80,10 @@ class Rig:
         cv.sprite(self.base, M, depth, **kw)
         for p in front:
             cv.sprite(p['layer'], M @ T[p['name']], depth, **kw)
+        if rim is not None:
+            cv.rim_from(self.full_a, self.base_m, M, depth, rim)
+            for p in self.parts:
+                cv.rim_from(self.full_a, p['m'], M @ T[p['name']], depth, rim)
         return T
 
 
@@ -89,7 +98,7 @@ def glassback():
     return _R['g']
 
 
-GLASS_EYE = (86, 105)
+GLASS_EYE = (87, 145)
 
 
 def mother():
