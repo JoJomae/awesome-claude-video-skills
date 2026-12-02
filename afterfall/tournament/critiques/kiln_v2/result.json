@@ -1,0 +1,28 @@
+{
+ "animator": "kiln",
+ "version": 2,
+ "round": 2,
+ "total": 68.5,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 0,
+ "tags": [
+  "creature-framing",
+  "creature-off-model",
+  "low-exposure",
+  "missing-card"
+ ],
+ "recurring": [
+  "missing-card"
+ ],
+ "category": {
+  "character": 6,
+  "animation": 7,
+  "facial": 6,
+  "environment": 8,
+  "cinematography": 7,
+  "lighting": 7,
+  "storytelling": 7,
+  "pacing": 7
+ },
+ "inspector_pass": true
+}

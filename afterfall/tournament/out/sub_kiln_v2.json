@@ -1,0 +1,29 @@
+{
+ "id": "kiln_v2",
+ "animator": "kiln",
+ "version": 2,
+ "round": 2,
+ "total": 68.5,
+ "decision": "REVISION REQUIRED",
+ "critical": 0,
+ "cats": {
+  "character": 6,
+  "animation": 7,
+  "facial": 6,
+  "environment": 8,
+  "cinematography": 7,
+  "lighting": 7,
+  "storytelling": 7,
+  "pacing": 7
+ },
+ "summary": "Real 3D rigs in lit 3D sets: a front-on Weeping Mother whose jaw splits in depth, a Lantern Widow whose abdomen lights the warehouse, a reverse-jointed Stag with a glowing ribcage, and faces on the people at last. The Glassback is buried behind rubble with its head barely visible, the Mother is rust-red and boxy with no fungus, and the post-impact cards are still faint.",
+ "fixes": [
+  "Unbury the Glassback: lower the rubble and frame its head and forelegs; a charcoal-slate palette with irregular plates",
+  "Weeping Mother: dark matted brown, a hump with fungus shelves, emaciated taper, longer forelimbs",
+  "Post-impact cards at full bone opacity; restore 'IT CHANGED'",
+  "Lift the exposure (43 to about 50) and plant the feet in the walks"
+ ],
+ "video": "renders/kiln_v2.mp4",
+ "contact": "posters/kiln_v2.jpg",
+ "at": "2026-12-02T11:28:37Z"
+}

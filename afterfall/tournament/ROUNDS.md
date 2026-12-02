@@ -47,5 +47,6 @@ From round 2 on there are no more eliminations. Chimera, Vellum, Marrow and Kiln
 | 1 | Chimera | Hybrid | **74.0** | REVISION REQUIRED | 6 | 7 | 7 | 8 | 8 | 8 | 8 | 8 |
 | 2 | Vellum | SVG motion graphics | **73.0** | REVISION REQUIRED | 6 | 7 | 7 | 8 | 8 | 7 | 8 | 8 |
 | 3 | Scavenger | Open-source GitHub tools | **71.0** | REVISION REQUIRED | 6 | 7 | 6 | 7 | 8 | 7 | 8 | 8 |
-| 4 | Marrow | Python cut-out rigs | **67.5** | REVISION REQUIRED | 6 | 6 | 7 | 7 | 7 | 7 | 8 | 7 |
+| 4 | Kiln | Blender | **68.5** | REVISION REQUIRED | 6 | 7 | 6 | 8 | 7 | 7 | 7 | 7 |
+| 5 | Marrow | Python cut-out rigs | **67.5** | REVISION REQUIRED | 6 | 6 | 7 | 7 | 7 | 7 | 8 | 7 |
 <!-- /auto:r2 -->

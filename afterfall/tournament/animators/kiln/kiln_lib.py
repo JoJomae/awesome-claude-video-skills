@@ -224,41 +224,6 @@ def load_img(path):
     return bpy.data.images.load(path, check_existing=True)
 
 
-def mat_card(path, emit=0.35, diffuse=1.0, glow_mask=None, glow=0.0, tint=(1, 1, 1, 1), name='card'):
-    """Alpha card: texture -> (diffuse + emission) mixed with transparency. Optional glow mask image."""
-    m = bpy.data.materials.new(name); nt, out = _nt(m)
-    tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = load_img(path); tex.interpolation = 'Cubic'
-    tex.extension = 'CLIP'
-    tn = nt.nodes.new('ShaderNodeMixRGB'); tn.blend_type = 'MULTIPLY'; tn.inputs[0].default_value = 1.0
-    tn.inputs[2].default_value = tint
-    nt.links.new(tex.outputs['Color'], tn.inputs[1])
-    d = nt.nodes.new('ShaderNodeBsdfDiffuse'); nt.links.new(tn.outputs[0], d.inputs[0])
-    dmul = nt.nodes.new('ShaderNodeMixShader'); dmul.inputs[0].default_value = diffuse
-    blk = nt.nodes.new('ShaderNodeBsdfTransparent'); blk.inputs[0].default_value = (0, 0, 0, 1)
-    nt.links.new(blk.outputs[0], dmul.inputs[1]); nt.links.new(d.outputs[0], dmul.inputs[2])
-    e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(tn.outputs[0], e.inputs[0]); e.inputs[1].default_value = emit
-    add = nt.nodes.new('ShaderNodeAddShader')
-    nt.links.new(dmul.outputs[0], add.inputs[0]); nt.links.new(e.outputs[0], add.inputs[1])
-    surf = add
-    if glow_mask:
-        gt = nt.nodes.new('ShaderNodeTexImage'); gt.image = load_img(glow_mask); gt.extension = 'CLIP'
-        gt.image.colorspace_settings.name = 'Non-Color'
-        ge = nt.nodes.new('ShaderNodeEmission'); ge.inputs[0].default_value = hexc('#ffb02e')
-        gm = nt.nodes.new('ShaderNodeMath'); gm.operation = 'MULTIPLY'; gm.inputs[1].default_value = glow
-        gm.name = 'glow'
-        nt.links.new(gt.outputs['Color'], gm.inputs[0]); nt.links.new(gm.outputs[0], ge.inputs[1])
-        add2 = nt.nodes.new('ShaderNodeAddShader')
-        nt.links.new(add.outputs[0], add2.inputs[0]); nt.links.new(ge.outputs[0], add2.inputs[1])
-        surf = add2
-    tr = nt.nodes.new('ShaderNodeBsdfTransparent')
-    mix = nt.nodes.new('ShaderNodeMixShader')
-    nt.links.new(tex.outputs['Alpha'], mix.inputs[0])
-    nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(surf.outputs[0], mix.inputs[2])
-    nt.links.new(mix.outputs[0], out.inputs[0])
-    m['emit'] = e.name
-    return m
-
-
 def mat_image_emit(path, strength=1.0, name='screen'):
     m = bpy.data.materials.new(name); nt, out = _nt(m)
     tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = load_img(path)
@@ -386,60 +351,6 @@ def scatter_tris(name, n, region, size, mat, seed=1, face_dir=None):
             vs.append(bm.verts.new(c + off))
         bm.faces.new(vs)
     return mesh_from_bm(name, bm, mat)
-
-
-# ---------------------------------------------------------------- warp card (cut-out puppet)
-def warp_card(name, img_path, height, mat, nx=48, ny=48, actions=()):
-    """Grid mesh in the XZ plane (faces -Y), bottom centre at origin, UV-mapped to the image.
-    actions: list of (shape_key_name, fn(u, v) -> (du, dv) offsets in normalised units)."""
-    img = load_img(img_path)
-    W, H = img.size
-    aspect = W / H
-    width = height * aspect
-    bm = bmesh.new(); uvl = bm.loops.layers.uv.new()
-    verts = [[bm.verts.new(((i / nx - 0.5) * width, 0, j / ny * height)) for i in range(nx + 1)] for j in range(ny + 1)]
-    for j in range(ny):
-        for i in range(nx):
-            f = bm.faces.new((verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i]))
-            for l in f.loops:
-                l[uvl].uv = (l.vert.co.x / width + 0.5, l.vert.co.z / height)
-    ob = mesh_from_bm(name, bm, mat)
-    if actions:
-        ob.shape_key_add(name='Basis')
-        for kname, fn in actions:
-            kb = ob.shape_key_add(name=kname)
-            for v, bv in zip(kb.data, ob.data.vertices):
-                u = bv.co.x / width + 0.5; vv = bv.co.z / height
-                du, dv = fn(u, vv)
-                v.co = Vector((bv.co.x + du * width, bv.co.y, bv.co.z + dv * height))
-    ob['aspect'] = aspect
-    return ob
-
-
-def rot_region(pivot, angle, weight_fn, aspect):
-    """Return fn(u,v) rotating points about pivot (u,v normalised) by angle*weight. Works in aspect-correct space."""
-    px, py = pivot
-
-    def fn(u, v):
-        w = weight_fn(u, v)
-        if w <= 0: return (0.0, 0.0)
-        x = (u - px) * aspect; y = v - py
-        a = angle * w
-        xr = x * math.cos(a) - y * math.sin(a); yr = x * math.sin(a) + y * math.cos(a)
-        return ((xr - x) / aspect, yr - y)
-    return fn
-
-
-def smooth01(x0, x1, x):
-    if x1 == x0: return 1.0 if x >= x0 else 0.0
-    t = max(0.0, min(1.0, (x - x0) / (x1 - x0)))
-    return t * t * (3 - 2 * t)
-
-
-def key_shape(ob, kname, frame, value, interp='BEZIER'):
-    bpy.context.preferences.edit.keyframe_new_interpolation_type = interp
-    kb = ob.data.shape_keys.key_blocks[kname]; kb.value = value
-    kb.keyframe_insert('value', frame=frame)
 
 
 # ---------------------------------------------------------------- low-poly people

@@ -1,48 +1,45 @@
 # KILN: AFTERFALL trailer in headless Blender (pip `bpy`)
 
-## Approach (v1)
-- **Real 3D scenes** built in Python with the pip `bpy` module (Blender 5.3), rendered with **Cycles on CPU**
-  (EEVEE/Workbench need an EGL/GPU context that this machine lacks).
-- **Low-poly, flat-shaded look**: every mesh is faceted (flat normals), Diffuse BSDF plus a flat "sky fill"
-  emission term so shadows are deterministic (no GI noise), `diffuse_bounces=0`, hard sun lights (angle 0),
-  4 samples. One motivated light per shot, often with a translucent additive beam cone (style guide).
-- **Creatures are 2.5D cut-out cards cut from the channel's own reference sheets** (`prep_cutouts.py`,
-  rembg ISNet/U2Net masks, 2x Lanczos). Each card is a UV-mapped grid mesh in 3D space with real lights on it,
-  fog planes and set dressing around it for parallax. The one slow action is a **shape-key mesh warp**
-  (puppet-style): Glassback head raise, Weeping Mother head raise + jaw drop, Hollow Stag head raise.
-  Amber glow masks (eyes, abdomen, ribcage) drive animated emission; the Lantern Widow's abdomen pulse also
-  drives a real point light that lights the warehouse.
-- People are low-poly primitive puppets (hierarchical limbs, keyed run cycle / poses); one close-up
-  faceted face for the fear beat.
-- Meteor: faceted rock with hot facets, corona shell, emissive trail cones and ~110 keyframed spark shards.
-  Impact: emissive flash dome, expanding shockwave ring and dust wall, 3D camera shake (the only shake), flash
-  in post, cut to black + silence.
-- Cards and title: PIL, Bebas Neue (OFL) with per-glyph jitter and rough edges = hand-cut lettering.
-- Post (`assemble.py`): 960x540 renders upscaled to 720p, per-shot grade, highlight bloom (glows are the only
-  soft thing), vignette, static paper grain + sparse specks re-dealt every 6 frames, frame blending for
-  shots rendered on twos/threes.
-- Score (`audio.py`): numpy/scipy synthesis only (drone, sub hits, accelerating heartbeat + ticks, risers,
-  glass smash, impact boom, hard silence, creature signature sounds, title sting); compressor + limiter +
-  loudnorm to -14 LUFS in the ffmpeg encode.
+## Approach (v2)
+- Real 3D scenes built in Python with the pip `bpy` module (Blender 5.3), rendered with Cycles on the CPU
+  (960x540, 4 samples, 2 threads; slow shots on threes and the rest on twos, with blended in-betweens).
+- Flat-shaded faceted look: flat normals, Diffuse plus a flat "sky fill" emission term, no GI bounces, hard
+  suns, one motivated light per shot with a translucent beam cone where it helps.
+- **Creatures (creatures.py) are hand-built low-poly rigs: no sheet pixels anywhere.** Each is an FK
+  hierarchy of joint empties (pivots aligned to the body frame) with faceted prism bones parented to them:
+  head, segmented jaw, neck, spine, 3-4-joint legs, tail, antlers, abdomen, crystal plates. The sheets were
+  only looked at for proportions, features and palette.
+  - Glassback: stalk gait, breathing, tail sway, a 15 deg head raise, the jaw opening and two tongue flicks.
+  - Weeping Mother: breathing and weight shift, one forelimb steps in, the head lifts, and the jaw splits
+    (two mandibles plus a chin plate, about 35 deg) as she cries; hide shards sway.
+  - Lantern Widow: descends on silk with a pendulum sway, 8 legs flexing on their own phases, the abdomen
+    pulsing (emission, scale and a real point light that lights the warehouse).
+  - Hollow Stag: walks on reverse-jointed hind legs, stops and turns its skull to camera; hollow ribcage with
+    an amber core light, swaying hide strips and back tendrils.
+- People: low-poly puppets with a faceted head rig (`head_rig`/`expr` in kiln_lib.py): skull and jaw blocks,
+  an angled face plane, almond eyes with irises, lid and brow wedges, a nose wedge and a mouth polygon, all
+  with keyed expressions.
+- Cards: PIL, Bebas Neue (OFL) with one cap height and small jitter. Post (assemble.py): upscale, per-shot
+  grade, bloom, vignette, paper grain and specks, the impact white-out. Score (audio.py): numpy/scipy synthesis,
+  loudnorm in the encode.
 
-## Re-render
+## Re-render (end to end, no manual steps)
 ```
-./render.sh 1          # -> afterfall/tournament/submissions/kiln_v1.mp4
-WORK=/tmp/afterfall-kiln /tmp/afterfall-kiln/venv/bin/python shots.py s11a_glass --preview --stills   # quick look
+./render.sh 2                                   # shots -> audio -> assemble -> critique.py self-check
+STAGES="assemble check" ./render.sh 2           # re-edit only, reusing rendered frames
+WORK=/tmp/afterfall-kiln /tmp/afterfall-kiln/venv/bin/python shots.py s11d_stag --preview --stills
 ```
-All intermediates live in `$WORK` (default `/tmp/afterfall-kiln`): venv, rembg models, cut-outs, frames.
-Edit list is `timeline.py`; per-shot render step (twos/threes) is the `@shot(step=..)` decorator.
+render.sh creates the venv on first run. Intermediates live in `$WORK` (default /tmp/afterfall-kiln).
+The edit list is in `timeline.py`, and the per-shot render step is the `@shot(step=..)` decorator.
 
-## Known weaknesses (v1)
-- Creature cards are upscaled sheet art (soft), and they are flat: strong camera moves would reveal it, so
-  moves stay gentle.
-- Low-poly people are blocky; faces read only in the single close-up.
-- 4-sample Cycles leaves a little speckle in some soft-light areas (mostly hidden by grain).
-- Impact shockwave reads mostly as flash + dust whiteout; the ring itself is hard to see, and the flash dome
-  pokes through gaps between buildings as flat white shapes.
-- People are silhouette puppets with blocky heads; the rooftop embrace and the family read by pose only.
-- Render cost: 3D shots took 18.6 min at 960x540, 4 samples, 2 threads on the shared machine (load ~5), plus
-  ~2.5 min for edit/encode. Slow shots are rendered on threes and fast ones on twos, with blended in-betweens.
+## Known weaknesses (v2)
+- Creatures are simple compared with the sheets: few facets, the Glassback's legs are partly hidden by rubble,
+  the Stag's antler branches are thin, and the Mother's fungus barely reads.
+- Gait feet slide a little (no IK foot locking).
+- People are blocky. The faces read in close-ups only, and the child looks older than intended.
+- 4-sample Cycles leaves some speckle in soft areas (mostly hidden by grain).
+- Render cost on the shared machine (load 5-9): about 24 min of 3D plus about 3.5 min of edit, encode and
+  self-check.
 
 ## Versions
 - v1: first cut. 69.0 s, 8.3 MB, -13.2 LUFS integrated, mean brightness ~45. Critic: 67.0 (REVISION REQUIRED).
@@ -60,3 +57,8 @@ Edit list is `timeline.py`; per-shot render step (twos/threes) is the `@shot(ste
   - Cards: one cap height, ±4% size, ±2° rotation, ±2 px baseline. 'THE WORLD DIDN'T END' holds ~1.5 s
     at full opacity. Title card trimmed to 4.7 s to keep 69 s total.
   - Glassback head raise 15°, Weeping Mother jaw split ~35°.
+  - Round-2 rule: all creature cards and the sheet cut-out step (prep_cutouts.py, rembg) were removed. The four
+    creatures and the abdomen macro are now rigged low-poly 3D builds (creatures.py) with gait, breathing,
+    signature actions and secondary motion. The Stag was restaged side-on so its ribcage and legs read.
+  - render.sh runs every stage end to end, including the critique.py self-check (STAGES=... to run a subset).
+  - Result: 69.0 s, 8.7 MB, -13.2 LUFS, mean brightness 43, inspector_pass true.

@@ -20,6 +20,12 @@
  {
   "op": "set",
   "collection": "submissions",
+  "doc_id": "kiln_v2",
+  "file_path": "/home/user/awesome-claude-video-skills/afterfall/tournament/out/sub_kiln_v2.json"
+ },
+ {
+  "op": "set",
+  "collection": "submissions",
   "doc_id": "marrow_v2",
   "file_path": "/home/user/awesome-claude-video-skills/afterfall/tournament/out/sub_marrow_v2.json"
  }
