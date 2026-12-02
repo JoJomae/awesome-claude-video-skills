@@ -635,10 +635,10 @@ shot(50.0, 53.0, t => {
   ph *= 0.55;
   const dip = Math.sin(Math.PI * seg(lt, 1.3, 1.6)) * 2, up = ease(seg(lt, 1.6, 2.8)) * 15;
   const tf = seg(lt, 2.2, 2.75), tongue = Math.max(0, Math.sin(tf * Math.PI * 2)) * (tf > 0 && tf < 1 ? 1 : 0);
-  const gb = glassback({ t: lt, ph, walk: v(lt), headUp: up - dip, tongue, jaw: tongue * 0.5, eyes: ease(seg(lt, 0.1, 0.5)), k: 0.24, crystK: 0.4, rim: '#5a3a30' });
-  const X = 860 - 70 * ph * 1.2;
-  s += P([[X - 440, 596], [X + 500, 596], [X + 540, 616], [X - 470, 616]], '#000', 'opacity="0.4"');
-  s += g(gb, `translate(${f1(X)} 610) scale(1.2)`);
+  const gb = glassback({ t: lt, ph, walk: v(lt), headUp: up - dip, tongue, jaw: tongue * 0.5, eyes: ease(seg(lt, 0.1, 0.5)), k: 0.24, crystK: 0.2, rim: '#5a3a30' });
+  const X = 800 - 70 * ph * 1.0;
+  s += P([[X - 380, 598], [X + 440, 598], [X + 470, 616], [X - 400, 616]], '#000', 'opacity="0.4"');
+  s += g(gb, `translate(${f1(X)} 610) scale(1.0)`);
   s += rect(-60, 430, W + 120, 120, '#2a3038', 'opacity="0.12"');
   s += PS([[-60, 780], [-60, 680], [140, 650], [300, 700], [420, 780]], '#07080a') + PS([[980, 780], [1060, 700], [1200, 680], [1340, 690], [1340, 780]], '#07080a');
   s += ash(lt, 50, 301, '#6a6c70', 25);
@@ -656,9 +656,9 @@ shot(53.0, 56.0, t => {
   for (let i = 0; i < 40; i++) { const x = r() * 1400 - 60, h = 18 + r() * 40, y = 680 + r() * 100; s += P([[x, y], [x + 4 + Math.sin(lt + i) * 2, y - h], [x + 9, y]], '#24221c'); }
   s += P([[60, -60], [380, -60], [980, 700], [440, 700]], '#c0bccc', 'opacity="0.075"');
   const split = easeOut(seg(lt, 0.95, 2.15));
-  const wm = weepingMother({ t: lt, split, headUp: 9 * ease(seg(lt, 0.8, 2.0)), step: ease(seg(lt, 0.0, 0.9)), k: 1.0 });
+  const wm = weepingMother({ t: lt, split, headUp: 9 * ease(seg(lt, 0.8, 2.0)), step: ease(seg(lt, 0.0, 0.9)), k: 0.8 });
   s += P([[280, 700], [1040, 690], [1200, 740], [220, 748]], '#000', 'opacity="0.45"');
-  s += g(wm, `translate(660 706) scale(1.08)`);
+  s += g(wm, `translate(720 706) scale(0.92)`);
   s += PS([[1150, -60], [1220, -60], [1250, 780], [1130, 780]], '#08080b') + PS([[-60, 720], [140, 690], [260, 780], [-60, 780]], '#0a090c');
   s += ash(lt, 40, 402, '#7a7470', 22);
   return { svg: g(s, cam(k, 1.0, 1.1, 430, 300, -6, 0)) };

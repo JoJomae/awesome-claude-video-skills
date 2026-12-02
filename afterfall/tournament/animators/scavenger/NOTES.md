@@ -39,15 +39,34 @@ The reveal ladder, with each step closer than the last:
 3. Lantern Widow: close, dropping from a warehouse ceiling.
 4. Hollow Stag: beside a survivor in an overgrown street, then the skull close-up.
 
-## Re-render
+## Re-render: one command, no manual steps
 
 ```
-./render.sh                     # -> submissions/scavenger_v2.mp4
-VER=3 ./render.sh               # -> _v3
-/tmp/afterfall-scavenger/venv/bin/python render.py --stills 52 55 58 61   # preview PNGs
+./render.sh 3        # -> submissions/scavenger_v3.mp4
 ```
+
+The command runs the whole pipeline:
+1. sets up the venv (opencv-python-headless, opensimplex, pymunk) if it is missing;
+2. synthesises the score and loudness-normalises it to -14 LUFS (two-pass);
+3. renders the frames on 2 workers and encodes them, re-encoding at a higher CRF automatically if the file is over 9.8 MB;
+4. muxes video and audio;
+5. writes the rig-vs-sheet comparison sheets (`compare_sheets.py`, saved to `/tmp/afterfall-scavenger/compare/*.png` for review only, never in the film);
+6. runs `critic/critique.py` as a self-check, writing to `/tmp/afterfall-scavenger/selfcheck_v3`.
+
+It **exits non-zero if `inspector_pass` is false**.
+
+`render.py --version N` does the same without the venv step. `render.py --stills 52 55 58` writes preview PNGs.
 
 ## Changelog
+
+### v3 (round 3)
+- **Glassback:** about 1.5x deeper, armoured body with an arched back and a shorter neck. The skin is rows of faceted scale plates in 2–3 tones and a tan belly band. The head is bigger and deeper, the legs are thicker and longer with bigger claws, and the tail is thicker with an upward-curled tip. The crystals are now irregular fractured plates: 3 facets each (lit, mid, dark), a fracture line and warm inner refraction, graded biggest over the mid-back and smaller toward the neck and tail, in uneven clusters.
+- **Hollow Stag:** a deep chest and barrel with a 7-rib hollow ribcage around an amber core. The hide is in layers, with 18 pymunk hide strips: 9 on the back of random lengths and widths, 6 under the barrel drawn behind the ribs, and 3 on the neck. The upper legs are thicker, the neck is longer and more upright, and the skull is resized to the sheet. The antlers are new: twisted beams sweeping back over the body with 4 tines each, the upper two forked.
+- **Lantern Widow:** thicker, tapered, thorned leg segments with high knees and a much longer reach down, closer to the sheet's huntsman spread.
+- **Rooftop couple:** pushed expressions. He has brows up and in, the whites of his eyes showing and his mouth open as he looks up. She looks up at him with a pinched brow, then one slow blink that she holds closed.
+- **Pacing:** every cameo is now at least 2.5 s (Glassback 3.2, Mother 3.3, Widow 3.4, Stag full body 2.6, Stag skull 2.5). The crater and mutation inserts are trimmed to fit, and the total is 69.7 s.
+- **Scripted pipeline:** `render.sh <version>` runs everything, including the comparison sheets and the inspector gate. Score cues are now taken from the render timeline.
+
 
 ### v2 (round 2)
 - **New rule:** I removed all sheet art, so there are no cut-outs, upscales or mesh warps. The four creatures are rebuilt as rigged, articulated polygon characters with gaits, signature actions, and pymunk secondary motion (above).

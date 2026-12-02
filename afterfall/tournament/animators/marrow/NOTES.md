@@ -1,5 +1,17 @@
 # MARROW: Python cut-paper puppet rigs
 
+## v3 summary
+- **One command:** `./render.sh 3` (or `python3 render.py --version 3`) runs the whole pipeline:
+  1. installs deps into /tmp/afterfall-marrow/pylib if they are missing;
+  2. writes the rig-vs-sheet comparison sheets (`tools/compare.py` -> /tmp/afterfall-marrow/compare/*.png);
+  3. renders all shots on 2 workers, synthesises the score and loudnorms it, then assembles and encodes;
+  4. runs `critic/critique.py`, and exits non-zero if `inspector_pass` is false.
+- **Planted-foot IK gaits** (`ik2`, `gait_foot`, `walk_distance` in `lib/puppets.py`):
+  - 2-bone IK with feet, paws and cannons held at fixed world angles.
+  - Lateral-sequence step cycles with duty 0.8: stance is locked in world space and swing is eased with a lift.
+  - Walks ease to a stop on a frame where all four feet are planted.
+  - Measured foot drift during stance is about 1 px.
+
 ## Approach (v2)
 - **Creatures are authored polygon puppets** (`lib/puppets.py`). There are no sheet pixels in frame: no cut-outs, crops, warps or traces. The reference sheets were used only to measure proportions and pick colours.
 - **Rigs:** each creature is a bone hierarchy. Every bone carries hand-placed flat facets (a base, one hard shadow and a lit sliver), and there are no outlines.
@@ -19,12 +31,41 @@
 ## Re-render
 ```
 pip install --target /tmp/afterfall-marrow/pylib opencv-python-headless scipy
-PYTHONPATH=/tmp/afterfall-marrow/pylib MARROW_V=2 python3 render.py        # full render, about 10 min on 2 workers
+./render.sh 3                                                              # full pipeline + self-check
 PYTHONPATH=/tmp/afterfall-marrow/pylib PER=3 python3 render.py stills glassback mother   # stills + contact sheet
 PYTHONPATH=/tmp/afterfall-marrow/pylib python3 render.py shot widow && ... render.py mux    # iterate on one shot
 ```
 
 ## Changelog
+- **v3:**
+  - **Gaits:** sine gaits replaced by IK planted-foot step cycles for the Glassback, Mother and Stag.
+  - **Glassback, reshaped to its sheet:**
+    - charcoal and slate palette (#3a3d42 / #55595f);
+    - irregular scale tiles with dark seams over a thick, low-slung body;
+    - a brown tiled belly;
+    - longer, powerful limbs with hooked claws;
+    - irregular, graded, fractured translucent plate clusters with gaps;
+    - a heavy head with a brow ridge;
+    - a thick tiled tail that curls up at the tip.
+  - **Weeping Mother, reshaped to its sheet:**
+    - tall and hunched, with the shoulder hump highest;
+    - a tapering emaciated waist;
+    - matted hide made of overlapping jagged shingles;
+    - 20 hanging hide strips on sway bones;
+    - shelf fungus along the hump line and on the chest;
+    - forelimbs about 1.4 times the hind length, with a bent elbow, a paw and long hooked claws;
+    - the segmented split jaw opening to 35°.
+  - **Hollow Stag, reshaped to its sheet:**
+    - a tapered barrel with a deep chest;
+    - a hollow ribcage deepest at the front, with an amber core;
+    - layered shingled hide on the mantle, back and rump;
+    - 12 long hanging strips;
+    - huge twisted branching antlers;
+    - reverse-jointed legs with planted hooves.
+  - **Lantern Widow:** unchanged.
+  - **Space shot:** a large foreground meteor whose trail aims at a bigger Earth, a slate nebula, and brighter exposure.
+  - **Mutation inserts:** trimmed to 3.0 s in total.
+  - **Timing:** the Glassback shot is now 3.6 s and the Stag shot 3.8 s.
 - **v2:**
   - **Round 2 rule:** I replaced all the sheet cut-out creatures with authored, rigged polygon puppets that have gaits, signature actions and secondary motion. I rebuilt the mutation macros as polygon inserts, each with a 1 s growth action: crystal plates pushing through scales, fungal shelves spreading on fur, abdomen organisms glowing on, and the ribcage core pulsing on. I deleted the cut-out code (`cutout.py`, `creatures.py`, `macros.py`).
   - **Exposure:** a gamma 0.8 midtone lift without raising the blacks, plus motivated rim lights on the creatures. The mean is now about 50.

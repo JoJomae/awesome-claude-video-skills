@@ -32,7 +32,10 @@
   clicks and bellow, and the final sting. It is normalised to -14 LUFS with a simple envelope limiter.
 
 ## Re-render
-    ./render.sh 2        # -> ../../submissions/vellum_v2.mp4  (defaults: CRF 26, midtone curve; override with CRF=/CURVE=)
+    ./render.sh 3        # -> ../../submissions/vellum_v3.mp4  (defaults: CRF 26, midtone curve; override with CRF=/CURVE=)
+One command runs everything: build -> audio synth -> frame render -> encode -> rig-vs-sheet comparison sheets
+(compare.js + compare.py -> /tmp/afterfall-vellum/compare/compare_all.png) -> critique.py self-check. It exits
+non-zero if inspector_pass is false.
 Intermediates go to /tmp/afterfall-vellum (grain, frames, wav). The full render takes about 5 min
 (2 Chromium workers, about 2 min of frames plus encode).
 Review stills: `node render.js /tmp/afterfall-vellum/build stills <outdir> 12.5 51 ...`
@@ -76,10 +79,35 @@ Review stills: `node render.js /tmp/afterfall-vellum/build stills <outdir> 12.5 
   - The mutation macros are authored growth animations instead of traced panels.
   - Kept from the pre-rule v2: the ladder, the habitats, exposure (curves pass), audio limiter, title timing.
 
-## Known weaknesses (v2)
-- The rigs are simpler than the sheet paintings. The Mother's torso reads as a blocky mass and her arms as stiff
-  rods. The Glassback's crystals are cleaner and more regular than the sheet's fractured plates.
-- The Stag's skull turn is a 2-pose in-between, not a full 3D turn. The Stag's full-body walk is only 0.85 s
-  (about one step per leg).
-- Silhouette lighting is done by darkening the palette, not with a real rim-light pass.
-- The people are still simple and stylised. The couple's hands are crude.
+- v3 (round-3 critique and brief):
+  - Script everything: render.sh now also writes the rig-vs-sheet comparison sheets (compare.js renders each rig
+    in a neutral pose; compare.py sets it beside the sheet turnaround view, as review material only) and runs the
+    Critic's critique.py, failing on inspector_pass false.
+  - Weeping Mother rebuilt against the sheet's 3/4 front view (authored in sheet-space coordinates):
+    - Silhouette: hump highest over the shoulders, emaciated tucked belly.
+    - Hide: about 40 jagged matted strips, in rows over the body plus hanging from the belly and rump, each
+      swaying on its own pivot.
+    - Shelf fungus on the hump crown and a chest cluster.
+    - Forelimbs about 1.4x the hind legs, with shaggy furred segments and 5 long hooked two-facet claws.
+    - Head: a wedge skull with a long muzzle, brow wedges, pale glowing eyes and long upper fangs. The three-segment
+      lower jaw splays apart as she cries, and the head is 1.3x larger.
+  - Glassback bulked up to the sheet: body depth x1.65, thicker and longer legs and claws, a thicker tail, and a
+    larger head and neck.
+    - Crystals are now irregular fractured slate-glass plates (4-6 sided, with a lit face, a shadow face, a fracture
+      line and some snapped tips) in two graded rows.
+    - In the silhouette shot the crystals are kept dark (crystK 0.2) with only the thin rim.
+  - Lantern Widow legs: 6-sided branch-like tapered segments with a bulge, bark flecks, a lit edge, a shadow facet,
+    two thorns and knobbed joints, and thicker (30/21/14).
+  - Hollow Stag:
+    - Upper legs about 2x thicker and a deeper chest.
+    - About 40 torn fibrous hide strips (two tones plus a fibre line), each on its own sway pivot, over the back,
+      flank, belly, chest and a shaggier neck.
+    - The skull turn now morph-tweens through three authored key poses (side, mid, 3/4) with easing.
+
+## Known weaknesses (v3)
+- The rigs are still simpler than the sheet paintings. The Mother's body shingles are fairly regular, and the
+  Stag's ribcage still reads as bars rather than the sheet's deep cavity.
+- The Lantern Widow's cephalothorax is small and plain next to the sheet.
+- The Stag's head turn is a 2D vertex morph, not a true 3D turn, and its full-body walk is only 0.85 s.
+- The creatures are lit by darkening the palette, not by a lighting pass.
+- The people are unchanged: simple, with crude hands on the couple.

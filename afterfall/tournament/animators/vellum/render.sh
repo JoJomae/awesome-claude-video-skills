@@ -16,3 +16,8 @@ ffmpeg -y -loglevel error -framerate 30 -i "$WORK/frames/f%05d.jpg" -i "$WORK/sc
   -vf "curves=all=${CURVE:-0/0 0.25/0.32 0.5/0.63 1/1}" -c:v libx264 -preset slow -crf ${CRF:-26} -pix_fmt yuv420p -threads 2 \
   -c:a aac -b:a 160k -ar 48000 -movflags +faststart -t $DUR "$OUT"
 ls -la "$OUT"
+# rig-vs-sheet comparison sheets (review material; never composited into the film)
+node "$HERE/compare.js" "$BUILD" "$WORK/compare" && python3 "$HERE/compare.py" "$WORK/compare"
+# self-check with the Critic's toolkit; fail the run if the Inspector fails
+python3 "$HERE/../../../critic/critique.py" "$OUT" --out "$WORK/selfcheck_v$V" | tail -3
+python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print('inspector_pass', d['inspector_pass']); sys.exit(0 if d['inspector_pass'] else 1)" "$WORK/selfcheck_v$V/stats.json"

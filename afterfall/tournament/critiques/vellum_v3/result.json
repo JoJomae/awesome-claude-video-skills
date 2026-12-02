@@ -1,0 +1,26 @@
+{
+ "animator": "vellum",
+ "version": 3,
+ "round": 3,
+ "total": 74.5,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 0,
+ "tags": [
+  "creature-detail",
+  "pattern-regular"
+ ],
+ "recurring": [
+  "creature-detail"
+ ],
+ "category": {
+  "character": 7,
+  "animation": 7,
+  "facial": 7,
+  "environment": 8,
+  "cinematography": 8,
+  "lighting": 7,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "inspector_pass": true
+}

@@ -1,6 +1,7 @@
-"""AFTERFALL trailer (scavenger). Usage:
-  python render.py                 # full render -> submissions/scavenger_v<N>.mp4 (N from $VER, default 1)
-  python render.py --stills 5 13 22 ...   # write preview PNGs at those times to $CACHE/stills
+"""AFTERFALL trailer (scavenger). One command runs the whole pipeline:
+  python render.py --version 3    # rig-vs-sheet compare sheets, score, frames, encode (auto CRF to stay <=10 MB),
+                                  # mux, then critique.py self-check; exits non-zero if inspector_pass is false
+  python render.py --stills 5 13 22 ...   # preview PNGs at those times to $CACHE/stills
 """
 import os, sys, subprocess, time, json
 import numpy as np
@@ -12,7 +13,7 @@ import shots2 as S2
 import audio
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VER = os.environ.get('VER', '2')
+VER = sys.argv[sys.argv.index('--version') + 1] if '--version' in sys.argv else os.environ.get('VER', '3')
 OUT = os.path.abspath(os.path.join(HERE, '../../submissions', f'scavenger_v{VER}.mp4'))
 
 TIMELINE = [  # (start, dur, fn, label-or-None)
@@ -119,9 +120,29 @@ def main():
                 print(f'frame {k}/{NFR}  {time.time() - t0:.0f}s', flush=True)
     ff.stdin.close()
     ff.wait()
-    subprocess.run(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error', '-i', vid, '-i', wav2, '-map', '0:v', '-map', '1:a',
-                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-t', f'{TOTAL}', '-movflags', '+faststart', OUT], check=True)
-    print('wrote', OUT, round(time.time() - t0, 1), 's')
+    crf = int(os.environ.get('CRF', '25'))
+    while True:
+        subprocess.run(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error', '-i', vid, '-i', wav2, '-map', '0:v', '-map', '1:a',
+                        '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-t', f'{TOTAL}', '-movflags', '+faststart', OUT], check=True)
+        size = os.path.getsize(OUT) / 1e6
+        print('wrote', OUT, f'{size:.2f} MB', round(time.time() - t0, 1), 's', flush=True)
+        if size <= 9.8 or crf >= 32:
+            break
+        crf += 2  # too big: re-encode the lossless-enough intermediate at a higher CRF
+        vid2 = os.path.join(tmp, f'video_crf{crf}.mp4')
+        subprocess.run(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error', '-i', vid, '-c:v', 'libx264', '-preset', 'medium',
+                        '-crf', str(crf), '-pix_fmt', 'yuv420p', '-threads', '2', vid2], check=True)
+        vid = vid2
+    # rig-vs-sheet comparison sheets (review only, written to $CACHE/compare)
+    subprocess.run([sys.executable, os.path.join(HERE, 'compare_sheets.py')], check=True, cwd=HERE)
+    # self-check with the Critic's inspector; fail the pipeline if it does not pass
+    critic = os.path.abspath(os.path.join(HERE, '../../../critic/critique.py'))
+    sc = os.path.join(CACHE, f'selfcheck_v{VER}')
+    r = subprocess.run([sys.executable, critic, OUT, '--out', sc], capture_output=True, text=True)
+    print(r.stdout[-1500:], r.stderr[-800:])
+    ok = '"inspector_pass": true' in r.stdout
+    print('INSPECTOR', 'PASS' if ok else 'FAIL')
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == '__main__':

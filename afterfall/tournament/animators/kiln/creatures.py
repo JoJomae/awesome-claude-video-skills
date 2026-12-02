@@ -168,7 +168,7 @@ def glassback(name='gb', seed=1):
         for k in range(10):
             sx = rnd.choice((-1, 1))
             blob(f'{name}_sc{k}', j, (sx * rnd.uniform(0.82, 0.95), -rnd.uniform(0.1, L), rnd.uniform(-0.45, 0.5)),
-                 (0.08, 0.22, 0.16), rnd.choice((stone_d, slate)), sub=0, jit=0.2, seed=k)
+                 (0.08, 0.22, 0.16), rnd.choice((stone, slate)), sub=0, jit=0.2, seed=k)
     head = empty(name + '_head'); head.parent = body[3]; R['head'] = head
     bone_mesh(name + '_skull', Vector((0, -1.2, -0.16)), 0.46, 0.13, stone, 6, 1.2, 0.6, 0.12, seed).parent = head
     blob(name + '_brow', head, (0, -0.28, 0.16), (0.34, 0.3, 0.12), stone_d, sub=1, seed=seed)
@@ -198,7 +198,7 @@ def glassback(name='gb', seed=1):
                 sx = rnd.uniform(-1, 1)
                 h = hmax * (0.45 + 0.55 * grade) * rnd.uniform(0.7, 1.0)
                 spike(f'{name}_cr{ji}{k}{c}', j, (sx * 0.35, y + rnd.uniform(-0.08, 0.08), 0.85 - abs(sx) * 0.15),
-                      (sx * 0.3 + rnd.uniform(-.1, .1), 0.5 * h, h), rnd.uniform(0.22, 0.4) * (0.6 + 0.4 * grade), cry, 4, seed=k * 7 + c)
+                      (sx * 0.3 + rnd.uniform(-.1, .1), 0.5 * h, h), rnd.uniform(0.34, 0.55) * (0.6 + 0.4 * grade), cry, 4, seed=k * 7 + c)
     for i, j in enumerate(tail[:-2]):
         for c in (-1, 1) if i < 3 else (0,):
             h = 0.85 * (1 - i / 7) + 0.18
@@ -207,7 +207,7 @@ def glassback(name='gb', seed=1):
     for side in (-1, 1):
         for (jt, y0, kind, ph) in ((body[1], -0.8, 'fore', 0.0 if side > 0 else 0.5), (pel, -0.15, 'hind', 0.5 if side > 0 else 0.0)):
             pts = [(side * 0.75, y0, -0.15), (side * 1.05, y0 - 0.1, -0.55), (side * 1.05, y0 - 0.25, -0.92), (side * 1.12, y0 - 0.5, -0.98)]
-            lj = chain(f'{name}_leg{side}{kind}', jt, pts, [0.38, 0.3, 0.2, 0.13], stone_d, sides=6, seed=seed + 20)
+            lj = chain(f'{name}_leg{side}{kind}', jt, pts, [0.38, 0.3, 0.2, 0.13], slate, sides=6, seed=seed + 20)
             for c in range(4):
                 spike(f'{name}_claw{side}{kind}{c}', lj[2], ((c - 1.5) * 0.08, -0.22, -0.04), ((c - 1.5) * 0.05, -0.3, -0.1), 0.04, claw, 3)
             legs.append((lj, ph, kind))
@@ -256,7 +256,7 @@ def mother(name='wm', seed=2):
     R['jaws'] = jaws; R['chin'] = chin
     legs = []
     for side in (-1, 1):
-        fl = chain(f'{name}_arm{side}', sp[2], [(side * 0.55, -0.25, -0.4), (side * 0.78, -0.55, -1.45), (side * 0.72, -0.95, -2.55),
+        fl = chain(f'{name}_arm{side}', sp[2], [(side * 0.55, -0.25, -0.4), (side * 1.0, -0.3, -1.4), (side * 0.78, -0.95, -2.55),
                                                 (side * 0.72, -1.2, -2.68)], [0.38, 0.27, 0.17, 0.13], hide[2], sides=6, seed=seed + 5)
         for c in range(4):  # long hooked claws: forward, then curling down
             base = Vector(((c - 1.5) * 0.08, -0.22, -0.1))
@@ -276,18 +276,19 @@ def mother(name='wm', seed=2):
             if k % 4 == 0:
                 holder = empty(f'{name}_sw{ji}{k}'); holder.parent = j; holder.location = loc; loc = (0, 0, 0); sways.append(holder)
             shard(f'{name}_fur{ji}{k}', holder, loc, rnd.uniform(0.16, 0.34), rnd.uniform(0.5, 1.2),
-                  rnd.choice(hide + hide + light_), (rnd.uniform(-12, 12), 0, math.degrees(a) + 90))
+                  rnd.choice(hide + light_), (rnd.uniform(-12, 12), 0, math.degrees(a) + 90))
     for side_legs in (legs[0][0], legs[2][0]):  # shaggy upper arms
         for k in range(10):
             shard(f'{name}_armfur{k}{id(side_legs) % 97}', side_legs[0], (rnd.uniform(-0.2, 0.2), rnd.uniform(-0.3, 0.1), rnd.uniform(-0.9, -0.1)),
                   0.18, rnd.uniform(0.4, 0.7), rnd.choice(hide + light_), (rnd.uniform(-10, 10), 0, rnd.uniform(0, 180)))
     R['sways'] = sways
     # shelf fungus: tiers on the hump and a cluster on the chest
-    for k in range(14):
-        on_hump = k < 9
+    for k in range(18):
+        on_hump = k < 13
         j = sp[1] if on_hump else sp[2]
-        loc = ((rnd.uniform(-0.4, 0.4), rnd.uniform(-0.95, -0.35), rnd.uniform(0.62, 0.92)) if on_hump else
-               (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.45, -0.1), rnd.uniform(-0.62, -0.35)))
+        u = rnd.uniform(0.25, 0.95)
+        loc = ((rnd.uniform(-0.55, 0.55), -u, 2.0 * u + rnd.uniform(0.0, 0.25)) if on_hump else
+               (rnd.uniform(-0.35, 0.35), rnd.uniform(-0.55, -0.25), rnd.uniform(-0.85, -0.65)))
         s_ = rnd.uniform(0.2, 0.36)
         rot = (rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), 0) if on_hump else (math.radians(-70) + rnd.uniform(-.2, .2), 0, rnd.uniform(-.3, .3))
         cone(f'{name}_fg{k}', s_, s_ * 0.8, s_ * 0.28, 6, rnd.choice(fung), loc, rot).parent = j
@@ -353,7 +354,7 @@ def antler(name, parent, base, d, length, depth, mat, rnd, r=0.06):
         for k in range(2 if depth > 1 else 3):
             t = 0.45 + 0.4 * k / 2
             p = Vector(base) + (tip - Vector(base)) * t
-            nd = Vector(d).normalized() + Vector((rnd.uniform(-.6, .6), rnd.uniform(-.7, .3), rnd.uniform(0.2, 0.9)))
+            nd = Vector(d).normalized() + Vector((rnd.uniform(-.5, .9) * (1 if d[0] >= 0 else -1), rnd.uniform(-.8, .5), rnd.uniform(0.1, 0.6)))
             antler(f'{name}_{k}', parent, tuple(p), tuple(nd), length * rnd.uniform(0.55, 0.7), depth - 1, mat, rnd, r * 0.7)
         antler(f'{name}_c', parent, tuple(tip), tuple(Vector(d).normalized() + Vector((0, 0.1, 0.4))), length * 0.5, depth - 1, mat, rnd, r * 0.6)
 
@@ -379,13 +380,13 @@ def stag(name='hs', seed=4):
         blob(f'{name}_sock{sx}', head, (sx * 0.12, -0.22, -0.02), (0.06, 0.06, 0.05), socket, sub=1, jit=0)
         eye(f'{name}_eye{sx}', head, (sx * 0.135, -0.24, -0.02), 0.03, 12)
         spike(f'{name}_ear{sx}', head, (sx * 0.15, 0.02, 0.08), (sx * 0.28, 0.05, 0.08), 0.06, hide[1], 3)
-        antler(f'{name}_ant{sx}', head, (sx * 0.1, 0.0, 0.13), (sx * 0.9, 0.45, 0.8), 1.45, 3, ant, rnd, 0.085)
+        antler(f'{name}_ant{sx}', head, (sx * 0.1, 0.0, 0.13), (sx * 1.0, 0.6, 0.55), 1.45, 3, ant, rnd, 0.085)
     # hollow ribcage: arched ribs left and right, open in the middle, amber core inside
     for k in range(7):
         y = -0.15 - k * 0.17
         for sx in (-1, 1):
             pts = [Vector((sx * 0.08, y, 0.28)), Vector((sx * 0.34, y, 0.05)), Vector((sx * 0.4, y - 0.02, -0.3)),
-                   Vector((sx * 0.3, y - 0.05, -0.6)), Vector((sx * 0.08, y - 0.08, -0.75))]
+                   Vector((sx * 0.34, y - 0.05, -0.68)), Vector((sx * 0.08, y - 0.08, -0.95))]
             for i in range(4):
                 b = bone_mesh(f'{name}_rib{k}{sx}{i}', pts[i + 1] - pts[i], 0.035, 0.03, bone, 4); b.parent = sp[0]; b.location = pts[i]
     bone_mesh(name + '_sternum', Vector((0, -1.15, 0.05)), 0.05, 0.04, bone_d, 4).parent = sp[0]

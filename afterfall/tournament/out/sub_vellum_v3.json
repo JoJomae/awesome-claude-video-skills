@@ -1,0 +1,29 @@
+{
+ "id": "vellum_v3",
+ "animator": "vellum",
+ "version": 3,
+ "round": 3,
+ "total": 74.5,
+ "decision": "REVISION REQUIRED",
+ "critical": 0,
+ "cats": {
+  "character": 7,
+  "animation": 7,
+  "facial": 7,
+  "environment": 8,
+  "cinematography": 8,
+  "lighting": 7,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "summary": "The Weeping Mother rebuild is the round's best single fix: a hunched, emaciated, shaggy mother with a fungus-capped hump, long hooked claws and a red split-jaw cry. The Glassback now reads as a dark armoured silhouette with only its eyes lit, and the Stag has real hide mass. The Widow's cephalothorax is still small and plain, the Stag's ribcage reads as bars, and the people are unchanged.",
+ "fixes": [
+  "Lantern Widow: enlarge the cephalothorax (about 1.5x) with a faceted carapace, a visible 8-eye cluster and fangs",
+  "Hollow Stag: make the ribcage a deep cavity (inner shadow facets, glow behind the ribs, not on them)",
+  "Break the Mother's hide strips out of regular rows (vary length, angle and spacing)",
+  "Give the couple's hands and faces one pass (brows and mouth shapes)"
+ ],
+ "video": "renders/vellum_v3.mp4",
+ "contact": "posters/vellum_v3.jpg",
+ "at": "2026-12-02T11:43:02Z"
+}

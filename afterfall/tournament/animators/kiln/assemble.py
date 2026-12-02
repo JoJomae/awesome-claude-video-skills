@@ -8,7 +8,7 @@ import timeline, cards
 
 WORK = os.environ.get('WORK', '/tmp/afterfall-kiln')
 W, H, FPS = 1280, 720, 30
-STEP = {'s02_space': 3, 's03_crt': 3, 's07a_watch': 3, 's10a_crater': 3, 's11a_glass': 3, 's11b_mother': 3,
+STEP = {'s02_space': 3, 's03_crt': 3, 's07a_watch': 3, 's05b_roof': 3, 's07b_child': 3, 's10a_crater': 3, 's11a_glass': 3, 's11b_mother': 3,
         's11c_widow': 3, 's11d_stag': 3}
 # per-shot grade: (exposure gain, rgb tint multiplier, black lift)
 GRADE = {

@@ -1,14 +1,33 @@
 #!/usr/bin/env python3
-"""MARROW render entry point.
+"""MARROW render entry point: one command, no manual steps.
 
-  python3 render.py            # full render -> submissions/marrow_v<N>.mp4
-  python3 render.py stills     # one still per shot (+ contact sheet) in /tmp/afterfall-marrow/stills
-  python3 render.py shot NAME  # re-render one shot segment only
+  python3 render.py --version 3   # deps -> rig-vs-sheet compare sheets -> all shots -> score -> assemble/encode
+                                  # -> critique.py self-check; exits non-zero if inspector_pass is false
+  python3 render.py stills [shots]  # one still per shot (+ contact sheet) in /tmp/afterfall-marrow/stills
+  python3 render.py shot NAME       # re-render one shot segment only
+  python3 render.py mux             # rebuild audio + re-encode from existing segments
 """
-import os, sys, subprocess, time
-from multiprocessing import Pool
+import os, sys, subprocess, time, json, argparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+PYLIB = '/tmp/afterfall-marrow/pylib'
+
+
+def ensure_deps():
+    """install opencv/scipy into the scratch lib dir if missing (scripted, no manual step)"""
+    if PYLIB not in sys.path:
+        sys.path.insert(0, PYLIB)
+    try:
+        import cv2, scipy  # noqa
+    except ImportError:
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', '--target', PYLIB, 'opencv-python-headless', 'scipy'],
+                       check=True, env=dict(os.environ, PIP_CACHE_DIR='/tmp/afterfall-marrow/pipcache'))
+        import importlib; importlib.invalidate_caches()
+    os.environ['PYTHONPATH'] = PYLIB + os.pathsep + os.environ.get('PYTHONPATH', '')
+
+
+ensure_deps()
+from multiprocessing import Pool
 sys.path.insert(0, os.path.join(HERE, 'lib'))
 os.environ.setdefault('OMP_NUM_THREADS', '1')
 import numpy as np
@@ -18,7 +37,12 @@ from PIL import Image
 from engine import FPS, W, H
 import shots, audio
 
-VERSION = os.environ.get('MARROW_V', '1')
+VERSION = os.environ.get('MARROW_V', '3')
+for i, a in enumerate(sys.argv):
+    if a == '--version' and i + 1 < len(sys.argv):
+        VERSION = sys.argv[i + 1]
+    elif a.startswith('--version='):
+        VERSION = a.split('=', 1)[1]
 TMP = '/tmp/afterfall-marrow'
 SEG = os.path.join(TMP, 'seg')
 OUT = os.path.abspath(os.path.join(HERE, '..', '..', 'submissions', f'marrow_v{VERSION}.mp4'))
@@ -68,6 +92,7 @@ def stills(names=None, per=1):
 
 def main():
     os.makedirs(SEG, exist_ok=True)
+    subprocess.run([sys.executable, os.path.join(HERE, 'tools', 'compare.py')], check=True)
     total = sum(nframes(d) for _, d, _ in shots.SHOTS) / FPS
     print(f'total {total:.2f}s, {len(shots.SHOTS)} shots')
     t0 = time.time()
@@ -86,6 +111,23 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     encode(lst, wav, OUT, total)
     print(f'done in {time.time() - t0:.0f}s -> {OUT}')
+    return selfcheck(OUT)
+
+
+def selfcheck(path):
+    critic = os.path.abspath(os.path.join(HERE, '..', '..', '..', 'critic', 'critique.py'))
+    out = os.path.join(TMP, f'selfcheck_v{VERSION}')
+    r = subprocess.run([sys.executable, critic, path, '--out', out], capture_output=True, text=True)
+    print(r.stdout[-600:])
+    try:
+        st = json.load(open(os.path.join(out, 'stats.json')))
+    except Exception as e:
+        print('self-check failed to run:', e, r.stderr[-800:])
+        return 2
+    ok = bool(st.get('inspector_pass'))
+    print(f"self-check: inspector_pass={ok} brightness={st.get('mean_brightness')} lufs={st.get('loudness_lufs')} tp={st.get('true_peak_dbfs')} "
+          f"size={st.get('size_mb')}MB dur={st.get('duration')}s -> {out}/contact.jpg")
+    return 0 if ok else 1
 
 
 def encode(lst, wav, out, total, crf=23):
@@ -112,4 +154,4 @@ if __name__ == '__main__':
         audio.build(wav, shots.SHOTS, total)
         encode(os.path.join(TMP, 'concat.txt'), wav, OUT, total)
     else:
-        main()
+        sys.exit(main())

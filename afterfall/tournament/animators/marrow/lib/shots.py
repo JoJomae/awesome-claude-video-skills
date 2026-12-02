@@ -87,14 +87,24 @@ def s_card4(t, dur):
 
 # ------------------------------------------------------------------ space
 def s_space(t, dur):
-    cam = Camera(1.0, 1.12, focus=(560, 380), drift=(-12, 6), dur=dur)
-    cv = Canvas(cam.at(t), bg=hexc('#07090e'))
-    stars(cv, 3, 300, 0.05)
-    earth(cv, 330, 500, 78, depth=0.5)
+    """a large burning meteor in the foreground, its trail aimed at a small Earth; slow push-in"""
+    cam = Camera(1.0, 1.12, focus=(600, 380), drift=(-12, 6), dur=dur)
+    cv = Canvas(cam.at(t), bg=hexc('#0b1019'))
+    cv.bands([hexc('#0b1019'), hexc('#0f1522'), hexc('#131b2b'), hexc('#172234'), hexc('#1a263a')], -200, 920, 0.03)
+    # flat nebula slabs (2 tones) for depth
+    for pts, col, al in (([(-200, 520), (500, 300), (1500, 120), (1500, 300), (600, 470), (-200, 700)], hexc('#2a3a58'), 0.35),
+                         ([(-200, 600), (400, 420), (1500, 260), (1500, 330), (500, 500), (-200, 680)], hexc('#3a4a6a'), 0.25),
+                         ([(700, -200), (1100, 100), (1500, 160), (1500, -200)], hexc('#3a2a3a'), 0.3)):
+        cv.poly(pts, col, al, 0.04)
+    stars(cv, 3, 420, 0.05, k=1.2)
+    earth(cv, 300, 520, 105, depth=0.4)
     u = t / dur
-    mx, my = 1060 - 150 * u, 170 + 85 * u
-    meteor(cv, mx, my, 26, ang=math.degrees(math.atan2(500 - my, 330 - mx)), t=t, depth=0.9, seed=3)
-    return cv.finish(grade=hexc('#2a3650'), grade_k=0.25, vignette=0.6, grain=GR(2), exposure=fade(t, dur, 0.5, 0))
+    mx, my = 930 - 110 * u, 240 + 70 * u
+    ang = math.degrees(math.atan2(520 - my, 300 - mx))
+    cv.glow(mx, my, 220, hexc('#ff6a30'), 0.1, 0.85, target='img')
+    meteor(cv, mx, my, 92, ang=ang, t=t, depth=0.85, seed=4, tail=1.25, jag=0.12, hotbias=0.05, heat=0.6)
+    ash(cv, t, 4, 40, hexc('#ffb070'), 0.85, fall=-30, k=0.5, size=(1.0, 2.4), area=(mx - 50, my - 300, mx + 500, my + 60))
+    return cv.finish(grade=hexc('#3a4a68'), grade_k=0.2, vignette=0.55, grain=GR(2), exposure=fade(t, dur, 0.5, 0))
 
 
 # ------------------------------------------------------------------ CRT warning
@@ -637,11 +647,12 @@ def s_glassback(t, dur):
     cv.poly([(1150, 500), (1200, 380), (1215, 385), (1170, 505)], hexc('#2c3238'), 1, 0.8)
     cv.poly([(1150, 360), (1290, 340), (1300, 400), (1160, 420)], hexc('#2f4a3c'), 1, 0.8)
     cv.cone((1040, 110), (300, 640), (1100, 640), hexc('#9fc0d0'), 0.07, 0.3)
-    walk = min(t, 1.5) + 0.3 * ease_io((t - 1.5) / 0.4)
-    x = 760 - 120 * walk
+    x = 840
     sc = 0.95
-    cv.poly([(x - 330 * sc, 628), (x + 560 * sc, 622), (x + 600 * sc, 650), (x - 360 * sc, 656)], BLACK, 0.45, 0.9)
-    pup('g').draw(cv, aff(x, 520, 0, sc), P.pose_glassback(t), 0.9, bright=0.8, rim=(5, -5, hexc('#b8d4e4'), 0.6))
+    pose, sw = P.pose_glassback(pup('g'), t)
+    xx = x - sw * sc
+    cv.poly([(xx - 360 * sc, 622), (xx + 620 * sc, 616), (xx + 660 * sc, 640), (xx - 390 * sc, 646)], BLACK, 0.45, 0.9)
+    pup('g').draw(cv, aff(x - sw * sc, 625 - P.G_GROUND * sc, 0, sc), pose, 0.9, bright=1.0, rim=(5, -5, hexc('#b8d4e4'), 0.55))
     cv.poly([(-100, 900), (-100, 660), (150, 620), (330, 700), (420, 900)], hexc('#0b0e11'), 1, 1.0)
     cv.poly([(1100, 900), (1180, 710), (1350, 670), (1450, 900)], hexc('#0b0e11'), 1, 1.0)
     return cv.finish(grade=hexc('#5a7488'), grade_k=0.3, vignette=0.65, grain=GR(20))
@@ -662,8 +673,10 @@ def s_mother(t, dur):
     cv.glow(925, 642, 26, AMBER, 0.9, 0.9)
     cv.cone((925, 640), (300, 100), (800, 60), hexc('#f0c070'), 0.06, 0.9)
     sc = 0.78
-    cv.poly([(330, 650), (900, 640), (920, 662), (310, 676)], BLACK, 0.45, 0.95)
-    pup('m').draw(cv, aff(560, 320, 0, sc), P.pose_mother(t), 0.95, bright=1.0, rim=(6, 3, hexc('#ffc070'), 0.3))
+    pose, sw = P.pose_mother(pup('m'), t)
+    xm = 640 - sw * sc
+    cv.poly([(xm - 260, 650), (xm + 230, 642), (xm + 250, 664), (xm - 280, 676)], BLACK, 0.45, 0.95)
+    pup('m').draw(cv, aff(640 - sw * sc, 655 - P.M_GROUND * sc, 0, sc), pose, 0.95, bright=1.0, rim=(6, 3, hexc('#ffc070'), 0.35))
     for x in (-60, 60, 1180, 1290):
         cv.poly([(x, 900), (x + 30, 650), (x + 70, 900)], hexc('#090706'), 1, 1.0)
         cv.poly([(x + 40, 900), (x + 110, 690), (x + 120, 900)], hexc('#090706'), 1, 1.0)
@@ -706,11 +719,11 @@ def s_stag(t, dur):
     cv.poly([(572, 48), (628, 52), (620, 60), (578, 58)], hexc('#dfe8d8'), 1, 0.5)
     cv.glow(600, 56, 40, hexc('#cfe0d0'), 0.5, 0.5)
     cv.cone((600, 58), (360, 720), (1050, 720), hexc('#cfe0d8'), 0.06, 0.5)
-    pose, core = P.pose_stag(t, step_until=2.0, turn_t0=1.7, turn_dur=1.2)
-    x = 900 - 70 * min(t, 2.0) - 15 * ease_io((t - 2.0) / 0.5)
-    sc = 0.78
+    pose, sw, core = P.pose_stag(pup('s'), t)
+    sc = 0.7
+    x = 980 - sw * sc
     cv.poly([(x - 200, 652), (x + 200, 646), (x + 260, 668), (x - 230, 674)], BLACK, 0.45, 0.95)
-    pup('s').draw(cv, aff(x, 380, 0, sc), pose, 0.95, bright=1.05, glow_k={'core': core, 'eye': 1.0}, rim=(-5, -6, hexc('#d8e8e0'), 0.6))
+    pup('s').draw(cv, aff(x, 660 - P.S_GROUND * sc, 0, sc), pose, 0.95, bright=1.05, glow_k={'core': core, 'eye': 1.0}, rim=(-5, -6, hexc('#d8e8e0'), 0.6))
     Mv = aff(250, 340, 0, 1)
     cv.poly([(-260, 600), (-220, 230), (-60, 160), (120, 170), (220, 260), (250, 600)], hexc('#151a1c'), 1, 1.0, Mv)
     cv.poly([(120, 170), (220, 260), (250, 600), (200, 600), (170, 270)], hexc('#3a3020'), 0.7, 1.0, Mv)
@@ -759,10 +772,10 @@ SHOTS = [
     ('impact', 3.0, s_impact),
     ('card4', 3.0, s_card4),
     ('aftermath', 1.6, s_aftermath),
-    ('macro', 4.0, s_macro),
-    ('glassback', 3.2, s_glassback),
+    ('macro', 3.0, s_macro),
+    ('glassback', 3.6, s_glassback),
     ('mother', 3.2, s_mother),
     ('widow', 3.2, s_widow),
-    ('stag', 3.4, s_stag),
+    ('stag', 3.8, s_stag),
     ('title', 4.3, s_title),
 ]

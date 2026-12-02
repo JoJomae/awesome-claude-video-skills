@@ -335,7 +335,7 @@ def s05g_sky():
     return sc
 
 
-@shot(step=2)
+@shot(step=3)
 def s05b_roof():
     """v2: medium close-up of the couple. Her eyes closed against him; he stares up at the sky, brows up in fear."""
     sc, n = start('s05b_roof', 10)
@@ -554,7 +554,7 @@ def s07a_watch():
 
 
 
-@shot(step=2)
+@shot(step=3)
 def s07b_child():
     """v2: the child's face lit by the approaching meteor; mum's hand on the shoulder."""
     sc, n = start('s07b_child', 10)
@@ -758,6 +758,7 @@ def s11a_glass():
     sc, n = start('s11a_glass', 10)
     rnd = random.Random(121)
     set_world(hexc('#0b0d12'), 1.0)
+    set_ambient([0.2, 0.22, 0.27])
     lowpoly_ground('ground', 60, 30, mat_flat(hexc('#26262a')), seed=2, amp=0.15, center=(0, 10, 0))
     rm = [mat_flat(hexc(h)) for h in ('#3a3c40', '#2c2e33', '#4a4642', '#5d6164')]
     for i in range(60):
@@ -777,20 +778,20 @@ def s11a_glass():
     # broken sodium street lamp: the one motivated source
     pole = box('pole', (0.14, 0.14, 5.2), (4.2, 6.4, 0), mat_flat(hexc('#1c1d20')), origin='bottom',
                rot=(0, math.radians(-14), 0))
-    lamp = light('SPOT', 'mercury', (3.1, 6.2, 4.9), 700, hexc('#b8cce0'), 0.05, spot=math.radians(75))
+    lamp = light('SPOT', 'mercury', (3.1, 6.2, 4.9), 1400, hexc('#b8cce0'), 0.05, spot=math.radians(75))
     aim(lamp, (0.5, 6.4, 0))
     for f in range(1, n + 1, 2):
         r = random.Random(f).random()
-        key(lamp.data, 'energy', f, 700 if r > 0.1 else 220, 'CONSTANT')
+        key(lamp.data, 'energy', f, 1400 if r > 0.1 else 450, 'CONSTANT')
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=8, radius1=3.6, radius2=0.12, depth=5.0)
     for v in bm.verts: v.co.z -= 2.5
-    beam = mesh_from_bm('beam', bm, mat_beam(hexc('#b8cce0'), 0.08, axis='Z', name='lbeam'))
+    beam = mesh_from_bm('beam', bm, mat_beam(hexc('#b8cce0'), 0.045, axis='Z', name='lbeam'))
     beam.location = lamp.location; beam.rotation_euler = (Vector((0.5, 6.4, 0)) - lamp.location).to_track_quat('-Z', 'Y').to_euler()
     # the Glassback: rigged low-poly build, stalking left, head raise + tongue flicks
     G = CR.glassback()
     G['root'].rotation_euler = (0, 0, math.radians(-90))
     v = CR.stride_speed(0.8, 15, 1.8)            # body speed that keeps stance feet planted
-    key(G['root'], 'location', 1, Vector((1.5, 6.4, 0)), 'LINEAR'); key(G['root'], 'location', n, Vector((1.5 - v * (n - 1) / 30, 6.4, 0)), 'LINEAR')
+    key(G['root'], 'location', 1, Vector((1.1, 6.4, 0)), 'LINEAR'); key(G['root'], 'location', n, Vector((1.1 - v * (n - 1) / 30, 6.4, 0)), 'LINEAR')
     CR.gait(G['legs'], 1, n, period=1.8, amp=15, lift=26, step=2, settle=0)
     rim = light('SUN', 'rim', (0, 0, 0), 1.2, hexc('#9fb6d0'), 0.0)
     rim.rotation_euler = Vector((0.2, -1.0, -0.5)).to_track_quat('-Z', 'Y').to_euler()
@@ -807,8 +808,8 @@ def s11a_glass():
         tg.scale = (1, v, 1); key(tg, 'scale', f, None, 'BEZIER')
     fog_plane('fog1', 40, 8, (0, 9.5, 2), hexc('#1a2230'), 0.35)
     fog_plane('fog2', 40, 10, (0, 16, 2), hexc('#1a2230'), 0.45)
-    cam, tgt = camera(lens=28)
-    cam_move(cam, tgt, 1, n, (1.2, -3.6, 1.5), (0.9, -2.9, 1.45), (1.0, 6.4, 0.85), (0.6, 6.4, 0.9))
+    cam, tgt = camera(lens=26)
+    cam_move(cam, tgt, 1, n, (1.0, -1.8, 1.5), (0.7, -1.3, 1.45), (0.7, 6.4, 1.0), (0.4, 6.4, 1.05))
     return sc
 
 
@@ -854,7 +855,7 @@ def s11b_mother():
     fog_plane('fog1', 40, 12, (0, 11, 3), hexc('#161c24'), 0.4)
     fog_plane('fog2', 50, 16, (0, 19, 4), hexc('#161c24'), 0.55)
     cam, tgt = camera(lens=32)
-    cam_move(cam, tgt, 1, n, (-0.9, -0.6, 1.1), (-0.6, 0.5, 1.2), (0.7, 7.2, 1.9), (0.7, 7.2, 2.0))
+    cam_move(cam, tgt, 1, n, (-1.2, -1.6, 1.3), (-0.9, -0.6, 1.35), (0.8, 7.2, 2.35), (0.8, 7.2, 2.45))
     return sc
 
 

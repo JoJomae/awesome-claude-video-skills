@@ -109,8 +109,8 @@ function glassback(o) {
   // back row (smaller, darker), then front row (graded: largest over the shoulders/mid-back)
   for (let x = -240; x < 40; x += 22 + cr() * 14) { const hump = Math.exp(-Math.pow((x + 120) / 130, 2)); const h = (28 + 64 * hump) * (0.6 + cr() * 0.7); crys += plate(x + 8, backY(x) + 6, h, h * (0.6 + cr() * 0.5), 6 + cr() * 18, cr() > 0.75, true); }
   for (let x = -250; x < 40; x += 30 + cr() * 22) {
-    const hump = Math.exp(-Math.pow((x + 120) / 120, 2));
-    const h = (32 + 112 * hump) * (0.55 + cr() * 0.8);
+    const hump = Math.exp(-Math.pow((x + 110) / 190, 2));
+    const h = (34 + 84 * hump) * (0.55 + cr() * 0.8);
     crys += plate(x, backY(x) + 10, h, h * (0.55 + cr() * 0.55), 4 + cr() * 22, cr() > 0.7, false);
     if (cr() > 0.65) crys += P([[x, backY(x) + 4], [x + 6, backY(x) - h * 0.5], [x + 3, backY(x) - h * 0.1]], p.glint, 'opacity="0.55"');
   }
@@ -421,7 +421,7 @@ function hollowStag(o) {
   }
   // ---- neck + skull + antlers (head turn in-betweens two authored skull poses) ----
   const nod = Math.sin(t * 1.3) * 2;
-  let neck = PS([[-130, -480], [-200, -500], [-240, -600], [-196, -628], [-150, -570], [-110, -420]], p.hide2);
+  let neck = PS([[-120, -490], [-218, -506], [-252, -600], [-190, -642], [-136, -566], [-96, -420]], p.hide2);
   for (let i = 0; i < 9; i++) neck += strip(-140 - i * 10, -500 - i * 13, 50 + (i % 3) * 14, 20, i % 2 ? p.hideL : p.hideM, i + 11);
   const ant = antler(p, 5, 1 - 0.35 * turn, t) ;
   const ant2 = antler(p, 8, -(0.55 + 0.4 * turn), t);

@@ -227,7 +227,7 @@ def tiles(p, bone, region, cols, seam, z, rng, size=24):
 
 
 # ================================================================= THE GLASSBACK
-G_GROUND = 128.0
+G_GROUND = 196.0
 
 
 def build_glassback():
@@ -237,7 +237,7 @@ def build_glassback():
     seam = hexc('#1b1c1f')
     tones = [hexc('#3a3d42'), hexc('#44474c'), hexc('#4d5156'), hexc('#55595f'), hexc('#33363a')]
     belly = [hexc('#5e4a3c'), hexc('#6c5646'), hexc('#54423a')]
-    glass, glass_l, glass_d = hexc('#9aabb2'), hexc('#d9e4e8'), hexc('#56656d')
+    glass, glass_l, glass_d = hexc('#7a8a92'), hexc('#bfcdd2'), hexc('#46545c')
     p.bone('pelvis', None, 0, 0)
     p.bone('chest', 'pelvis', -170, -6)
     p.bone('neck', 'chest', -150, -12)
@@ -248,20 +248,20 @@ def build_glassback():
     prev, x0 = 'pelvis', 70
     for i, L in enumerate((85, 80, 74, 66, 58, 50, 44)):
         n = f'tail{i}'
-        p.bone(n, prev, x0, -2 if i == 0 else 0, 3)
+        p.bone(n, prev, x0, -2 if i == 0 else 0, 5 if i < 3 else -9)
         tails.append((n, L))
         prev, x0 = n, L
     # legs: upper/lower solved by IK, foot held flat (world angle 180 = claws forward)
     for side, z in (('far', -2.0), ('near', 3.0)):
         p.bone(f'fu_{side}', 'chest', -70, 44)
-        p.bone(f'fl_{side}', f'fu_{side}', 62, 0)
-        p.bone(f'ff_{side}', f'fl_{side}', 56, 0)
+        p.bone(f'fl_{side}', f'fu_{side}', 84, 0)
+        p.bone(f'ff_{side}', f'fl_{side}', 74, 0)
         p.bone(f'hu_{side}', 'pelvis', -30, 46)
-        p.bone(f'hl_{side}', f'hu_{side}', 68, 0)
-        p.bone(f'hf_{side}', f'hl_{side}', 58, 0)
+        p.bone(f'hl_{side}', f'hu_{side}', 90, 0)
+        p.bone(f'hf_{side}', f'hl_{side}', 78, 0)
         dim = 0.7 if side == 'far' else 1.0
         b, d, l = shade(base, dim), shade(dark, dim), shade(lite, dim)
-        for up, lo, ft, L1, L2, w in ((f'fu_{side}', f'fl_{side}', f'ff_{side}', 62, 56, 1.0), (f'hu_{side}', f'hl_{side}', f'hf_{side}', 68, 58, 1.1)):
+        for up, lo, ft, L1, L2, w in ((f'fu_{side}', f'fl_{side}', f'ff_{side}', 84, 74, 1.0), (f'hu_{side}', f'hl_{side}', f'hf_{side}', 90, 78, 1.1)):
             limb_shapes(p, up, L1, 86 * w, 62 * w, b, d, z, None if side == 'far' else l)
             limb_shapes(p, lo, L2, 58 * w, 44 * w, b, d, z + 0.1, None if side == 'far' else l)
             for k in range(4):   # knuckle scales on the limbs
@@ -329,12 +329,14 @@ def build_glassback():
         p.shape(bn, [(x - wd * 0.1, y - h * 0.3), (x + wd * 0.1, y - h * 0.45), (x + wd * 0.12, y - h * 0.2)], AMBER, z + 0.004, 0.3)
     rows = [('pelvis', x, -88 - 6 * math.sin((x + 340) / 430 * math.pi), h) for x, h in
             [(-330, 40), (-300, 62), (-270, 86), (-240, 104), (-205, 120), (-170, 128), (-135, 118), (-100, 108), (-65, 98), (-30, 84), (5, 70), (40, 56), (70, 44)]]
-    for bn, x, y, h in rows:
-        hh = h * rng.uniform(0.8, 1.15)
-        plate(bn, x + rng.uniform(-6, 6), y, hh, hh * rng.uniform(0.45, 0.62), hh * rng.uniform(0.15, 0.4), 0.4 + rng.uniform(0, 0.01))
-        if h > 70:   # a second, smaller, offset plate makes irregular rows
-            h2 = h * rng.uniform(0.45, 0.6)
-            plate(bn, x + rng.uniform(10, 18), y + 6, h2, h2 * 0.55, h2 * 0.3, 0.405)
+    for i, (bn, x, y, h) in enumerate(rows):
+        if i % 3 == 1 and rng.random() < 0.6:
+            continue                                   # gaps between clusters
+        hh = h * rng.uniform(0.7, 1.25)
+        plate(bn, x + rng.uniform(-8, 8), y, hh, hh * rng.uniform(0.5, 0.75), hh * rng.uniform(0.35, 0.6), 0.4 + rng.uniform(0, 0.01))
+        if h > 70 and rng.random() < 0.7:   # a smaller offset plate makes irregular clusters
+            h2 = h * rng.uniform(0.4, 0.6)
+            plate(bn, x + rng.uniform(12, 24), y + 8, h2, h2 * 0.6, h2 * 0.45, 0.405)
     for x, h in ((-10, 36), (-40, 26), (-70, 18)):
         plate('neck', x, -76 + (x + 10) * -0.1, h, h * 0.6, h * 0.2, 0.25)
     for i, (n, L) in enumerate(tails):
@@ -362,13 +364,13 @@ def pose_glassback(p, t, walk_stop=1.6, raise_t0=1.6, raise_dur=1.0, flick_t=2.4
         pose[f'tail{i}'] = 4 * math.sin(t * 1.6 - i * 0.7 + s * 0.02) + (1.5 if i > 2 else 0)
     # lateral-sequence walk: near-hind 0, near-front .25, far-hind .5, far-front .75
     for side, oh, of, dxn in (('near', 0.0, 0.25, 0.0), ('far', 0.5, 0.75, 22.0)):
-        for leg, ph0, hipb, L1, L2, Lf, b1, b2, b3 in (('f', of, 'chest', 62, 56, 56, f'fu_{side}', f'fl_{side}', f'ff_{side}'),
-                                                       ('h', oh, 'pelvis', 68, 58, 58, f'hu_{side}', f'hl_{side}', f'hf_{side}')):
+        for leg, ph0, hipb, L1, L2, Lf, b1, b2, b3 in (('f', of, 'chest', 84, 74, 56, f'fu_{side}', f'fl_{side}', f'ff_{side}'),
+                                                       ('h', oh, 'pelvis', 90, 78, 58, f'hu_{side}', f'hl_{side}', f'hf_{side}')):
             T = p.world(pose)
             hx = T[b1][0, 2]
             fx, fy = gait_foot(s, stride, ph0, 0.8, 22)
             # neutral foot spot: slightly forward of / outside the hip, ankle at ground minus pad height
-            ax = hx - 18 + fx + dxn * 0.3
+            ax = hx + (-46 if leg == 'f' else 22) + fx + dxn * 0.3
             ay = G_GROUND - 18 + fy
             ik2(p, pose, b1, b2, L1, L2, (ax, ay), bend=-1 if leg == 'f' else 1, ext=[(b3, 180.0 + (-10 * (fy < -1)))])
     return pose, s
@@ -377,13 +379,13 @@ def pose_glassback(p, t, walk_stop=1.6, raise_t0=1.6, raise_dur=1.0, flick_t=2.4
 
 
 # ================================================================= THE WEEPING MOTHER
-M_GROUND = 330.0
+M_GROUND = 440.0
 
 
 def build_mother():
     p = Puppet()
     rng = np.random.default_rng(7)
-    hide, hide_d, hide_l, hide_m = hexc('#4a3834'), hexc('#2a1f1c'), hexc('#6a524c'), hexc('#3a2b28')
+    hide, hide_d, hide_l, hide_m = hexc('#4a3834'), hexc('#30241f'), hexc('#5e4842'), hexc('#3e2e2a')
     hides = [hide, hide_d, hide_l, hide_m, hide]
     fun, fun_d, fun_l = hexc('#cdbfa6'), hexc('#8c7b66'), hexc('#e8dcc6')
     bone_c = hexc('#d8ccb4')
@@ -396,18 +398,18 @@ def build_mother():
     # limbs: fore = upper/fore (IK) + paw; hind = thigh/shin (IK) + paw; fore ~1.4x hind
     for side, z, dim, dx in (('far', -2.0, 0.62, 24), ('near', 3.0, 1.0, 0)):
         p.bone(f'fa_{side}', 'torso', -120 + dx, 10)
-        p.bone(f'fb_{side}', f'fa_{side}', 170, 0)
-        p.bone(f'fp_{side}', f'fb_{side}', 158, 0)
+        p.bone(f'fb_{side}', f'fa_{side}', 240, 0)
+        p.bone(f'fp_{side}', f'fb_{side}', 225, 0)
         p.bone(f'ha_{side}', 'torso', 150 + dx, 70)
-        p.bone(f'hb_{side}', f'ha_{side}', 125, 0)
-        p.bone(f'hp_{side}', f'hb_{side}', 112, 0)
+        p.bone(f'hb_{side}', f'ha_{side}', 170, 0)
+        p.bone(f'hp_{side}', f'hb_{side}', 155, 0)
         b, d, l = shade(hide, dim), shade(hide_d, dim), shade(hide_l, dim)
-        limb_shapes(p, f'fa_{side}', 170, 104, 70, b, d, z, None if side == 'far' else l)
-        limb_shapes(p, f'fb_{side}', 158, 70, 46, b, d, z + 0.1, None if side == 'far' else l)
-        limb_shapes(p, f'ha_{side}', 125, 120, 74, b, d, z - 0.5, None if side == 'far' else l)
-        limb_shapes(p, f'hb_{side}', 112, 70, 48, b, d, z - 0.4)
+        limb_shapes(p, f'fa_{side}', 240, 110, 74, b, d, z, None if side == 'far' else l)
+        limb_shapes(p, f'fb_{side}', 225, 74, 48, b, d, z + 0.1, None if side == 'far' else l)
+        limb_shapes(p, f'ha_{side}', 170, 130, 80, b, d, z - 0.5, None if side == 'far' else l)
+        limb_shapes(p, f'hb_{side}', 155, 74, 50, b, d, z - 0.4)
         # matted fur on the limbs
-        for bn, L, w in ((f'fa_{side}', 170, 104), (f'fb_{side}', 158, 70), (f'ha_{side}', 125, 120), (f'hb_{side}', 112, 70)):
+        for bn, L, w in ((f'fa_{side}', 240, 110), (f'fb_{side}', 225, 74), (f'ha_{side}', 170, 130), (f'hb_{side}', 155, 74)):
             for u in np.linspace(0.08, 0.85, 5):
                 for sg in (1, -1):
                     hl = rng.uniform(16, 38)
@@ -422,12 +424,19 @@ def build_mother():
                 cc = shade(bone_c, 0.85 * dim)
                 p.shape(pb, [(46 * sc, y0 - 5), (50 * sc, y0 + 5), (88 * sc, y0 + 10), (110 * sc, y0 + 34 * sc), (86 * sc, y0 + 18), (60 * sc, y0 + 6)], cc, z + 0.25)
     # torso: hump highest over the shoulders, emaciated tapering waist, narrow hip
-    torso = [(-185, 40), (-180, -60), (-130, -190), (-60, -250), (20, -235), (90, -185), (160, -110), (215, -30), (220, 50), (175, 105),
-             (110, 70), (40, 40), (-40, 70), (-120, 110), (-170, 90)]
+    torso = [(-185, 40), (-205, -90), (-165, -215), (-105, -268), (-25, -250), (55, -196), (135, -126), (205, -56), (222, 30), (182, 96),
+             (110, 70), (40, 44), (-40, 70), (-120, 110), (-170, 90)]
     p.shape('torso', torso, hide, 0)
-    shingles(p, 'torso', [(-178, 40), (-172, -60), (-126, -180), (-60, -238), (20, -224), (88, -176), (156, -104), (208, -30), (212, 46),
-                          (172, 92), (110, 58), (40, 28), (-40, 56), (-120, 96), (-168, 82)],
-             [hide, hide_d, hide_l, hide_m, hide_m], 0.01, rng, step=(30, 26), length=(36, 70), width=(24, 34))
+    cx0, cy0 = np.mean([q[0] for q in torso]), np.mean([q[1] for q in torso])
+    inset = [(cx0 + (x - cx0) * 0.95, cy0 + (y - cy0) * 0.95) for x, y in torso]
+    shingles(p, 'torso', inset, [hide, hide_d, hide_l, hide_m, hide_m], 0.01, rng, step=(34, 30), length=(60, 110), width=(26, 36))
+    top = sorted([q for q in torso if q[1] < -40], key=lambda q: q[0])
+
+    def topline(x):
+        for (x0, y0), (x1, y1) in zip(top, top[1:]):
+            if x0 <= x <= x1:
+                return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+        return top[0][1] if x < top[0][0] else top[-1][1]
     # emaciated rib shadows on the flank
     for k in range(4):
         x = -40 + k * 34
@@ -445,9 +454,9 @@ def build_mother():
         p.shape(bn, [(-32 * s, 0), (-22 * s, -12 * s), (24 * s, -15 * s), (36 * s, -3 * s), (22 * s, 7 * s), (-22 * s, 7 * s)], fun, z)
         p.shape(bn, [(-32 * s, 0), (36 * s, -3 * s), (22 * s, 9 * s), (-22 * s, 9 * s)], fun_d, z + 0.001)
         p.shape(bn, [(-20 * s, -11 * s), (12 * s, -14 * s), (-4 * s, -6 * s)], fun_l, z + 0.002)
-    for i, (x, y, s) in enumerate([(-100, -215, 1.1), (-50, -246, 1.35), (10, -236, 1.2), (60, -205, 1.0), (110, -160, 1.15), (150, -115, 0.85),
-                                   (-20, -205, 0.8), (40, -180, 0.7), (-75, -185, 0.75), (85, -150, 0.6)]):
-        bn = p.bone(f'fung{i}', 'torso', x, y)
+    for i, (x, dy, s) in enumerate([(-150, 18, 1.0), (-105, 14, 1.35), (-55, 12, 1.2), (0, 16, 1.0), (50, 18, 1.1), (100, 20, 0.85),
+                                    (-80, 40, 0.8), (-20, 44, 0.75), (-130, 46, 0.7), (30, 46, 0.6)]):
+        bn = p.bone(f'fung{i}', 'torso', x, topline(x) + dy)
         shelf(bn, s, 0.5 + i * 0.001)
     for i, (x, y, s) in enumerate([(-176, -20, 0.95), (-170, 10, 1.05), (-160, 40, 0.85), (-150, -50, 0.8), (-140, 66, 0.7)]):
         bn = p.bone(f'cfung{i}', 'torso', x, y)
@@ -499,9 +508,9 @@ def pose_mother(p, t, cry_t0=1.3, cry_dur=1.2, walk_stop=1.2, speed=80.0):
     br = math.sin(t * TAU / 2.4)
     c = ease_io((t - cry_t0) / cry_dur)
     ph = s / stride * TAU
-    pose = {'torso': (4 + 1.0 * br - 3 * c + 1.5 * math.sin(ph) * moving, 1.0, 1 + 0.015 * br, 0, -6 * c + 4 * math.sin(ph * 2) * moving)}
-    pose['neck'] = -4 + 2 * br + 12 * c
-    pose['head'] = 4 + 12 * c
+    pose = {'torso': (12 + 1.0 * br - 3 * c + 1.5 * math.sin(ph) * moving, 1.0, 1 + 0.015 * br, 0, -6 * c + 4 * math.sin(ph * 2) * moving)}
+    pose['neck'] = 16 + 2 * br + 10 * c
+    pose['head'] = -8 + 12 * c
     pose['jaw'] = -35 * c
     pose['jaw2'] = -18 * c
     pose['jaw_far'] = (-24 * c, 1, 1, 10 * c, 0)
@@ -511,13 +520,13 @@ def pose_mother(p, t, cry_t0=1.3, cry_dur=1.2, walk_stop=1.2, speed=80.0):
         k = 1 + 0.03 * math.sin(t * 3 + i)
         pose[f'fung{i}'] = (0, k, k)
     for side, oh, of in (('near', 0.0, 0.25), ('far', 0.5, 0.75)):
-        for leg, ph0, L1, L2, b1, b2, b3, fwa in (('f', of, 170, 158, f'fa_{side}', f'fb_{side}', f'fp_{side}', 150.0),
-                                                  ('h', oh, 125, 112, f'ha_{side}', f'hb_{side}', f'hp_{side}', 160.0)):
+        for leg, ph0, L1, L2, b1, b2, b3, fwa in (('f', of, 240, 225, f'fa_{side}', f'fb_{side}', f'fp_{side}', 150.0),
+                                                  ('h', oh, 170, 155, f'ha_{side}', f'hb_{side}', f'hp_{side}', 160.0)):
             T = p.world(pose)
             hx = T[b1][0, 2]
             fx, fy = gait_foot(s, stride, ph0, 0.8, 30)
             if leg == 'f':
-                ax = hx - 95 + fx - 8 * c * (side == 'near')
+                ax = hx - 200 + fx - 8 * c * (side == 'near')
                 ay = M_GROUND - 52 + fy
                 # 3-joint forelimb with a bend: elbow points back
                 ik2(p, pose, b1, b2, L1, L2, (ax, ay), bend=-1, ext=[(b3, fwa - 6 * c)])
@@ -650,13 +659,13 @@ def antler(p, bn, z, col, col_d, rng, scale=1.0, flip=1):
             x, y, w = ex, ey, w2
         p.shape(bn, [(x - w / 2, y), (x + w / 2, y), (x + 10 * math.cos(math.radians(ang + curl * 4)), y + 10 * math.sin(math.radians(ang + curl * 4)))], col, z)
     # main beam: up, sweeping back (+x) with a twist
-    branch(0, 0, -112 + 14 * flip, 330 * scale, 30 * scale, 4, 9 * flip)
+    branch(0, 0, -62 - 20 * flip, 250 * scale, 28 * scale, 4, 8)
 
 
 def build_stag():
     p = Puppet()
     rng = np.random.default_rng(5)
-    hide, hide_d, hide_g, hide_l = hexc('#4a3a32'), hexc('#2a201b'), hexc('#7a6f66'), hexc('#5e4c42')
+    hide, hide_d, hide_g, hide_l = hexc('#4a3a32'), hexc('#2e231e'), hexc('#6a5e56'), hexc('#5a4840')
     hides = [hide, hide_d, hide_g, hide_l]
     bone_c, bone_d, bone_l = hexc('#b3a998'), hexc('#7a7266'), hexc('#d2c8b6')
     ant, ant_d = hexc('#7e6a5a'), hexc('#4e4036')
@@ -707,13 +716,13 @@ def build_stag():
     rump = [(60, -50), (232, -30), (215, 46), (140, 56), (70, 30)]
     for poly in (mantle, back, rump):
         p.shape('body', poly, hide, 1.1)
-    shingles(p, 'body', mantle, hides, 1.11, rng, step=(24, 24), length=(40, 80), width=(16, 26), slant=4)
-    shingles(p, 'body', back, hides, 1.12, rng, step=(26, 22), length=(36, 70), width=(18, 26), slant=4)
-    shingles(p, 'body', rump, hides, 1.13, rng, step=(24, 22), length=(40, 76), width=(18, 26), slant=4)
+    shingles(p, 'body', mantle, hides, 1.11, rng, step=(30, 30), length=(60, 110), width=(22, 32), slant=4)
+    shingles(p, 'body', back, hides, 1.12, rng, step=(30, 28), length=(50, 95), width=(22, 32), slant=4)
+    shingles(p, 'body', rump, hides, 1.13, rng, step=(30, 28), length=(55, 100), width=(22, 32), slant=4)
     strip_spots = [(-200, 20), (-185, 50), (-165, 70), (-20, -60), (10, -50), (40, -40), (80, 10), (110, 30), (150, 48), (185, 44), (215, 30), (225, 0)]
     for i, (x, y) in enumerate(strip_spots):
         bn = p.bone(f'strip{i}', 'body', x, y, 90 + rng.uniform(-8, 8))
-        L = rng.uniform(55, 100)
+        L = rng.uniform(80, 140)
         col = hides[i % 4]
         p.shape(bn, [(0, -11), (L * 0.5, -7), (L, -2), (L + 12, 1), (L * 0.75, 5), (L * 0.85, 9), (0, 11)], col, 1.2)
     # fibrous tendrils along the back
@@ -725,7 +734,7 @@ def build_stag():
     neck = [(50, 30), (20, -60), (-60, -170), (-125, -165), (-120, -70), (-40, 60)]
     p.shape('neck', neck, hide, 2.0)
     shingles(p, 'neck', [(44, 24), (16, -60), (-58, -162), (-118, -158), (-114, -70), (-40, 50)], hides, 2.01, rng,
-             step=(22, 22), length=(36, 64), width=(16, 24), slant=6)
+             step=(28, 28), length=(50, 90), width=(20, 28), slant=6)
     for i in range(6):
         bn = p.bone(f'nstrip{i}', 'neck', -118 + i * 26, -120 + i * 30, 96)
         p.shape(bn, [(0, -8), (54 + i * 6, -2), (62 + i * 6, 4), (0, 8)], hides[i % 4], 2.1)
