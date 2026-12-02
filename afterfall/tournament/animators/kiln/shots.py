@@ -606,7 +606,7 @@ def s08_impact():
     dome.scale = (0.01,) * 3; key(dome, 'scale', hf, None, 'LINEAR')
     dome.scale = (70, 70, 70); key(dome, 'scale', hf + 14, None, 'BEZIER')
     dome.scale = (110, 110, 120); key(dome, 'scale', n, None, 'LINEAR')
-    speed = 6.2  # m per frame
+    speed = 4.8  # m per frame: the dust front reaches the lens on the last frames
     arrive = lambda d: hf + 4 + d / speed
     # buildings: each tilts away from the blast as the ring reaches it
     mats = [mat_flat(hexc(h)) for h in ('#2b3440', '#30282a', '#3a4552', '#352c2a')]
@@ -805,7 +805,7 @@ def s11a_glass():
     fog_plane('fog1', 40, 8, (0, 9.5, 2), hexc('#1a2230'), 0.35)
     fog_plane('fog2', 40, 10, (0, 16, 2), hexc('#1a2230'), 0.45)
     cam, tgt = camera(lens=34)
-    cam_move(cam, tgt, 1, n, (-1.4, -1.6, 0.9), (-0.6, -1.2, 0.85), (0.1, 6.4, 1.1), (0.0, 6.4, 1.15))
+    cam_move(cam, tgt, 1, n, (-1.4, -1.8, 1.7), (-0.6, -1.3, 1.6), (0.1, 6.4, 0.85), (0.0, 6.4, 0.95))
     return sc
 
 
@@ -945,12 +945,12 @@ def s11d_stag():
     moon = light('SUN', 'moon', (0, 0, 0), 1.3, hexc('#9fb2c8'), 0.0)
     moon.rotation_euler = Vector((0.3, -1.0, -0.6)).to_track_quat('-Z', 'Y').to_euler()
     H = CR.stag()
-    yaw = math.radians(-22)
+    yaw = math.radians(-65)
     H['root'].rotation_euler = (0, 0, yaw)
     fwd = Vector((math.sin(-yaw) * -1, -math.cos(yaw), 0))
     fwd = Vector((-math.sin(yaw) * -1, 0, 0))
     fwd = Euler((0, 0, yaw)).to_matrix() @ Vector((0, -1, 0))
-    p0 = Vector((1.75, 9.4, 0)); p1 = p0 + fwd * 1.5
+    p0 = Vector((2.8, 8.8, 0)); p1 = p0 + fwd * 1.5
     key(H['root'], 'location', 1, p0, 'LINEAR'); key(H['root'], 'location', 78, p1, 'BEZIER'); key(H['root'], 'location', n, p1, 'LINEAR')
     CR.gait(H['legs'], 1, 78, period=1.4, amp=16, lift=34, step=2)
     for lj, ph, kind in H['legs']:
@@ -961,7 +961,7 @@ def s11d_stag():
         CR.rk(H['withers'], f, 1.2 * math.sin(2 * math.pi * t / 1.4), 0, 0, 'LINEAR')
     # signature: the skull turns to camera and lifts
     CR.rk(H['neck2'], 1, 0); CR.rk(H['neck2'], 70, 0); CR.rk(H['neck2'], 105, -10, 0, 0); CR.rk(H['neck2'], n, -10)
-    CR.rk(H['head'], 1, 0); CR.rk(H['head'], 72, 0); CR.rk(H['head'], 108, -4, 0, 24); CR.rk(H['head'], n, -4, 0, 26)
+    CR.rk(H['head'], 1, 0); CR.rk(H['head'], 72, 0); CR.rk(H['head'], 108, -4, 0, 40); CR.rk(H['head'], n, -4, 0, 42)
     CR.sway(H['sways'], 1, n, amp=10, period=1.5, step=3)
     for k, tj in enumerate(H['tendrils']):
         for f in range(1, n + 1, 3):
@@ -974,7 +974,7 @@ def s11d_stag():
     key(rib.data, 'energy', 1, 6); key(rib.data, 'energy', 110, 14); key(rib.data, 'energy', n, 12)
     # survivor in the foreground, back to the creature, eyes sliding sideways
     P = person('surv', mat_flat(hexc('#2a2d33')), 1.78, skin_mat=mat_flat(hexc('#a88470')), hair_mat=mat_flat(hexc('#141010')))
-    P['root'].location = (-0.85, 6.1, 0); P['root'].rotation_euler = (0, 0, math.radians(-12))
+    P['root'].location = (-0.45, 6.2, 0); P['root'].rotation_euler = (0, 0, math.radians(-12))
     pose(P, 1, neck=(2, 0, 0)); pose(P, 60, neck=(2, 0, 0)); pose(P, n - 6, neck=(4, 0, 14))
     expr(P['rig'], 1, eye=1.1, brow=0.5, mouth=0.05, look=(0.0, 0.0))
     expr(P['rig'], 60, eye=1.1, brow=0.5, mouth=0.05, look=(0.0, 0.0))

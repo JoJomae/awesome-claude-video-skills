@@ -114,36 +114,6 @@ function lettering(str, x, y, size, fill, o = {}) {
 }
 const text = (...a) => lettering(...a).svg;
 
-// ---------- traced creatures ----------
-// CREATURES[name] = {w,h,base:[d],basecol,polys:[[d,fill,glow]]}; build parts by centroid tests
-const _cent = {};
-function centroid(d) {
-  const nums = d.slice(1, -1).split('L').map(q => q.split(',').map(Number));
-  let x = 0, y = 0; for (const [a, b] of nums) { x += a; y += b; } return [x / nums.length, y / nums.length];
-}
-// partsFn(cx,cy,glow) -> part name ('body' default). returns {part: svgString}
-function creatureParts(name, partsFn, opt = {}) {
-  const key = name + '|' + (opt.key || '');
-  if (_cent[key]) return _cent[key];
-  const C = CREATURES[name], parts = {};
-  const dark = opt.darken ?? 1, glowBoost = opt.glowBoost ?? 1;
-  for (const [d, fill, glow] of C.polys) {
-    const [cx, cy] = centroid(d); const pn = partsFn ? partsFn(cx, cy, glow, fill) : 'body';
-    if (!pn) continue;
-    const col = glow ? fill : shade(fill, dark);
-    const cls = glow ? ` class="gl${glow}"` : '';
-    (parts[pn] = parts[pn] || []).push(`<path d="${d}" fill="${col}" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"${cls}/>`);
-  }
-  const out = {}; for (const k in parts) out[k] = parts[k].join('');
-  out._base = `<path d="${C.base.join('')}" fill="${shade(C.basecol, dark)}" fill-rule="evenodd"/>`;
-  if (C.clip) {  // facets clipped to the traced silhouette (keeps thin legs crisp)
-    const id = 'clip_' + name;
-    out._base = `<clipPath id="${id}"><path d="${C.base.join('')}" clip-rule="evenodd"/></clipPath>` + out._base;
-    for (const k in out) if (k[0] !== '_') out[k] = `<g clip-path="url(#${id})">${out[k]}</g>`;
-  }
-  out._w = C.w; out._h = C.h;
-  _cent[key] = out; return out;
-}
 function shade(hex, k) {
   if (k === 1) return hex;
   const n = parseInt(hex.slice(1), 16); let r = n >> 16, gg = (n >> 8) & 255, b = n & 255;

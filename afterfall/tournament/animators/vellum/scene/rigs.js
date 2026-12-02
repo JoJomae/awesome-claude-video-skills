@@ -50,6 +50,7 @@ const GB = { top: '#36363b', side: '#4c4e56', stone: '#66676c', belly: '#6c5846'
   glass: '#c3cad1', glass2: '#8a939c', glint: '#e0a32a', limb: '#46474e', limbS: '#2c2c31', limbL: '#6e7078', claw: '#cfc6b4', tongue: '#a8616a', eye: '#f0b030' };
 function glassback(o) {
   const p = palK(GB, o.k ?? 1), t = o.t, br = Math.sin(t * 2.2) * (o.breath ?? 1);
+  if (o.crystK) { p.glass = shade(GB.glass, o.crystK); p.glass2 = shade(GB.glass2, o.crystK); }
   const rim = o.rim || null;
   let far = '', body = '', near = '';
   // ---- legs (IK, diagonal-pair crawl) ----

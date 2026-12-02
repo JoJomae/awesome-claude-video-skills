@@ -156,9 +156,9 @@ def vignette_mask():
     return np.clip(1 - 0.42 * np.clip(d - 0.45, 0, None) ** 1.4, 0, 1)[..., None]
 
 
-def finish(img, vig=1.0, grain=1.0, tint=None, lift=0.88):
+def finish(img, vig=1.0, grain=1.0, tint=None, lift=0.8, gain=1.1):
     tex, specks = grain_tex()
-    img = np.clip(img, 0, None) ** lift
+    img = (np.clip(img, 0, None) ** lift) * gain
     if tint is not None:
         img = img * np.array(tint, np.float32)[None, None]
     img = img * (1 + grain * tex[..., None] * 1.6) + grain * tex[..., None] * 0.12

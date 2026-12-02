@@ -1,63 +1,71 @@
 # scavenger: AFTERFALL trailer
 
-## Approach
+## Approach (v2)
 
-I built the trailer from open-source tools. The creatures are the channel's own sheet art, cut off the reference sheets and brought to life with mesh deformation rather than redrawn, so they stay on-model. Everything else (people, cities, the meteor, the cards) is drawn procedurally as flat angular polygons in Python, following the style guide: no outlines, base plus one hard shadow tone, one light cone per shot, and soft glows only on lights and eyes. Frames go through paper grain, a vignette and a lift, then pipe straight into ffmpeg. The score is synthesised in numpy.
+From v2 every creature is a rigged character built from scratch in Python. No sheet pixels appear anywhere in the render: the sheets were only used by eye for proportions, colours and features. Each creature is a bone hierarchy:
+- forward-kinematics chains for the spine, neck and tail;
+- analytic two-bone IK legs driven by procedural gait cycles;
+- hinged jaw segments.
+
+The bones are skinned with flat polygons in 2–3 tones, each with a hard shadow polygon projected onto a straight terminator line, and no outlines. Pymunk chain physics drives the secondary motion: hanging hide strips and fur. The rest of the film (people, sets, meteor, cards, title) is drawn the same way. Frames go through paper grain, a vignette and a lift, then pipe into ffmpeg. The score is synthesised in numpy.
 
 ## Open-source tools, and what each one does
 
-| Tool | Repo | Job in this render |
+| Tool | Repo | Job in v2 |
 |---|---|---|
-| rembg (isnet-general-use model) | https://github.com/danielgatis/rembg | Cuts each creature off its reference-sheet background (glassback side view, weeping-mother 3/4, lantern-widow front, hollow-stag 3/4), plus the light-backed spider-abdomen detail panel. |
-| OpenCV contrib `dnn_superres` + EDSR x4 weights | https://github.com/opencv/opencv_contrib, https://github.com/Saafke/EDSR_Tensorflow | Upscales the small sheet crops (about 200–480 px) by 4x before the cut-out, so creatures hold up at 600–1000 px on screen. |
-| scikit-image `PiecewiseAffineTransform` | https://github.com/scikit-image/scikit-image | The creature rigs (`MeshRig` in `common.py`). Weighted "bones" move a control grid, skimage triangulates it into a dense warp, and that warp is cached as a displacement field and applied per frame with `cv2.remap`. This drives the Glassback head raise, the Weeping Mother jaw split (lower jaw rotates -17°, skull +6°), the Lantern Widow abdomen pulse, the Hollow Stag head turn, and the growth warps on the macro inserts. |
-| opensimplex | https://github.com/lmas/opensimplex | Paper-grain fibre texture, camera drift, impact shake, and the ragged flame tongues on the meteor. |
-| OpenCV (core) | https://github.com/opencv/opencv-python | Affine compositing, glow and bloom passes, remap. |
-| Fonts from google/fonts | https://github.com/google/fonts | Permanent Marker (hand-lettered cards), Special Elite (lettering on objects such as the TV and the shop sign), Rubik Dirt (the AFTERFALL wordmark). All are OFL or Apache licensed and copied into `fonts/`. |
-| ffmpeg | system | libx264 encode, two-pass `loudnorm` to -14 LUFS, AAC mux. |
+| pymunk | https://github.com/viblo/pymunk | Secondary motion. `rig.ChainSim` builds pin-jointed chains whose anchors are driven kinematically by the creature rigs, then pre-simulates the whole shot with gravity, damping and wind, cached per frame. This drives the Weeping Mother's matted fur strips (11 chains) and the Hollow Stag's torn hide strips, on the body and on the neck in the close-up. |
+| opensimplex | https://github.com/lmas/opensimplex | Paper grain, camera drift, impact shake, the flicker of the meteor trail. |
+| OpenCV | https://github.com/opencv/opencv-python | Glow and bloom passes, compositing, and the heat-shimmer remap around the meteor. |
+| Pillow | https://github.com/python-pillow/Pillow | 2x supersampled polygon rasterising. |
+| Fonts from google/fonts | https://github.com/google/fonts | Permanent Marker (cards), Special Elite (text on objects), Rubik Dirt (wordmark). OFL/Apache licensed, copied into `fonts/`. |
+| ffmpeg | system | x264 encode, two-pass `loudnorm` to -14 LUFS, AAC mux. |
 
-MoviePy installed fine, but I didn't use it. Piping raw frames into ffmpeg was simpler and faster. OpenCV 5.x can no longer load the TensorFlow `.pb` EDSR model, so I pinned `opencv-contrib-python-headless<5`.
+The rig itself (`rig.py`: FK chains, 2-bone IK, gait cycles, faceted shading, strip skinning) is my own code. I didn't find a pip-installable 2D skeletal-animation library that was worth the integration cost for a 25-minute render budget.
 
-## Pipeline
+v1 used rembg, OpenCV `dnn_superres` with EDSR and scikit-image mesh warps on the sheet art. The round-2 rule bans all of that, so it is gone, and `prep_assets.py` is deleted.
 
-- `prep_assets.py`: crops label-free boxes from the sheets, upscales them with EDSR x4 and cuts them out with rembg. The results are cached in `/tmp/afterfall-scavenger/assets` (about 3.5 min, run once).
-- `common.py`: the supersampled (2x) polygon canvas, camera push-in, particles (evaluated analytically, so frames don't depend on each other), grain, glow and `MeshRig`.
-- `people.py`: cut-out people (a running cycle, fear, love and scream faces, hands).
-- `shots.py`: one function per shot, `fn(t, dur) -> frame`.
-- `audio.py`: the synthesised score: drones, braams, sub hits, an accelerating heartbeat and tick, a riser, near-silence before the hit, the impact boom, hard silence on the black, creature sounds (hiss, wail, clicks, groan) and the title sting.
-- `render.py`: the timeline, a 2-process pool, ffmpeg.
+## Creatures and rigs (`creatures.py`)
+
+| Creature | Rig | Motion in the cameo |
+|---|---|---|
+| **Glassback** | Neck (3 bones), head with a hinged lower jaw, 9-bone tail with a travelling sway and a curled spiked tip, 4 IK legs (elbows back, knees forward) on a diagonal-pair stalk gait. Irregular rows of translucent faceted crystal plates in near and far rows, clustered 1–3 per row slot. | Walks in, settles to a stop, dips 2° in anticipation, raises its head and neck 15°, opens its jaw and flicks its forked tongue. The tail sways and it breathes throughout. |
+| **Weeping Mother** | Hunched torso with a big hump and breathing, IK forelimbs (long, with long claws) and hind legs, a 5-part head: skull, upper muzzle, two near mandible segments, far mandible, flaring cheek plates. Shelf fungus on the hump and chest. Pymunk fur strips. | Steps forward on one forelimb with a weight shift, then her head lifts and the segmented jaw splits about 35° with an ease-out, then holds. Fungus bobs and the fur swings. She emerges from darkness. |
+| **Lantern Widow** | Cephalothorax with 8 amber eyes and chelicerae, 8 legs (2-bone IK plus a metatarsus, knobby joints and thorns), a translucent abdomen with glowing organisms and a cage of veins, hung on a silk line. | Drops on silk with legs tucked, the silk-spring bounces and settles, the legs splay out to grab, the abdomen pulses from 60% to 100% glow (the scene's only light), and the legs flex constantly. |
+| **Hollow Stag** | Bare skull with a turn control (the snout foreshortens and the far eye appears), recursive twisted antlers 3 levels deep, a hollow ribcage with an amber core, back hide, fibrous tendrils, and 3-segment legs. The hind legs have the high, backward reverse-jointed hock. The walk is a 4-beat gait. Pymunk hide strips. | Full body walking past a terrified survivor, then a cut to a close-up where the skull fills half the frame, turns 20° toward the camera and the eyes flare. |
+
+The reveal ladder, with each step closer than the last:
+1. Glassback: a backlit silhouette, wide, on a rubble highway.
+2. Weeping Mother: eyes in the dark, emerging into a medium shot at the forest tree line.
+3. Lantern Widow: close, dropping from a warehouse ceiling.
+4. Hollow Stag: beside a survivor in an overgrown street, then the skull close-up.
 
 ## Re-render
 
 ```
-./render.sh                 # sets up /tmp/afterfall-scavenger venv + models if missing, then renders
-VER=2 ./render.sh           # -> submissions/scavenger_v2.mp4
-/tmp/afterfall-scavenger/venv/bin/python render.py --stills 19.5 52 61   # quick preview PNGs
+./render.sh                     # -> submissions/scavenger_v2.mp4
+VER=3 ./render.sh               # -> _v3
+/tmp/afterfall-scavenger/venv/bin/python render.py --stills 52 55 58 61   # preview PNGs
 ```
 
-The full render takes about 8–10 minutes with 2 workers.
+## Changelog
 
-## Timeline (68 s)
+### v2 (round 2)
+- **New rule:** I removed all sheet art, so there are no cut-outs, upscales or mesh warps. The four creatures are rebuilt as rigged, articulated polygon characters with gaits, signature actions, and pymunk secondary motion (above).
+- **Reveal ladder:** each cameo now has its own habitat and a closer framing than the last. The Hollow Stag appears full body, with the reverse-jointed legs stepping, before the skull close-up.
+- **Bigger actions:** the Glassback head raise is 15° with a 2° anticipation dip plus a tongue flick, the Weeping Mother's jaw splits about 35° with an ease-out, the Widow's abdomen pulses from 60% to 100%, and the Stag's head turns 20° with an eye flare.
+- **Looter (00:24.5–00:27):** a big orange-lit foreground puppet drives an elbow through the glass with a shard burst, reaches in for a TV and runs out of frame carrying it.
+- **Tins (00:27):** a hand sweeps three tins off the shelf into a sack.
+- **Meteor:** it is now a faceted rock with a lit side and a molten leading rim, plus a long layered trail, ionised streaks and heat shimmer. In space it is large in the foreground with Earth mid-frame. Over the watchers it enters top-right at about 30° and grows from 1.00 to 1.25. One watcher pulls her child closer.
+- **Mutation inserts:** these are now procedural instead of sheet crops: crystal pushing through scales, fungus growing on fur, a pulsing abdomen, an antler splitting.
+- **Exposure:** lifted (gamma 0.8 and gain 1.1), about +15%.
+- **Captions:** the creature-name captions are removed (they were text not on an object).
+- **Timing:** the film is now 69.5 s, and the score is re-timed to the new cameo cuts.
 
-| Time | Shot |
-|---|---|
-| 0–5 | Black, then the card NOBODY SAW IT COMING |
-| 5–12 | Space: the meteor drifts towards Earth (push-in) |
-| 12–16 | CRT TV: "IMPACT IN 6 HOURS", countdown, family on the sofa |
-| 16–18 | Card: NOBODY CAN STOP IT |
-| 18–32 | Montage: red street with runners (3.5 s), rooftop couple (3 s), looter (2.5 s), tins (1.5 s), then the quick cluster of scream, hug and crowd (1.2/1.2/1.1 s) |
-| 32–34 | Card: HOW WILL YOU SPEND THE END? |
-| 34–39 | The meteor fills the sky over silhouettes, near-silence |
-| 39–42 | Impact flash, shockwave and shake, then black and silence |
-| 42–45 | Cards: THE WORLD DIDN'T END, then IT CHANGED |
-| 45–50.4 | Crater with ash and spores, then 4 macro inserts from the sheets' detail panels |
-| 50.4–62.4 | The cameos, one reveal-ladder step closer each time: Glassback (wide, head raise), Weeping Mother (medium, jaw split), Lantern Widow (closer, hanging from the ceiling, abdomen pulse), Hollow Stag (close-up, head turn, eyes flare) |
-| 62.4–68 | AFTERFALL wordmark, red slash drawn on, tagline, ash |
+### v1 (round 1)
+Sheet-art cut-outs (rembg plus EDSR upscale) animated with scikit-image mesh warps. Scored 59.5 (rejected).
 
-## Known weaknesses (v1)
-
-- The creatures are 2D cut-outs from single views, so the actions are mesh warps of one drawing, not true pose changes.
-- rembg leaves dark sheet background between the Weeping Mother's legs. It is hidden by the dark set.
-- The upscaled sheet crops are softer than the vector-drawn sets, and the macro inserts are the softest shots.
-- The people are simple puppets: a basic running cycle and stiff standing silhouettes.
-- The impact's shockwave is graphic rather than physical.
+## Known weaknesses (v2)
+- The creatures are 2D side and front puppets. There are no 3D turns except the Stag skull's faked turn.
+- The Glassback's crystals are simpler than the sheet's fractured, glassy plates.
+- The people are still simple cut-out puppets, and the run cycle is basic.
+- The impact shockwave is graphic rather than physical.

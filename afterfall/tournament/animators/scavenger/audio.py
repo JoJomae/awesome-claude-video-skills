@@ -190,21 +190,23 @@ def build(total):
     put(metallic(5.5, 160, 7), 45.0, 0.1)
     put(hiss(5.0), 45.0, 0.05)
     # 11 creature stings
-    put(drone(12.0, 32.7, 300, 5), 50.4, 0.22)
-    for i, at in enumerate([50.4, 53.4, 56.4, 59.4]):
+    put(drone(14.0, 32.7, 300, 5), 50.4, 0.22)
+    for i, at in enumerate([50.4, 53.6, 56.9, 60.3, 62.1]):
         put(sub_hit(2.4, 60, 26), at, 0.75)
         put(noise_burst(0.5, 2500, 9, seed=20 + i), at, 0.25)
-    put(hiss(1.6, 11), 51.1, 0.22)          # glassback hiss
-    put(wail(1.8, 560), 54.2, 0.25)         # weeping mother "cry" on the jaw split
-    put(wail(1.4, 690, 7), 54.6, 0.12)
-    put(clicks(2.4), 56.8, 0.25)            # widow clicks
-    put(groan(2.2), 60.0, 0.5)              # stag groan
-    put(riser(2.0, 5), 60.4, 0.3)
+    put(hiss(1.0, 11), 52.0, 0.22)          # glassback hiss as the head rises
+    put(clicks(0.5, 30, 3), 52.8, 0.2)      # tongue flick
+    put(wail(1.8, 560), 54.8, 0.25)         # weeping mother "cry" on the jaw split
+    put(wail(1.4, 690, 7), 55.2, 0.12)
+    put(clicks(2.8), 57.0, 0.25)            # widow clicks while she drops
+    put(noise_burst(0.3, 1200, 10, 44), 58.4, 0.3)  # silk snaps taut
+    put(groan(2.2), 60.5, 0.5)              # stag groan
+    put(riser(2.0, 5), 62.1, 0.3)
     # 12 title: big braam + final sting, ring out to the end
-    put(braam(5.6, 36.7, 4), 62.4, 0.75)
-    put(metallic(5.0, 110, 9), 62.4, 0.12)
-    put(sub_hit(2.0, 80, 30), 63.0, 0.5)  # slash sting
-    put(noise_burst(0.4, 8000, 12, 33), 63.0, 0.2)
+    put(braam(5.4, 36.7, 4), 64.1, 0.75)
+    put(metallic(5.0, 110, 9), 64.1, 0.12)
+    put(sub_hit(2.0, 80, 30), 64.7, 0.5)  # slash sting
+    put(noise_burst(0.4, 8000, 12, 33), 64.7, 0.2)
     out = out[:int(total * SR)]
     # hard silence exactly at the impact cut
     out[int(41.0 * SR):int(42.0 * SR)] = 0

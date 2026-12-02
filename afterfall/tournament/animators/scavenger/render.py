@@ -8,38 +8,40 @@ from multiprocessing import Pool
 
 from common import W, H, FPS, CACHE, finish, font_at, FONT_HAND, P
 import shots as S
+import shots2 as S2
 import audio
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VER = os.environ.get('VER', '1')
+VER = os.environ.get('VER', '2')
 OUT = os.path.abspath(os.path.join(HERE, '../../submissions', f'scavenger_v{VER}.mp4'))
 
 TIMELINE = [  # (start, dur, fn, label-or-None)
     (0.0, 5.0, S.s_cold_open, None),
-    (5.0, 7.0, S.s_space, None),
+    (5.0, 7.0, S2.s_space, None),
     (12.0, 4.0, S.s_crt, None),
     (16.0, 2.0, S.s_card((('NOBODY CAN', 1.0), ('STOP IT', 1.0)), 96), None),
     (18.0, 3.5, S.s_street, None),
     (21.5, 3.0, S.s_rooftop, None),
-    (24.5, 2.5, S.s_looter, None),
-    (27.0, 1.5, S.s_tins, None),
+    (24.5, 2.5, S2.s_looter, None),
+    (27.0, 1.5, S2.s_tins, None),
     (28.5, 1.2, S.s_scream, None),
     (29.7, 1.2, S.s_hug, None),
     (30.9, 1.1, lambda t, d: S.s_street(t, d, 1), None),
     (32.0, 2.0, S.s_card((('HOW WILL YOU', 1.0), ('SPEND THE END?', 1.0)), 90), None),
-    (34.0, 5.0, S.s_meteor_sky, None),
+    (34.0, 5.0, S2.s_meteor_sky, None),
     (39.0, 3.0, S.s_impact, None),
     (42.0, 1.6, S.s_card((("THE WORLD DIDN'T END", 1.0),), 80, fade_in=0.25, fade_out=0.2), None),
     (43.6, 1.4, S.s_card((('IT CHANGED', 1.25),), 90, fade_in=0.15, fade_out=0.3), None),
     (45.0, 2.2, S.s_crater, None),
-    (47.2, 3.2, S.s_macros, None),
-    (50.4, 3.0, S.s_glassback, 'THE GLASSBACK'),
-    (53.4, 3.0, S.s_mother, 'THE WEEPING MOTHER'),
-    (56.4, 3.0, S.s_widow, 'THE LANTERN WIDOW'),
-    (59.4, 3.0, S.s_stag, 'THE HOLLOW STAG'),
-    (62.4, 5.6, S.s_title, None),
+    (47.2, 3.2, S2.s_macros, None),
+    (50.4, 3.2, S2.s_glassback, None),
+    (53.6, 3.3, S2.s_mother, None),
+    (56.9, 3.4, S2.s_widow, None),
+    (60.3, 1.8, S2.s_stag_full, None),
+    (62.1, 2.0, S2.s_stag_skull, None),
+    (64.1, 5.4, S.s_title, None),
 ]
-TOTAL = 68.0
+TOTAL = 69.5
 NFR = int(round(TOTAL * FPS))
 
 

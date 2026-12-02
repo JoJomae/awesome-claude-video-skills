@@ -641,7 +641,7 @@ def s_glassback(t, dur):
     x = 760 - 120 * walk
     sc = 0.95
     cv.poly([(x - 330 * sc, 628), (x + 560 * sc, 622), (x + 600 * sc, 650), (x - 360 * sc, 656)], BLACK, 0.45, 0.9)
-    pup('g').draw(cv, aff(x, 520, 0, sc), P.pose_glassback(t), 0.9, bright=1.15, rim=(5, -5, hexc('#b8d4e4'), 0.8))
+    pup('g').draw(cv, aff(x, 520, 0, sc), P.pose_glassback(t), 0.9, bright=0.8, rim=(5, -5, hexc('#b8d4e4'), 0.6))
     cv.poly([(-100, 900), (-100, 660), (150, 620), (330, 700), (420, 900)], hexc('#0b0e11'), 1, 1.0)
     cv.poly([(1100, 900), (1180, 710), (1350, 670), (1450, 900)], hexc('#0b0e11'), 1, 1.0)
     return cv.finish(grade=hexc('#5a7488'), grade_k=0.3, vignette=0.65, grain=GR(20))
@@ -663,7 +663,7 @@ def s_mother(t, dur):
     cv.cone((925, 640), (300, 100), (800, 60), hexc('#f0c070'), 0.06, 0.9)
     sc = 0.78
     cv.poly([(330, 650), (900, 640), (920, 662), (310, 676)], BLACK, 0.45, 0.95)
-    pup('m').draw(cv, aff(560, 330, 0, sc), P.pose_mother(t), 0.95, bright=1.1, rim=(6, 3, hexc('#ffc070'), 0.55))
+    pup('m').draw(cv, aff(560, 320, 0, sc), P.pose_mother(t), 0.95, bright=1.0, rim=(6, 3, hexc('#ffc070'), 0.3))
     for x in (-60, 60, 1180, 1290):
         cv.poly([(x, 900), (x + 30, 650), (x + 70, 900)], hexc('#090706'), 1, 1.0)
         cv.poly([(x + 40, 900), (x + 110, 690), (x + 120, 900)], hexc('#090706'), 1, 1.0)
@@ -680,14 +680,14 @@ def s_widow(t, dur):
     cv.poly([(-300, -40), (1600, -40), (1600, 10), (-300, 10)], hexc('#2c2216'), 1, 0.5)
     cv.poly([(-300, 100), (1600, 60), (1600, 90), (-300, 130)], hexc('#241c13'), 1, 0.4)
     pose, pulse, d = P.pose_widow(t, 0.0, 1.9, 300)
-    M = aff(640, 470, 0, 0.62)
+    M = aff(640, 430, 0, 0.8)
     w = pup('w')
     T = w.world(pose)
     top = apply(M @ T['abd'], [(0, -165 * 1.85)])[0]
     cv.poly([(top[0] - 1.5, top[1]), (top[0] + 1.5, top[1]), (top[0] + 1.5, -400), (top[0] - 1.5, -400)], hexc('#e6dcc6'), 0.55, 0.95)
     for (ex, ey) in ((-500, -300), (900, -260)):
         cv.poly([(top[0], top[1]), (ex, ey), (ex + 2, ey), (top[0] + 2, top[1])], hexc('#d8ccb4'), 0.18, 0.95)
-    w.draw(cv, M, pose, 0.95, bright=1.05, glow_k={'abd': 0.55 + 0.75 * pulse, 'eyes': 1.0}, rim=(0, -5, hexc('#ffcf70'), 0.45))
+    w.draw(cv, M, pose, 0.95, bright=1.05, glow_k={'abd': 0.55 + 0.75 * pulse, 'eyes': 1.0}, rim=(0, -4, hexc('#ffcf70'), 0.25))
     cv.cone((640, 200), (300, 720), (1000, 720), hexc('#ffc060'), 0.05 + 0.05 * pulse, 0.6)
     return cv.finish(grade=hexc('#9a7030'), grade_k=0.3, vignette=0.7, grain=GR(22))
 

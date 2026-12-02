@@ -257,7 +257,7 @@ def pose_glassback(t, walk_until=1.5, raise_t0=1.6, raise_dur=1.0, flick_t=2.4):
 def build_mother():
     p = Puppet()
     rng = np.random.default_rng(7)
-    hide, hide_d, hide_l = hexc('#4f3f3a'), hexc('#2d2420'), hexc('#6d5a52')
+    hide, hide_d, hide_l = hexc('#3e302c'), hexc('#211915'), hexc('#5a4842')
     fun, fun_d = hexc('#cfc0a8'), hexc('#8c7b66')
     bone_c = hexc('#d8ccb4')
     p.bone('torso', None, 0, 0)
@@ -270,18 +270,20 @@ def build_mother():
         p.bone(f'fa_{side}', 'torso', -130, 40)
         p.bone(f'fb_{side}', f'fa_{side}', 170, 0)
         p.bone(f'fp_{side}', f'fb_{side}', 160, 0)
-        p.bone(f'ha_{side}', 'torso', 140, 60)
+        p.bone(f'ha_{side}', 'torso', 150, 85)
         p.bone(f'hb_{side}', f'ha_{side}', 140, 0)
         p.bone(f'hp_{side}', f'hb_{side}', 130, 0)
         b, d = shade(hide, dim), shade(hide_d, dim)
-        limb_shapes(p, f'fa_{side}', 170, 92, 60, b, d, z, hide_l if side == 'near' else None)
-        limb_shapes(p, f'fb_{side}', 160, 58, 40, b, d, z + 0.1, hide_l if side == 'near' else None)
+        limb_shapes(p, f'fa_{side}', 170, 112, 78, b, d, z, hide_l if side == 'near' else None)
+        limb_shapes(p, f'fb_{side}', 160, 76, 50, b, d, z + 0.1, hide_l if side == 'near' else None)
         limb_shapes(p, f'ha_{side}', 140, 100, 64, b, d, z - 0.5)
         limb_shapes(p, f'hb_{side}', 130, 60, 42, b, d, z - 0.4)
         # shaggy fringes hanging off the limbs
-        for bn, L, w in ((f'fa_{side}', 170, 92), (f'fb_{side}', 160, 58)):
-            for u in (0.2, 0.45, 0.7):
-                p.shape(bn, [(L * u - 10, w * 0.4), (L * u + 18, w * 0.4), (L * u + 6, w * 0.4 + rng.uniform(22, 40))], d, z + 0.05)
+        for bn, L, w in ((f'fa_{side}', 170, 112), (f'fb_{side}', 160, 76), (f'ha_{side}', 140, 100)):
+            for u in (0.15, 0.35, 0.55, 0.75):
+                for sgn in (1, -1):
+                    hl = rng.uniform(18, 42)
+                    p.shape(bn, [(L * u - 12, sgn * w * 0.38), (L * u + 16, sgn * w * 0.38), (L * u + 10 + hl * 0.3, sgn * (w * 0.38 + hl))], d if sgn > 0 else b, z + 0.05)
         # paws with long claws (paw bone points down the limb)
         for pb, sc in ((f'fp_{side}', 1.0), (f'hp_{side}', 0.75)):
             p.shape(pb, [(-10, -26 * sc), (24 * sc, -30 * sc), (34 * sc, 20 * sc), (-4, 26 * sc)], b, z + 0.2)

@@ -18,7 +18,7 @@ def limb(cv, p0, p1, w0, w1, col):
 
 
 def figure(cv, x, y, h, f=1, ph=None, lean=0.0, col=(20, 16, 18), col2=None, arms=None, carry=False,
-           hood=False, legs=None, head_tilt=0.0):
+           hood=False, legs=None, head_tilt=0.0, legcol=None):
     """full figure, feet at (x,y), height h, facing f (+1 right). ph = run phase (radians) or None."""
     col2 = col2 or shade(col, 0.7)
     hu = h / 7.5
@@ -45,6 +45,8 @@ def figure(cv, x, y, h, f=1, ph=None, lean=0.0, col=(20, 16, 18), col2=None, arm
     sh = (sh[0], sh[1] + bob)
 
     def leg(a, k, c):
+        if legcol is not None:
+            c = legcol if c == col else shade(legcol, 0.7)
         knee = (hip[0] + 1.9 * math.sin(a), hip[1] + 1.9 * math.cos(a))
         b = a - k
         foot = (knee[0] + 1.9 * math.sin(b), knee[1] + 1.9 * math.cos(b))
@@ -91,6 +93,7 @@ def figure(cv, x, y, h, f=1, ph=None, lean=0.0, col=(20, 16, 18), col2=None, arm
         cx, cy = hf
         cv.poly([T(cx - 0.2, cy - 1.0), T(cx + 1.1, cy - 1.15), T(cx + 1.2, cy + 0.0), T(cx - 0.1, cy + 0.15)], mix(col, (90, 80, 70), 0.6))
         cv.poly([T(cx + 0.5, cy - 1.08), T(cx + 1.1, cy - 1.15), T(cx + 1.2, cy + 0.0), T(cx + 0.6, cy + 0.07)], mix(col, (60, 52, 46), 0.6))
+        cv.poly([T(cx - 0.05, cy - 0.85), T(cx + 0.85, cy - 0.95), T(cx + 0.9, cy - 0.2), T(cx + 0.0, cy - 0.1)], (70, 96, 108))
     return T(*hc)
 
 
