@@ -1,0 +1,27 @@
+{
+ "animator": "chimera",
+ "version": 1,
+ "round": 1,
+ "total": 72.0,
+ "decision": "REVISION REQUIRED",
+ "critical_open": 1,
+ "tags": [
+  "card-typeface",
+  "dissolve-instead-of-rig",
+  "low-exposure",
+  "no-threat-scale",
+  "story-beat-unreadable"
+ ],
+ "recurring": [],
+ "category": {
+  "character": 8,
+  "animation": 7,
+  "facial": 7,
+  "environment": 6,
+  "cinematography": 8,
+  "lighting": 5,
+  "storytelling": 8,
+  "pacing": 8
+ },
+ "inspector_pass": false
+}
