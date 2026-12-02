@@ -530,7 +530,7 @@ def stag_kw():
 
 @functools.lru_cache(maxsize=2)
 def stag_chains(d, o, s):
-    return ChainSim(lambda tt: CR.stag_strip_anchors(tt, o, s, **stag_kw()), 11, 0.15 * s, 5, d, gravity=9.8 * s, damping=0.6,
+    return ChainSim(lambda tt: CR.stag_strip_anchors(tt, o, s, **stag_kw()), 18, 0.15 * s, 5, d, gravity=9.8 * s, damping=0.6,
                     wind=lambda tt: 80 * math.sin(tt * 1.1))
 
 
@@ -599,8 +599,8 @@ def s_stag_skull(t, d):
     C = dict(CR.HS)
     turn = ease_io((t - 0.3) / 1.0)
     flare = ease((t - 1.1) / 0.4)
-    s = 260
-    o = (560.0, 230.0 + 6 * math.sin(t * 1.5))  # head base in px; creature units -> px via T(o, s, p)
+    s = 320
+    o = (560.0, 250.0 + 6 * math.sin(t * 1.5))  # head base in px; creature units -> px via T(o, s, p)
     plimb(cv, (760, 780), (585, 260), 170, 90, C['hide'])
     plimb(cv, (820, 780), (640, 280), 70, 46, C['hide_d'])
     from rig import strip

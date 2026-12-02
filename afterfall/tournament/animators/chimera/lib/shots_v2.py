@@ -58,7 +58,7 @@ def text_mask(text, size, seed):
 def card(t, dur, text='', text2=None, seed=1, size=84, tin=0.15, fin=0.25, sub=None):
     f = cached(('cardbg2',), _card_bg).copy()
     m = cached(('txt2', text, seed, size), lambda: text_mask(text, size, seed))
-    a = ramp(t, tin, tin + 0.3) * (1 - ramp(t, dur - fin, dur))
+    a = ramp(t, tin, tin + 0.2) * (1 - ramp(t, dur - fin, dur))  # 6-frame fade in
     stamp(f, m, W / 2 + 2, H / 2 + 4, (10, 8, 8), a * 0.5)  # cut-paper drop shadow
     stamp(f, m, W / 2, H / 2, BONE, a)
     f = ash(f, t, seed=seed + 20, n=40, alpha=0.3, speed=18)

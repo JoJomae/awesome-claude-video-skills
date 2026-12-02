@@ -47,60 +47,72 @@ function lerpPts(A, B, k) { return A.map((p, i) => [lerp(p[0], B[i][0], k), lerp
 // o: {t, ph (gait cycles), walk (0..1 lift factor), headUp (deg), tongue 0..1, jaw 0..1, breath, k (darkness), rim}
 // =====================================================================
 const GB = { top: '#36363b', side: '#4c4e56', stone: '#66676c', belly: '#6c5846', belly2: '#54453a', under: '#26262a',
-  glass: '#c3cad1', glass2: '#8a939c', glint: '#e0a32a', limb: '#46474e', limbS: '#2c2c31', limbL: '#6e7078', claw: '#cfc6b4', tongue: '#a8616a', eye: '#f0b030' };
+  glass: '#8e9ba6', glass2: '#5e6b76', glassL: '#b9c4cc', crack: '#2a3038', glint: '#e0a32a', limb: '#46474e', limbS: '#2c2c31', limbL: '#6e7078', claw: '#cfc6b4', tongue: '#a8616a', eye: '#f0b030' };
 function glassback(o) {
   const p = palK(GB, o.k ?? 1), t = o.t, br = Math.sin(t * 2.2) * (o.breath ?? 1);
-  if (o.crystK) { p.glass = shade(GB.glass, o.crystK); p.glass2 = shade(GB.glass2, o.crystK); }
+  if (o.crystK) { for (const c of ['glass', 'glass2', 'glassL', 'crack', 'glint']) p[c] = shade(GB[c], o.crystK); }
   const rim = o.rim || null;
   let far = '', body = '', near = '';
   // ---- legs (IK, diagonal-pair crawl) ----
   const legs = [
-    { hx: -225, hy: -92, off: 0.0, bend: -1, far: false }, { hx: -205, hy: -96, off: 0.5, bend: -1, far: true },
-    { hx: -10, hy: -90, off: 0.55, bend: 1, far: false }, { hx: 10, hy: -94, off: 0.05, bend: 1, far: true }];
+    { hx: -225, hy: -140, off: 0.0, bend: -1, far: false }, { hx: -200, hy: -146, off: 0.5, bend: -1, far: true },
+    { hx: -10, hy: -136, off: 0.55, bend: 1, far: false }, { hx: 14, hy: -142, off: 0.05, bend: 1, far: true }];
   for (const L of legs) {
     const [fx, fy] = gaitFoot(o.ph, L.off, 0.68, -70, 22 * (o.walk ?? 1));
     const tx = fx + (L.bend > 0 ? -8 : 10), ty = -L.hy - 8 + fy;
-    const [a1, a2] = ik2(tx, ty, 62, 58, L.bend);
+    const [a1, a2] = ik2(tx, ty, 84, 78, L.bend);
     const lp = L.far ? { c: shade(p.limb, 0.7), cs: shade(p.limbS, 0.7), cl: null } : { c: p.limb, cs: p.limbS, cl: p.limbL };
     const footAng = -a1 - a2;  // keep the foot flat on the ground
-    let foot = PS([[0, -7], [-30, -2], [-36, 6], [4, 8]], lp.c) + PS([[0, 2], [-36, 6], [4, 8]], lp.cs);
-    for (let c = 0; c < 4; c++) foot += PS([[-28 + c * 9, 4], [-42 + c * 9, 10], [-26 + c * 9, 9]], shade(p.claw, L.far ? 0.6 : 1));
-    const leg = T(L.hx, L.hy, 0, chain([{ L: 62, w0: 58, w1: 40 }, { L: 58, w0: 40, w1: 26 }], [a1, a2], lp, T(0, 0, footAng, foot)));
+    let foot = PS([[0, -10], [-44, -3], [-52, 9], [6, 12]], lp.c) + PS([[0, 3], [-52, 9], [6, 12]], lp.cs);
+    for (let c = 0; c < 4; c++) foot += PS([[-40 + c * 13, 6], [-62 + c * 13, 15], [-37 + c * 13, 13]], shade(p.claw, L.far ? 0.6 : 1));
+    const leg = T(L.hx, L.hy, 0, chain([{ L: 84, w0: 84, w1: 58 }, { L: 78, w0: 58, w1: 38 }], [a1, a2], lp, T(0, 0, footAng, foot)));
     if (L.far) far += leg; else near += leg;
   }
   // ---- tail: 7 segments, wave sway, spikes ----
   const tsegs = [], tang = [];
   const wv = (o.tailSway ?? 1);
   for (let i = 0; i < 7; i++) {
-    const w0 = 66 - i * 9, w1 = 66 - (i + 1) * 9 + 1, Ls = 54;
-    const sh = 20 - i * 2.2;
+    const w0 = 100 - i * 13, w1 = 100 - (i + 1) * 13 + 1, Ls = 60;
+    const sh = 36 - i * 4;
     let deco = PS([[Ls * 0.25, -w0 / 2 + 2], [Ls * 0.62, -w0 / 2 - sh], [Ls * 0.75, -w1 / 2 + 2]], p.glass) + PS([[Ls * 0.62, -w0 / 2 - sh], [Ls * 0.75, -w1 / 2 + 2], [Ls * 0.5, -w0 / 2 + 3]], p.glass2);
     for (let s = 0; s < 2; s++) deco += P([[6 + s * 24, -w0 * .2], [20 + s * 24, -w0 * .25], [22 + s * 24, w0 * .05], [8 + s * 24, w0 * .1]], p.top, 'opacity="0.5"');
     tsegs.push({ L: Ls, w0, w1, deco });
     tang.push([10, 5, 3, -2, -8, -16, -24][i] + wv * 5 * Math.sin(t * 1.6 - i * 0.7) * (0.4 + i * 0.12));
   }
   const tipSpike = PS([[0, -6], [10, -40], [16, -46], [8, -6], [0, 4]], p.glass) + PS([[10, -40], [16, -46], [8, -6]], p.glass2);
-  body += T(48, -96, 0, chain(tsegs, tang, { c: p.side, cs: p.under, cl: rim || p.stone }, tipSpike));
+  body += T(56, -142, 0, chain(tsegs, tang, { c: p.side, cs: p.under, cl: rim || p.stone }, tipSpike));
   // ---- torso (breathing belly) ----
-  const B = (x, y) => [x, -75 + (y + 75) * (y > -75 ? 1 + 0.035 * br : 1 - 0.015 * br)];
+  const B = (x, y) => { y *= 1.65; return [x, -124 + (y + 124) * (y > -124 ? 1 + 0.035 * br : 1 - 0.015 * br)]; };
   const torso = [B(-290, -82), B(-262, -118), B(-200, -152), B(-110, -164), B(-20, -146), B(45, -116), B(66, -86), B(40, -34), B(-60, -18), B(-160, -22), B(-252, -42)];
   body += PS(torso, p.side);
   body += PS([B(-262, -118), B(-200, -152), B(-110, -164), B(-20, -146), B(45, -116), B(-30, -122), B(-120, -136), B(-210, -124)], p.top);
   body += PS([B(40, -34), B(-60, -18), B(-160, -22), B(-252, -42), B(-200, -50), B(-100, -42), B(0, -48)], p.belly) + PS([B(40, -34), B(-60, -18), B(-160, -22), B(-100, -30), B(0, -36)], p.belly2);
   body += PS([B(66, -86), B(40, -34), B(0, -48), B(30, -80)], p.under);
   const sr = rng(17);
-  for (let i = 0; i < 26; i++) { const x = -260 + sr() * 300, y = -130 + sr() * 70; body += P(xf([[0, -7], [12, -5], [11, 6], [-1, 5]], x, y, sr() * 0.6), sr() > .5 ? p.stone : p.top, 'opacity="0.55"'); }
+  for (let i = 0; i < 40; i++) { const x = -260 + sr() * 300, y = -215 + sr() * 120; body += P(xf([[0, -7], [12, -5], [11, 6], [-1, 5]], x, y, sr() * 0.6), sr() > .5 ? p.stone : p.top, 'opacity="0.55"'); }
   if (rim) body += PS([B(-262, -118), B(-200, -152), B(-110, -164), B(-20, -146), B(45, -116), B(44, -110), B(-20, -139), B(-110, -157), B(-200, -145), B(-262, -112)], rim);
   // ---- crystal plates growing out of the back in irregular rows ----
-  const backY = x => { const pts = [[-262, -118], [-200, -152], [-110, -164], [-20, -146], [45, -116]]; for (let i = 0; i < pts.length - 1; i++) if (x <= pts[i + 1][0]) { const u = (x - pts[i][0]) / (pts[i + 1][0] - pts[i][0]); return lerp(pts[i][1], pts[i + 1][1], u); } return -116; };
+  const backY = x => { const pts = [[-262, -118], [-200, -152], [-110, -164], [-20, -146], [45, -116]]; for (let i = 0; i < pts.length - 1; i++) if (x <= pts[i + 1][0]) { const u = (x - pts[i][0]) / (pts[i + 1][0] - pts[i][0]); return B(x, lerp(pts[i][1], pts[i + 1][1], u))[1]; } return B(x, -116)[1]; };
   const cr = rng(23); let crys = '';
-  for (let x = -250; x < 40; x += 26 + cr() * 12) {
+  const plate = (x, by, h, w, lean, broken, far) => {
+    // 4-6 sided fractured plate: lit face, shadow face, inner fracture line, optional snapped tip
+    const k = far ? 0.72 : 1, tipY = by - h * (broken ? 0.62 : 1);
+    const tip = [x + lean * (broken ? 0.6 : 1), tipY], l1 = [x - w * 0.5, by], l2 = [x - w * (0.35 + cr() * 0.2), by - h * (0.35 + cr() * 0.2)];
+    const r1 = [x + w * 0.5, by + 2], r2 = [x + w * (0.3 + cr() * 0.25), by - h * (0.4 + cr() * 0.2)], m = [x + w * 0.05 + lean * 0.3, by - h * 0.32];
+    let o = PS([l1, l2, broken ? [tip[0] - 6, tip[1] + 4] : tip, m], shade(p.glass, k), 'opacity="0.86"');
+    o += PS([m, broken ? [tip[0] + 6, tip[1] + 2] : tip, r2, r1], shade(p.glass2, k), 'opacity="0.86"');
+    if (broken) o += PS([[tip[0] - 6, tip[1] + 4], [tip[0] + 2, tip[1] - 4], [tip[0] + 6, tip[1] + 2], m], shade(p.glassL, k), 'opacity="0.8"');
+    o += P([l2, [l2[0] + 3, l2[1]], [m[0] + 1, m[1] + 6], [m[0] - 2, m[1] + 6]], shade(p.crack, k), 'opacity="0.7"');
+    if (!broken) o += P([l2, tip, [l2[0] + (tip[0] - l2[0]) * 0.4 + 4, l2[1] + (tip[1] - l2[1]) * 0.4]], shade(p.glassL, k), 'opacity="0.7"');
+    return o;
+  };
+  // back row (smaller, darker), then front row (graded: largest over the shoulders/mid-back)
+  for (let x = -240; x < 40; x += 22 + cr() * 14) { const hump = Math.exp(-Math.pow((x + 120) / 130, 2)); const h = (28 + 64 * hump) * (0.6 + cr() * 0.7); crys += plate(x + 8, backY(x) + 6, h, h * (0.6 + cr() * 0.5), 6 + cr() * 18, cr() > 0.75, true); }
+  for (let x = -250; x < 40; x += 30 + cr() * 22) {
     const hump = Math.exp(-Math.pow((x + 120) / 120, 2));
-    const h = (24 + 64 * hump) * (0.7 + cr() * 0.6), w = h * (0.7 + cr() * 0.35), lean = 10 + cr() * 16, by = backY(x) + 8;
-    const tip = [x + lean, by - h], sh = [x - w * 0.42, by - h * 0.55], b0 = [x - w / 2, by], b1 = [x + w / 2, by + 2], mid = [x + w * 0.08, by - h * 0.3], sh2 = [x + w * 0.45, by - h * 0.4];
-    crys += PS([b0, sh, tip, mid], p.glass, 'opacity="0.88"') + PS([mid, tip, sh2, b1], p.glass2, 'opacity="0.88"') + P([sh, tip, [x - w * 0.1, by - h * 0.62]], shade(p.glass, 1.12), 'opacity="0.8"');
-    if (cr() > 0.6) crys += P([[x, by - h * 0.15], [x + lean * 0.6, by - h * 0.7], [x + 3, by - h * 0.25]], p.glint, 'opacity="0.8"');
-    if (cr() > 0.45) { const h2 = h * 0.5, x2 = x + 10; crys += PS([[x2 - h2 * .2, by + 4], [x2 + 6, by - h2], [x2 + h2 * .25, by + 5]], p.glass2, 'opacity="0.85"'); }
+    const h = (32 + 112 * hump) * (0.55 + cr() * 0.8);
+    crys += plate(x, backY(x) + 10, h, h * (0.55 + cr() * 0.55), 4 + cr() * 22, cr() > 0.7, false);
+    if (cr() > 0.65) crys += P([[x, backY(x) + 4], [x + 6, backY(x) - h * 0.5], [x + 3, backY(x) - h * 0.1]], p.glint, 'opacity="0.55"');
   }
   body += crys;
   // ---- neck (2 joints) + head with hinged jaw and forked tongue ----
@@ -118,107 +130,132 @@ function glassback(o) {
   for (let i = 0; i < 7; i++) lj += PS([[-110 + i * 14, 9], [-104 + i * 14, 1], [-100 + i * 14, 9]], p.claw);
   head = piv(6, 12, -jaw * 16, lj) + teeth + head;
   const neck = PS([[-250, -140], [-322, -138], [-332, -72], [-262, -50]], p.side) + PS([[-250, -136], [-322, -128], [-318, -114], [-252, -118]], p.top) + PS([[-330, -78], [-262, -56], [-262, -70], [-320, -88]], p.belly2);
-  const neckGrp = piv(-262, -96, up * 0.55, neck + piv(-318, -100, up * 0.45, T(-318, -102, 0, head)));
+  const neckGrp = '<g transform="translate(-262 -150) scale(1.5) translate(262 96)">' + piv(-262, -96, up * 0.55, neck + piv(-318, -100, up * 0.45, T(-318, -102, 0, head))) + '</g>';
   return far + body + neckGrp + near;
 }
 
 // =====================================================================
-// THE WEEPING MOTHER: emaciated hunched black bear, hump, shelf fungus, long clawed forelimbs, segmented jaw.
-// 3/4 front, facing camera-left. Ground y=0. o: {t, split 0..1, headUp, step 0..1 (near arm reach), sway, k}
+// THE WEEPING MOTHER (v3 rebuild, matched against the sheet's 3/4 front view): enormous emaciated black bear,
+// shoulder hump highest, matted hide in jagged hanging strips, shelf fungus on hump and chest, forelimbs ~1.4x the
+// hind legs with long hooked claws, wedge skull with long muzzle and a three-segment split jaw.
+// Authored in "sheet space" (x 0..550, y 0..500, ground y=500) and mapped to local (ground y=0).
+// o: {t, split 0..1, headUp (deg), step 0..1, sway, k}
 // =====================================================================
-const WM = { fur: '#4a3934', fur2: '#33251f', fur3: '#6c5850', furL: '#86706a', muzzle: '#7a645a', muzzle2: '#5a4842', nose: '#1a1110',
-  fungus: '#cdbea6', fungus2: '#958670', bone: '#ddd2bd', mouth: '#1c0909', mouth2: '#3c1010', eye: '#efe6c8' };
-function furStrips(pts, len, col, col2, t, seed, amp = 4) {
-  // jagged hanging hide strips from a list of anchor points; they sway (secondary motion)
-  const r = rng(seed); let s = '';
-  for (let i = 0; i < pts.length; i++) {
-    const [x, y] = pts[i], L = len * (0.6 + r() * 0.8), w = 9 + r() * 10, sw = amp * Math.sin(t * 1.7 + i * 0.9 + r() * 3);
-    s += PS([[x - w / 2, y - 4], [x + w / 2, y - 4], [x + sw + w * 0.1, y + L]], r() > 0.5 ? col : col2);
-  }
-  return s;
-}
+const WM = { hide: '#5c4a44', hide2: '#3a2c2a', hide3: '#78645d', hideL: '#937e74', skull: '#8a766c', skull2: '#6a5852', muzzle: '#a8968a',
+  fungus: '#cfc1a9', fungus2: '#978872', bone: '#ddd2bd', claw: '#c8bba6', mouth: '#1c0909', mouth2: '#4a1414', eye: '#f2ead0', nose: '#1a1110' };
 function shelf(x, y, w, p, k = 1, rot = 0) {
-  // one bracket fungus cap: faceted half-disc + gill shadow
   if (k <= 0.01) return '';
   const W = w * k, Hh = W * 0.42;
   const top = [[-W, 0], [-W * 0.8, -Hh * 0.7], [-W * 0.35, -Hh], [W * 0.35, -Hh], [W * 0.8, -Hh * 0.7], [W, 0]];
   return T(x, y, rot, PS(top, p.fungus) + PS([[-W, 0], [W, 0], [W * 0.7, Hh * 0.35], [-W * 0.7, Hh * 0.35]], p.fungus2) + P([[-W * 0.6, -Hh * 0.55], [W * 0.2, -Hh * 0.9], [-W * 0.1, -Hh * 0.5]], shade(p.fungus, 1.12)));
 }
+// jagged hanging hide strip with its own sway pivot at the root
+function hideStrip(x, y, L, w, c, cs, t, ph, amp = 5, lean = 0) {
+  const sw = amp * Math.sin(t * 1.6 + ph) + lean;
+  const pts = [[-w / 2, 0], [w / 2, 0], [w * 0.22, L * 0.62], [sw * 0.25 + w * 0.05, L], [-w * 0.2, L * 0.66], [-w * 0.42, L * 0.3]];
+  return piv(x, y, sw, PS(pts.map(([a, b]) => [x + a, y + b]), c) + PS([[x + w * 0.05, y], [x + w / 2, y], [x + w * 0.22, y + L * 0.62], [x + sw * 0.25 + w * 0.05, y + L]], cs));
+}
+// polygon horizontal extent at height y (for laying shingle rows inside a silhouette)
+function spanAt(poly, y) {
+  let lo = 1e9, hi = -1e9;
+  for (let i = 0; i < poly.length; i++) { const [x0, y0] = poly[i], [x1, y1] = poly[(i + 1) % poly.length]; if ((y0 <= y && y1 >= y) || (y1 <= y && y0 >= y)) { if (y1 === y0) continue; const x = x0 + (y - y0) / (y1 - y0) * (x1 - x0); lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+  return [lo, hi];
+}
+// furred limb segment along +x: straight top edge, jagged shaggy underside, hard shadow facet
+function furSeg(L, w0, w1, c, cs, cl, seed) {
+  const r = rng(seed); const bot = [];
+  const n = Math.max(2, Math.round(L / 22));
+  for (let i = n; i >= 0; i--) { const u = i / n, w = lerp(w0, w1, u) / 2; bot.push([L * u, w]); if (i > 0) bot.push([L * (u - 0.5 / n) + 4, w + 8 + r() * 12]); }
+  let s = PS([[0, -w0 / 2], [L, -w1 / 2]].concat(bot), c);
+  s += PS([[0, w0 * 0.08], [L, w1 * 0.08]].concat(bot), cs);
+  if (cl) s += P([[0, -w0 / 2], [L, -w1 / 2], [L, -w1 / 2 + 4], [0, -w0 / 2 + 5]], cl);
+  return s;
+}
+function hookClaws(p, k = 1) {
+  // palm slab + 5 long hooked claws (two-facet curved blades) pointing along +x
+  let s = PS([[0, -20], [44, -16], [52, 16], [-4, 20]], shade(p.hide, k)) + PS([[0, 4], [52, 8], [52, 16], [-4, 20]], shade(p.hide2, k));
+  for (let i = 0; i < 5; i++) {
+    const y = -16 + i * 8, L = 58 - Math.abs(i - 2) * 9;
+    s += PS([[44, y], [44 + L * 0.6, y + 2], [44 + L, y + 14], [44 + L * 0.55, y + 7], [46, y + 6]], shade(p.claw, k)) + P([[44 + L * 0.6, y + 2], [44 + L, y + 14], [44 + L * 0.7, y + 6]], shade(p.claw, k * 0.75));
+  }
+  return s;
+}
 function weepingMother(o) {
-  const p = palK(WM, o.k ?? 1), t = o.t, br = Math.sin(t * 1.9), sway = (o.sway ?? 1) * Math.sin(t * 0.9) * 6;
+  const p = palK(WM, o.k ?? 1), t = o.t, br = Math.sin(t * 1.9), sway = (o.sway ?? 1) * Math.sin(t * 0.9) * 5;
   let s = '';
-  const legP = { c: p.fur2, cs: shade(p.fur2, 0.7), cl: null }, legN = { c: p.fur, cs: p.fur2, cl: p.fur3 };
-  // far hind leg + far forelimb
-  s += T(150, -300, 0, chain([{ L: 150, w0: 70, w1: 50 }, { L: 140, w0: 48, w1: 34 }], [100, -30], legP, PS([[0, -16], [36, -6], [40, 14], [-6, 18]], p.fur2)));
-  const farArm = ik2(70 - 30 + sway * 0.3, 360, 200, 190, -1);
-  s += T(30, -430 + sway * 0.2, 0, chain([{ L: 200, w0: 76, w1: 54 }, { L: 190, w0: 54, w1: 38 }], farArm, legP, T(0, 0, -farArm[0] - farArm[1] + 100, claws(p, 0.7))));
-  // torso (breathing) + hide strips
-  const by = 1 + 0.02 * br;
-  const Tp = (x, y) => [x + sway * (1 + y / 600) * -1, -300 + (y + 300) * by];
-  const torso = [Tp(-140, -430), Tp(-70, -515), Tp(40, -548), Tp(135, -505), Tp(195, -405), Tp(205, -300), Tp(150, -228), Tp(60, -200), Tp(-40, -232), Tp(-112, -300), Tp(-152, -380)];
-  s += furStrips([Tp(-100, -300), Tp(-60, -260), Tp(-20, -236), Tp(30, -214), Tp(80, -206), Tp(130, -226), Tp(180, -270), Tp(200, -330)], 55, p.fur2, p.fur, t, 5);
-  s += PS(torso, p.fur);
-  s += PS([Tp(-70, -515), Tp(40, -548), Tp(135, -505), Tp(150, -450), Tp(40, -470), Tp(-40, -455)], p.fur3);
-  s += PS([Tp(195, -405), Tp(205, -300), Tp(150, -228), Tp(60, -200), Tp(90, -280), Tp(150, -340)], p.fur2);
-  s += PS([Tp(-20, -400), Tp(50, -395), Tp(40, -380), Tp(-15, -384)], p.fur2) + PS([Tp(-10, -360), Tp(60, -352), Tp(50, -338), Tp(-5, -344)], p.fur2) + PS([Tp(0, -320), Tp(70, -312), Tp(60, -300), Tp(5, -304)], p.fur2); // ribs under hide
-  s += furStrips([Tp(-60, -510), Tp(0, -540), Tp(60, -545), Tp(110, -520), Tp(160, -470), Tp(190, -420)], 40, p.fur2, p.fur3, t + 1, 7, 3);
-  { let cr = ''; const pts = [Tp(-140, -430), Tp(-70, -515), Tp(40, -548), Tp(135, -505), Tp(195, -405), Tp(205, -300)];
-    const rr = rng(31);
-    for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < 4; j++) { const u = (j + rr()) / 4, x = lerp(pts[i][0], pts[i + 1][0], u), y = lerp(pts[i][1], pts[i + 1][1], u), L = 22 + rr() * 26, sw = 3 * Math.sin(t * 1.8 + i + j);
-      cr += PS([[x - 9, y + 6], [x + 9, y + 6], [x + 14 + sw, y - L * 0.4 + 10], [x + 22 + sw, y - L * 0.2]], j % 2 ? p.fur : p.fur3); }
-    s += cr; }
-  // fungus: hump + chest (quiver)
-  const q = i => 1 + 0.03 * Math.sin(t * 3 + i);
-  [[-20, -548, 26], [25, -560, 34], [70, -545, 28], [110, -522, 24], [-55, -525, 20], [140, -492, 18]].forEach(([x, y, w], i) => { const [X, Y] = Tp(x, y); s += shelf(X, Y, w, p, q(i), (i % 3 - 1) * 8); });
-  [[-95, -330, 22], [-70, -300, 26], [-100, -290, 18], [-60, -268, 20], [-85, -255, 16], [-40, -295, 15]].forEach(([x, y, w], i) => { const [X, Y] = Tp(x, y); s += shelf(X, Y, w, p, q(i + 6), -12 + i * 5); });
-  // near hind leg
-  s += T(80, -275, 0, chain([{ L: 140, w0: 74, w1: 54 }, { L: 140, w0: 52, w1: 36 }], [98, -22], legN, PS([[0, -18], [40, -8], [44, 16], [-6, 20]], p.fur) + claws(p, 0.6, 0)));
-  // head (upper-left), neck pivot; jaw splits into three segments
-  const hx = -205 - sway * 1.2, hy = -405;
-  s += PS([Tp(-140, -440), Tp(-110, -380), [hx + 40, hy + 60], [hx + 30, hy - 50]], p.fur);
-  s += piv(-150, -430, -(o.headUp || 0), T(hx, hy, 0, motherHead(o, p)));
-  // near forelimb (reach/step)
+  const body = (x, y) => [x + sway * (1 - y / 500), 300 + (y - 300) * (1 + 0.018 * br * (y < 300 ? 1 : 0))];
+  // --- far hind leg + far forelimb (darker) ---
+  const legF = { c: p.hide2, cs: shade(p.hide2, 0.75), cl: null };
+  s += T(400, 262, 0, T(0, 0, 95, furSeg(122, 70, 52, legF.c, legF.cs, null, 3) + T(122, 0, -8, furSeg(110, 50, 36, legF.c, legF.cs, null, 4) + T(110, 0, -85, PS([[0, -16], [30, -10], [34, 14], [-6, 16]], p.hide2)))));
+  const farS = body(300, 205), farW = [218 + sway * 0.3, 440];
+  const fa = ik2(farW[0] - farS[0], farW[1] - farS[1], 128, 122, -1);
+  s += T(farS[0], farS[1], 0, T(0, 0, fa[0], furSeg(128, 80, 58, legF.c, legF.cs, null, 5) + T(128, 0, fa[1], furSeg(122, 56, 40, legF.c, legF.cs, null, 6) + T(122, 0, 92 - fa[0] - fa[1], hookClaws(p, 0.68)))));
+  // --- torso silhouette: hump highest at the shoulders, emaciated tucked belly ---
+  const torso = [[168, 122], [215, 52], [288, 10], [360, 36], [420, 86], [468, 148], [500, 228], [496, 300], [462, 332], [420, 312], [372, 298], [300, 292], [250, 272], [212, 232], [170, 200]].map(([x, y]) => body(x, y));
+  // hanging strips under the belly / chest / rump (drawn behind the torso edge)
+  const hr = rng(41);
+  for (let i = 0; i < 12; i++) { const u = (i + 0.5) / 12, x = lerp(215, 470, u), y = (i < 3 ? lerp(232, 272, i / 3) : (i < 9 ? 292 + 6 * Math.sin(i) : 312)) - 4; const [X, Y] = body(x, y); s += hideStrip(X, Y, 50 + hr() * 50, 20 + hr() * 12, i % 2 ? p.hide2 : p.hide, shade(p.hide2, 0.8), t, i * 1.3, 4 + hr() * 3); }
+  s += PS(torso, p.hide);
+  [[400, 74], [440, 110], [470, 150], [488, 196], [498, 240], [494, 280]].forEach(([x, y], i) => { const [X, Y] = body(x - 14, y); s += hideStrip(X, Y, 60 + i * 6, 30, i % 2 ? p.hide3 : p.hide, p.hide2, t, i * 2.1, 4, -14); });
+  s += PS([[215, 52], [288, 10], [360, 36], [420, 86], [380, 104], [300, 76], [238, 96]].map(([x, y]) => body(x, y)), p.hide3);
+  s += PS([[288, 10], [360, 36], [330, 52], [280, 40]].map(([x, y]) => body(x, y)), p.hideL);
+  s += PS([[468, 148], [500, 228], [496, 300], [462, 332], [440, 250]].map(([x, y]) => body(x, y)), p.hide2);
+  // matted shingles: rows of jagged strips layered over the body, each on its own pivot
+  for (let row = 0; row < 6; row++) {
+    const y = 40 + row * 40; const [lo, hi] = spanAt(torso, body(0, y)[1]);
+    if (!(hi > lo)) continue;
+    for (let x = lo + 12 + (row % 2) * 15; x < hi - 10; x += 28 + hr() * 12) {
+      const L = 54 + hr() * 40 + row * 4, c = [p.hide3, p.hide, p.hide2, p.hideL][(row + Math.floor(x / 26)) % 4 === 3 && hr() > 0.6 ? 3 : (row + Math.floor(x / 26)) % 3];
+      s += hideStrip(x, body(0, y)[1] + (hr() - 0.5) * 16, L, 24 + hr() * 14, c, shade(c, 0.7), t, x * 0.05 + row, 3, -8 + hr() * 26);
+    }
+  }
+  // fungus: hump crown and chest cluster (quiver)
+  const q = i => 1 + 0.035 * Math.sin(t * 3 + i);
+  [[250, 40, 22], [292, 14, 30], [330, 26, 26], [370, 46, 24], [404, 70, 20], [310, 42, 18], [270, 56, 16], [350, 64, 15]].forEach(([x, y, w], i) => { const [X, Y] = body(x, y); s += shelf(X, Y, w, p, q(i), (i % 3 - 1) * 10); });
+  [[236, 196, 22], [258, 214, 26], [230, 226, 20], [262, 240, 22], [240, 256, 18], [266, 266, 16], [222, 246, 14], [284, 226, 15]].forEach(([x, y, w], i) => { const [X, Y] = body(x, y); s += shelf(X, Y, w, p, q(i + 8), -14 + (i % 4) * 9); });
+  // --- near hind leg ---
+  const legN = { c: p.hide, cs: p.hide2, cl: p.hide3 };
+  s += T(452, 254, 0, T(0, 0, 78, furSeg(130, 86, 60, legN.c, legN.cs, legN.cl, 7) + T(130, 0, 22, furSeg(118, 58, 40, legN.c, legN.cs, legN.cl, 8) + T(118, 0, -100, PS([[0, -18], [38, -10], [42, 16], [-6, 18]], p.hide) + hookClaws(p, 0.85)))));
+  // --- neck + head (wedge skull, long muzzle, three-segment jaw) ---
+  s += PS([[160, 110], [215, 92], [236, 200], [178, 196]].map(([x, y]) => body(x, y)), p.hide);
+  const [hx, hy] = body(172, 120);
+  s += piv(hx, hy, -(o.headUp || 0), T(hx, hy, 0, T(-172, -120, 0, motherHead(o, p, t)), 1.3, 1.3));
+  // --- near forelimb: ~1.4x hind length, three joints, lumbering step ---
   const st = o.step || 0;
-  const wx = -50 - 40 * st + sway * 0.5, wy = 370 - 26 * Math.sin(Math.PI * clamp(st)) * (st < 1 ? 1 : 0);
-  const na = ik2(wx, wy, 210, 200, -1);
-  s += T(-120, -415 + sway * 0.2, 0, chain([{ L: 210, w0: 84, w1: 58, deco: furStrips([[60, 20], [110, 18], [150, 16]], 30, p.fur2, p.fur, t, 9, 3) }, { L: 200, w0: 58, w1: 40 }], na, legN, T(0, 0, -na[0] - na[1] + 98, claws(p, 1))));
-  return s;
+  const nearS = body(206, 186);
+  const wx = 92 - 34 * st + sway * 0.4, wy = 442 - 30 * Math.sin(Math.PI * clamp(st));
+  const na = ik2(wx - nearS[0], wy - nearS[1], 140, 134, -1);
+  s += T(nearS[0], nearS[1], 0, T(0, 0, na[0], furSeg(140, 92, 64, legN.c, legN.cs, legN.cl, 9) + T(140, 0, na[1], furSeg(134, 62, 44, legN.c, legN.cs, legN.cl, 10) + T(134, 0, 96 - na[0] - na[1] + 12 * Math.sin(Math.PI * clamp(st)), hookClaws(p, 1)))));
+  return T(-300 * 1.1, -500 * 1.1, 0, s, 1.1, 1.1);
 }
-function claws(p, k = 1, down = 1) {
-  let s = PS([[0, -18], [40, -12], [46, 14], [-4, 18]], shade(p.fur, k)) + PS([[0, 4], [46, 6], [46, 14], [-4, 18]], shade(p.fur2, k));
-  for (let i = 0; i < 5; i++) { const y = -14 + i * 7.5; s += PS([[40, y], [92 - Math.abs(i - 2) * 8, y + 10 + i], [44, y + 5]], shade(p.bone, k * 0.95)); }
-  return s;
-}
-function motherHead(o, p) {
-  const sp = o.split || 0;
-  let s = '';
-  // mane / back of skull + ears
-  s += PS([[-30, -92], [60, -84], [96, -20], [80, 54], [20, 66], [-70, 40], [-60, -40]], p.fur2);
-  s += PS([[-46, -70], [-36, -116], [-14, -76]], p.fur) + PS([[26, -80], [48, -116], [62, -72]], p.fur) + PS([[-40, -76], [-34, -104], [-22, -78]], p.fur3);
-  // brow + face planes
-  s += PS([[-78, -56], [44, -64], [62, -10], [-86, -4]], p.fur);
-  s += PS([[10, -62], [44, -64], [62, -10], [20, -8]], p.fur2);
-  s += PS([[-78, -56], [-20, -70], [10, -62], [-70, -44]], p.fur3);
-  // mouth cavity (opens with the split)
-  const cav = [[-92, 40], [30, 36], [36 + 18 * sp, 50 + 60 * sp], [-20, 64 + 92 * sp], [-98 - 18 * sp, 52 + 60 * sp]];
-  s += PS(cav, p.mouth) + PS([[-60, 46], [0, 44], [-14, 50 + 70 * sp], [-50, 52 + 70 * sp]], p.mouth2, `opacity="${(0.4 + 0.6 * sp).toFixed(2)}"`);
-  // lower jaw: three segments (left, centre, right) splaying apart
-  const fangU = (x, y, L) => PS([[x - 4, y], [x + 4, y], [x + 1, y - L]], p.bone);
-  let jl = PS([[-96, 40], [-56, 46], [-62, 98], [-94, 90]], p.muzzle2) + PS([[-96, 40], [-80, 44], [-90, 88], [-94, 90]], p.fur2) + fangU(-86, 46, 22) + fangU(-70, 48, 16) + fangU(-62, 50, 12);
-  let jc = PS([[-56, 46], [-20, 46], [-26, 100], [-50, 100]], p.muzzle) + fangU(-46, 50, 12) + fangU(-32, 50, 12);
-  let jr = PS([[-20, 46], [30, 38], [26, 88], [-16, 96]], p.muzzle2) + PS([[30, 38], [26, 88], [12, 92], [16, 44]], p.fur2) + fangU(-8, 48, 14) + fangU(10, 44, 20);
-  s += piv(-92, 42, 34 * sp, jl) + T(0, 26 * sp, 0, jc) + piv(28, 40, -30 * sp, jr);
-  // muzzle (upper jaw) with long upper fangs
-  s += PS([[-88, -6], [34, -10], [28, 42], [-30, 48], [-96, 42]], p.muzzle);
-  s += PS([[0, -9], [34, -10], [28, 42], [4, 46]], p.muzzle2);
-  s += PS([[-62, 14], [-34, 10], [-28, 26], [-58, 30]], p.nose);
-  const fangD = (x, y, L) => PS([[x - 4, y], [x + 4, y], [x + 1, y + L]], p.bone);
-  s += fangD(-86, 42, 30) + fangD(-70, 46, 18) + fangD(-50, 47, 12) + fangD(-10, 46, 14) + fangD(16, 42, 28);
-  // pale eyes under the heavy brow
-  s += PS([[-58, -28], [-44, -34], [-34, -26], [-46, -22]], p.eye) + PS([[2, -30], [14, -36], [24, -28], [12, -24]], p.eye);
-  s += `<circle cx="-46" cy="-28" r="9" fill="#efe0a0" opacity="0.45" filter="url(#blur8)"/><circle cx="13" cy="-30" r="9" fill="#efe0a0" opacity="0.45" filter="url(#blur8)"/>`;
-  // tear-like wet streaks (she "weeps")
-  s += P([[-46, -20], [-43, -20], [-48, 6], [-51, 6]], '#9fa8a8', `opacity="${(0.3 + 0.5 * sp).toFixed(2)}"`);
+function motherHead(o, p, t) {
+  const sp = o.split || 0; let s = '';
+  // mane behind the skull
+  s += PS([[146, 58], [204, 66], [226, 120], [206, 176], [156, 170], [124, 122]], p.hide2);
+  const r = rng(61); for (let i = 0; i < 7; i++) { const a = -1.2 + i * 0.45, x = 175 + Math.cos(a) * 52, y = 115 + Math.sin(a) * 58; s += hideStrip(x, y, 20 + r() * 18, 16, p.hide, p.hide2, t, i, 2); }
+  // ears
+  s += PS([[116, 72], [108, 44], [132, 62]], p.hide) + PS([[166, 58], [182, 36], [190, 66]], p.hide) + PS([[114, 64], [110, 50], [124, 62]], p.hide3);
+  // mouth cavity, grows with the split
+  s += PS([[84, 120], [152, 118], [158, 150 + 40 * sp], [128, 168 + 64 * sp], [92, 160 + 56 * sp]], p.mouth) + PS([[98, 126], [146, 124], [128, 150 + 50 * sp], [104, 148 + 44 * sp]], p.mouth2, `opacity="${(0.5 + 0.5 * sp).toFixed(2)}"`);
+  // lower jaw: three segments splaying apart (near, centre, far), each with upward fangs
+  const fu = (x, y, L) => PS([[x - 3, y], [x + 3, y], [x + 1, y - L]], p.bone);
+  const jA = PS([[86, 134], [112, 136], [110, 176], [92, 172]], p.skull2) + fu(92, 136, 22) + fu(104, 137, 14);
+  const jB = PS([[112, 136], [138, 136], [136, 182], [116, 184]], p.skull2) + fu(118, 138, 12) + fu(130, 138, 16);
+  const jC = PS([[138, 134], [158, 128], [160, 166], [140, 178]], p.skull2) + fu(146, 134, 18);
+  s += piv(112, 130, 30 * sp, jA) + T(0, 34 * sp, 0, jB) + piv(150, 128, -24 * sp, jC);
+  // skull: brow plane, wedge muzzle, shadow facet
+  s += PS([[104, 70], [170, 58], [196, 86], [178, 110], [150, 120], [114, 104], [98, 90]], p.skull);
+  s += PS([[170, 58], [196, 86], [178, 110], [158, 96]], p.skull2);
+  s += PS([[98, 88], [150, 94], [152, 120], [106, 130], [76, 126], [68, 108]], p.muzzle) + PS([[84, 120], [110, 126], [152, 120], [150, 110], [100, 114]], p.skull2);
+  s += PS([[66, 104], [80, 100], [84, 112], [70, 116]], p.nose);
+  // heavy brow wedges, pale eyes with glow
+  s += PS([[112, 80], [138, 76], [136, 82], [114, 86]], p.hide2) + PS([[150, 74], [170, 72], [168, 78], [152, 80]], p.hide2);
+  s += PS([[118, 88], [126, 84], [134, 88], [126, 92]], p.eye) + PS([[152, 82], [160, 79], [166, 83], [159, 86]], p.eye);
+  s += `<circle cx="126" cy="88" r="8" fill="#efe0a0" opacity="${(0.35 + 0.35 * sp).toFixed(2)}" filter="url(#blur8)"/><circle cx="159" cy="83" r="7" fill="#efe0a0" opacity="${(0.3 + 0.3 * sp).toFixed(2)}" filter="url(#blur8)"/>`;
+  // upper fangs hanging from the muzzle
+  const fd = (x, y, L) => PS([[x - 3.5, y], [x + 3.5, y], [x + 1, y + L]], p.bone);
+  s += fd(88, 118, 36) + fd(100, 122, 20) + fd(114, 124, 16) + fd(132, 122, 22) + fd(148, 118, 38);
+  s += P([[124, 92], [127, 92], [122, 116], [119, 116]], '#9fa8a8', `opacity="${(0.25 + 0.5 * sp).toFixed(2)}"`);
   return s;
 }
 
@@ -233,12 +270,20 @@ function widowLeg(side, i, flex, t, p) {
   const base = [-45, -15, 0, 28][i], k1 = [-50, -55, 50, 42][i], k2 = [15, -20, 30, 30][i];
   const lag = Math.sin(t * 2.0 - i * 0.6) * 3;  // follow-through
   const a0 = base + flex * [18, 16, -14, -18][i] + lag, a1 = k1 * (1 + 0.45 * flex), a2 = k2 * (1 + 0.5 * flex) + lag * 0.6;
-  const thorn = (L, w) => PS([[L * 0.45, -w / 2], [L * 0.52, -w / 2 - 9], [L * 0.58, -w / 2]], p.leg) + PS([[L * 0.75, w / 2], [L * 0.8, w / 2 + 7], [L * 0.86, w / 2]], p.legS);
-  const segs = [{ L: 140, w0: 22, w1: 15, deco: thorn(140, 18) }, { L: 165, w0: 15, w1: 11, deco: thorn(165, 13) }, { L: 140, w0: 11, w1: 4 }];
+  const thorn = (L, w) => PS([[L * 0.38, -w / 2], [L * 0.46, -w / 2 - 12], [L * 0.52, -w / 2]], p.leg) + PS([[L * 0.7, w / 2], [L * 0.78, w / 2 + 10], [L * 0.84, w / 2]], p.legS);
+  // branch-like segment: 6-sided taper with a bulge, bark facets, lit top edge
+  const branch = (L, w0, w1, seed) => { const r = rng(seed + i * 7); const bw = lerp(w0, w1, 0.35) * 1.15;
+    let o = PS([[0, -w0 / 2], [L * 0.35, -bw / 2], [L, -w1 / 2], [L, w1 / 2], [L * 0.6, bw * 0.5], [0, w0 / 2]], p.leg);
+    o += PS([[0, w0 * 0.1], [L * 0.6, bw * 0.1], [L, w1 * 0.1], [L, w1 / 2], [L * 0.6, bw * 0.5], [0, w0 / 2]], p.legS);
+    o += P([[0, -w0 / 2], [L * 0.35, -bw / 2], [L, -w1 / 2], [L, -w1 / 2 + 3], [L * 0.35, -bw / 2 + 4], [0, -w0 / 2 + 4]], p.legL);
+    for (let j = 0; j < 3; j++) { const u = 0.2 + r() * 0.6, x = L * u, w = lerp(w0, w1, u) / 2; o += P([[x, -w * 0.5], [x + 10, -w * 0.3], [x + 4, w * 0.1]], p.legS, 'opacity="0.6"'); }
+    return o + thorn(L, (w0 + w1) / 2); };
+  const segs = [{ L: 140, w0: 30, w1: 21 }, { L: 165, w0: 21, w1: 14 }, { L: 140, w0: 14, w1: 5 }];
   const tip = PS([[0, -3], [26, 4], [0, 3]], p.legS);
-  const pal = { c: p.leg, cs: p.legS, cl: p.legL, j: p.knob };
+  const angs = [a0, a1, a2];
+  const build = j => j >= 3 ? tip : T(0, 0, angs[j], PS(facetEll(0, 0, segs[j].w0 * 0.62, segs[j].w0 * 0.62, 6, 0.4), p.knob) + branch(segs[j].L, segs[j].w0, segs[j].w1, j) + T(segs[j].L, 0, 0, build(j + 1)));
   const ax = [0, 6, 8, 4][i], ay = [-24, -8, 8, 22][i];
-  return T(side * (14 + ax), ay, 0, chain(segs, [a0, a1, a2], pal, tip), side, 1);
+  return T(side * (14 + ax), ay, 0, build(0), side, 1);
 }
 function lanternWidow(o) {
   const p = palK(LW, o.k ?? 1), t = o.t, fl = o.flex || 0, pu = o.pulse ?? 0.5;
@@ -303,9 +348,14 @@ const SK = {
   jawA: [[-24, 24], [-116, 62], [-118, 70], [-36, 40], [0, 28]],
   jawB: [[-28, 28], [-96, 68], [-98, 76], [-36, 44], [2, 30]],
 };
+// mid key pose (authored between side and 3/4: snout swings in and shortens, cranium widens)
+SK.craniumM = [[18, -9], [-11, -28], [-53, -24], [-67, 1], [-32, 25], [16, 13]];
+SK.snoutM = [[-58, -9], [-110, 38], [-122, 58], [-110, 67], [-70, 46], [-38, 28]];
+SK.jawM = [[-26, 26], [-106, 66], [-108, 74], [-36, 42], [1, 29]];
+function morph3(A, M, B, k) { return k < 0.5 ? lerpPts(A, M, ease(k * 2)) : lerpPts(M, B, ease(k * 2 - 1)); }
 function stagSkull(p, turn, eye) {
   const k = turn; let s = '';
-  const cr = lerpPts(SK.craniumA, SK.craniumB, k), sn = lerpPts(SK.snoutA, SK.snoutB, k), jw = lerpPts(SK.jawA, SK.jawB, k);
+  const cr = morph3(SK.craniumA, SK.craniumM, SK.craniumB, k), sn = morph3(SK.snoutA, SK.snoutM, SK.snoutB, k), jw = morph3(SK.jawA, SK.jawM, SK.jawB, k);
   s += PS(jw, p.bone3);
   s += PS(cr, p.bone) + PS([cr[0], cr[5], cr[4], [lerp(-8, -14, k), 0]], p.bone2);
   s += PS(sn, p.bone) + PS([sn[0], sn[5], sn[4], sn[3], [lerp(-90, -76, k), lerp(40, 46, k)]], p.bone2);
@@ -340,16 +390,17 @@ function hollowStag(o) {
     const [a1, a2] = ik2(cx, cy, L.front ? 150 : 158, L.front ? 150 : 170, L.front ? -1 : 1);
     const ca = Math.atan2(hoofY - cy, hoofX - cx) * DEG;
     const hoof = PS([[-4, -7], [16, -9], [20, 7], [-6, 7]], p.hoof);
-    const leg = T(L.hx, L.hy, 0, chain([{ L: L.front ? 150 : 158, w0: L.front ? 34 : 52, w1: 20 }, { L: L.front ? 150 : 170, w0: 20, w1: 13 }], [a1, a2], lp,
+    const leg = T(L.hx, L.hy, 0, chain([{ L: L.front ? 150 : 158, w0: L.front ? 66 : 96, w1: 30 }, { L: L.front ? 150 : 170, w0: 28, w1: 15 }], [a1, a2], lp,
       T(0, 0, ca - a1 - a2, seg3(cannon, 13, 10, lp.c, lp.cs, lp.cl) + PS(facetEll(0, 0, 9, 9, 6), lp.j) + T(cannon, 0, -ca + 0, hoof))));
     if (L.far) far += leg; else near += leg;
   }
   const hr = rng(93);
-  const strip = (x, y, L, w, c, ph) => { const sw = 5 * Math.sin(t * 1.5 + ph); return PS([[x - w / 2, y], [x + w / 2, y - 2], [x + w * 0.3 + sw, y + L * 0.7], [x + sw * 1.3, y + L], [x - w * 0.2 + sw * 0.8, y + L * 0.75]], c); };
+  // torn fibrous hide strip on its own root pivot: two tones plus a fibre line
+  const strip = (x, y, L, w, c, ph) => { const sw = 5 * Math.sin(t * 1.5 + ph); return piv(x, y, sw * 0.8, PS([[x - w / 2, y], [x + w / 2, y - 2], [x + w * 0.3, y + L * 0.7], [x + w * 0.05, y + L], [x - w * 0.2, y + L * 0.6], [x - w * 0.35, y + L * 0.8]], c) + P([[x + w * 0.1, y], [x + w / 2, y - 2], [x + w * 0.3, y + L * 0.7], [x + w * 0.05, y + L]], shade(c, 0.72)) + P([[x - 1, y + 4], [x + 1, y + 4], [x - w * 0.1, y + L * 0.75]], shade(c, 1.2), 'opacity="0.6"')); };
   // ---- torso: dark under-hide, hollow ribcage with amber glow, torn hide strips ----
   const bb = 1 + 0.025 * br;
   const Bp = (x, y) => [x, -420 + (y + 420) * bb];
-  body += PS([Bp(-170, -472), Bp(-60, -494), Bp(60, -484), Bp(150, -464), Bp(176, -404), Bp(130, -352), Bp(40, -330), Bp(-60, -334), Bp(-146, -358), Bp(-182, -420)], p.hide2);
+  body += PS([Bp(-180, -484), Bp(-60, -508), Bp(60, -494), Bp(160, -470), Bp(190, -396), Bp(150, -330), Bp(40, -300), Bp(-60, -286), Bp(-160, -300), Bp(-200, -400)], p.hide2);
   // ribcage cavity
   body += `<ellipse cx="-56" cy="-392" rx="${f1(70 + 6 * br)}" ry="52" fill="#e0a32a" opacity="${(0.45 + 0.15 * Math.sin(t * 3.1)).toFixed(2)}" filter="url(#blur20)"/>`;
   body += PS([Bp(-118, -440), Bp(10, -446), Bp(20, -350), Bp(-110, -350)], p.cav);
@@ -358,9 +409,11 @@ function hollowStag(o) {
   for (let i = 0; i < 4; i++) { const x = -104 + i * 32, c = 16 + i * 3; body += PS([Bp(x, -446), Bp(x + 6, -446), Bp(x + 6 + c, -402), Bp(x + 3 + c * 0.6, -356), Bp(x - 2 + c * 0.6, -358), Bp(x + c - 1, -402)], i % 2 ? p.bone3 : p.bone2); }
   for (let i = 0; i < 4; i++) body += strip(-112 + i * 30, -446, 26 + i * 6, 16, i % 2 ? p.hideM : p.hide, i + 20);
   // hide strips (layered, swaying) on back, rump and belly
-  for (let i = 0; i < 12; i++) { const x = 20 + i * 13 - (i > 8 ? 30 : 0), y = -484 + i * 4; body += strip(x, y, 70 + hr() * 70, 14 + hr() * 8, hr() > .45 ? p.hideL : p.hideM, i); }
+  for (let i = 0; i < 14; i++) { const x = 16 + i * 12, y = -486 + i * 3; body += strip(x, y, 80 + hr() * 80, 18 + hr() * 10, hr() > .45 ? p.hideL : p.hideM, i); }
+  for (let i = 0; i < 8; i++) { const x = 30 + i * 18, y = -440 + (i % 2) * 10; body += strip(x, y, 60 + hr() * 50, 16 + hr() * 8, i % 2 ? p.hideM : p.hide, i + 30); }
   for (let i = 0; i < 6; i++) { const x = -160 + i * 14; body += strip(x, -474, 40 + hr() * 30, 14, hr() > .5 ? p.hideL : p.hideM, i + 3); }
-  for (let i = 0; i < 7; i++) { const x = -110 + i * 36; body += strip(x, -346, 30 + hr() * 30, 12, i % 2 ? p.hideM : p.hide, i + 7); }
+  for (let i = 0; i < 10; i++) { const x = -170 + i * 34; body += strip(x, -310 + Math.abs(i - 4) * 5, 50 + hr() * 50, 22, i % 2 ? p.hideM : p.hide, i + 7); }
+  for (let i = 0; i < 6; i++) { const x = -200 + i * 14; body += strip(x, -420 + i * 14, 70 + hr() * 40, 22, i % 2 ? p.hideL : p.hideM, i + 40); }
   // fibrous tendrils along the back
   for (let i = 0; i < 5; i++) {
     const x = -40 + i * 38, rr = rng(200 + i), a0 = -120 + rr() * 50, sw = 6 * Math.sin(t * 1.2 + i);
@@ -368,8 +421,8 @@ function hollowStag(o) {
   }
   // ---- neck + skull + antlers (head turn in-betweens two authored skull poses) ----
   const nod = Math.sin(t * 1.3) * 2;
-  let neck = PS([[-140, -470], [-188, -480], [-232, -600], [-206, -622], [-160, -560], [-128, -420]], p.hide2);
-  for (let i = 0; i < 6; i++) neck += strip(-150 - i * 13, -520 - i * 16, 40 + i * 4, 12, i % 2 ? p.hideL : p.hideM, i + 11);
+  let neck = PS([[-130, -480], [-200, -500], [-240, -600], [-196, -628], [-150, -570], [-110, -420]], p.hide2);
+  for (let i = 0; i < 9; i++) neck += strip(-140 - i * 10, -500 - i * 13, 50 + (i % 3) * 14, 20, i % 2 ? p.hideL : p.hideM, i + 11);
   const ant = antler(p, 5, 1 - 0.35 * turn, t) ;
   const ant2 = antler(p, 8, -(0.55 + 0.4 * turn), t);
   const head = T(0, 0, 0, T(-6, -22, 0, ant2) + stagSkull(p, turn, o.eye ?? turn) + T(-10, -24, 0, ant), 1.3, 1.3);

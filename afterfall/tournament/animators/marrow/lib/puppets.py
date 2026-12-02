@@ -111,275 +111,423 @@ def limb_shapes(p, bone, L, w0, w1, base, dark, z, light=None, alpha=1.0, spikes
         p.shape(bone, [(L * u - 3, s * w * 0.4), (L * u + 4, s * w * 0.4), (L * u + h * 0.6, s * (w * 0.4 + h))], dark, z + 0.003, alpha)
 
 
-# ================================================================= THE GLASSBACK
-def build_glassback():
-    p = Puppet()
-    rng = np.random.default_rng(3)
-    base, dark, lite = hexc('#4b4d50'), hexc('#303236'), hexc('#6a6e72')
-    belly, belly_d = hexc('#6a5444'), hexc('#4a3a30')
-    glass, glass_l, glass_d = hexc('#93a3aa'), hexc('#d6e2e6'), hexc('#55646c')
-    p.bone('pelvis', None, 0, 0)
-    p.bone('chest', 'pelvis', -170, -6)
-    p.bone('neck', 'chest', -150, -18)
-    p.bone('head', 'neck', -88, -4)
-    p.bone('jaw', 'head', -18, 14)
-    p.bone('tongue', 'jaw', -104, -6)
-    tails = []
-    prev, x0 = 'pelvis', 60
-    for i, L in enumerate((80, 75, 70, 62, 55, 48)):
-        n = f'tail{i}'
-        p.bone(n, prev, x0, -4 if i == 0 else 0, 4)
-        tails.append((n, L))
-        prev, x0 = n, L
-    # legs: (name, parent, x, y)
-    for side, z in (('far', -2.0), ('near', 3.0)):
-        p.bone(f'fu_{side}', 'chest', -80, 30, 0)
-        p.bone(f'fl_{side}', f'fu_{side}', 58, 0, 0)
-        p.bone(f'ff_{side}', f'fl_{side}', 50, 0, 0)
-        p.bone(f'hu_{side}', 'pelvis', -20, 30, 0)
-        p.bone(f'hl_{side}', f'hu_{side}', 64, 0, 0)
-        p.bone(f'hf_{side}', f'hl_{side}', 54, 0, 0)
-        b, d = (shade(base, 0.72), shade(dark, 0.7)) if side == 'far' else (base, dark)
-        for up, lo, ft, L1, L2 in ((f'fu_{side}', f'fl_{side}', f'ff_{side}', 58, 50), (f'hu_{side}', f'hl_{side}', f'hf_{side}', 64, 54)):
-            limb_shapes(p, up, L1, 70, 50, b, d, z, None if side == 'far' else lite)
-            limb_shapes(p, lo, L2, 48, 36, b, d, z + 0.1)
-            # foot: flat pad with 4 hooked pale claws pointing forward (-x in world, foot bone points down)
-            p.shape(ft, [(-6, -22), (8, -26), (14, 18), (2, 22), (-8, 6)], d, z + 0.2)
-            for k in range(4):
-                cx = 6 + k * 0.5
-                cy = -24 + k * 13
-                p.shape(ft, [(cx, cy), (cx + 10, cy - 3), (cx + 22, cy + 10), (cx + 12, cy + 4)], hexc('#cfc6b4') if side == 'near' else hexc('#8a857a'), z + 0.25)
-    # torso: pelvis + chest masses, belly band, scale facets
-    p.shape('pelvis', [(80, -40), (20, -78), (-180, -86), (-180, 66), (-40, 70), (50, 40)], base, 0)
-    p.shape('pelvis', [(-180, 26), (-40, 34), (60, 22), (50, 40), (-40, 70), (-180, 66)], belly, 0.05)
-    p.shape('chest', [(10, -86), (-120, -80), (-170, -48), (-165, 34), (-100, 64), (10, 66)], base, 0)
-    p.shape('chest', [(10, 26), (-100, 32), (-165, 22), (-165, 34), (-100, 64), (10, 66)], belly, 0.05)
-    for bn, x0, x1 in (('pelvis', -175, 50), ('chest', -160, 5)):
-        for row, (ya, yb) in enumerate(((-70, -40), (-40, -10), (-10, 20), (24, 56))):
-            x = x0 + rng.uniform(0, 18)
-            while x < x1:
-                w = rng.uniform(18, 30)
-                y = rng.uniform(ya, ya + 8)
-                hgt = yb - ya - rng.uniform(2, 8)
-                col = mix(dark, base, rng.uniform(0.35, 0.95)) if row < 3 else mix(belly_d, belly, rng.uniform(0, 0.7))
-                p.shape(bn, [(x, y + 4), (x + w * 0.5, y), (x + w, y + 5), (x + w * 0.9, y + hgt), (x + w * 0.1, y + hgt - 2)], col, 0.06)
-                x += w + rng.uniform(1, 4)
-    p.shape('chest', [(-100, -66), (-60, -70), (-20, -72), (-60, -56)], lite, 0.07)
-    for k in range(6):
-        x = -88 + k * 16
-        p.shape('neck', [(x, -40 + k * 2), (x + 14, -44 + k * 2), (x + 13, -16), (x + 1, -14)], mix(dark, base, rng.uniform(0.35, 0.9)), 0.215)
-        p.shape('neck', [(x, -12), (x + 14, -14), (x + 13, 12), (x + 1, 12)], mix(dark, base, rng.uniform(0.35, 0.9)), 0.215)
-    # neck + head + jaw
-    p.shape('neck', [(10, -70), (-95, -40), (-96, 34), (10, 56)], base, 0.2)
-    p.shape('neck', [(10, 24), (-96, 16), (-96, 34), (10, 56)], belly, 0.21)
-    p.shape('neck', [(-30, -46), (-80, -34), (-60, -22)], lite, 0.22)
-    p.shape('head', [(8, -42), (-40, -46), (-104, -24), (-128, -4), (-122, 10), (-20, 20), (8, 30)], base, 0.3)
-    p.shape('head', [(-40, -40), (-104, -22), (-126, -4), (-70, -20)], lite, 0.31)
-    p.shape('head', [(-20, 16), (-120, 8), (-110, 14), (-20, 22)], dark, 0.31)
-    p.shape('head', [(-60, -26), (-50, -30), (-44, -22), (-54, -18)], hexc('#161616'), 0.32)
-    p.shape('head', [(-56, -25), (-50, -27), (-47, -22), (-53, -20)], AMBER, 0.33)
-    for k in range(7):   # upper teeth
-        x = -112 + k * 13
-        p.shape('head', [(x, 9), (x + 5, 9), (x + 2, 18)], hexc('#d8ccb4'), 0.34)
-    p.shape('jaw', [(4, -4), (-100, -6), (-110, 2), (-90, 12), (4, 18)], dark, 0.28)
-    p.shape('jaw', [(4, -4), (-100, -6), (-96, 0), (4, 4)], hexc('#3a1a18'), 0.285)
-    for k in range(6):
-        x = -94 + k * 14
-        p.shape('jaw', [(x, -4), (x + 5, -4), (x + 2, -13)], hexc('#d8ccb4'), 0.29)
-    # forked tongue (scaled along x to flick)
-    p.shape('tongue', [(0, -2), (-60, -3), (-74, -12), (-64, -2), (-76, 6), (-60, 2), (0, 3)], hexc('#9a4a52'), 0.27)
-    p.glow('head', -51, -23, 5, AMBER, 1.1, 'eye')
-    p.glow('head', -51, -23, 16, AMBER, 0.35, 'eye')
-    # tail: tapering segments with dark ring facets + spikes
-    w = 92
-    for i, (n, L) in enumerate(tails):
-        w1 = max(10, w * 0.74)
-        p.shape(n, [(0, -w / 2), (L + 4, -w1 / 2), (L + 4, w1 / 2), (0, w / 2)], base, -0.5 + i * 0.01)
-        p.shape(n, [(0, w * 0.1), (L + 4, w1 * 0.1), (L + 4, w1 / 2), (0, w / 2)], dark, -0.49 + i * 0.01)
-        p.shape(n, [(L * 0.45, -w * 0.48), (L * 0.55, -w * 0.48), (L * 0.55, w * 0.48), (L * 0.45, w * 0.48)], dark, -0.48 + i * 0.01)
-        w = w1
-    # crystal plates: translucent fractured facets in irregular rows (biggest over the shoulders)
-    def plate(bn, x, y, h, wd, lean, z):
-        tip = (x + lean, y - h)
-        pts = [(x - wd / 2, y + 6), tip, (x + wd / 2, y + 6)]
-        j = rng.uniform(-0.15, 0.15)
-        p.shape(bn, [(x - wd / 2, y + 6), (x - wd * (0.25 + j), y - h * (0.6 + j)), tip, (x + wd * 0.38, y - h * (0.45 - j)), (x + wd / 2, y + 6)], glass, z, 0.62)
-        p.shape(bn, [(x - wd * (0.25 + j), y - h * (0.6 + j)), tip, (x + wd * 0.02, y - h * 0.1)], glass_l, z + 0.001, 0.55)
-        p.shape(bn, [tip, (x + wd * 0.38, y - h * (0.45 - j)), (x + wd / 2, y + 6), (x + wd * 0.1, y - h * 0.1)], glass_d, z + 0.002, 0.6)
-        # fracture line
-        p.shape(bn, [(x - wd * 0.1, y), (x + lean * 0.5, y - h * 0.55), (x + lean * 0.5 + 2, y - h * 0.55), (x - wd * 0.1 + 2, y)], hexc('#2a3034'), z + 0.0025, 0.5)
-        p.shape(bn, [(x - wd * 0.05, y - h * 0.25), (x + wd * 0.12, y - h * 0.4), (x + wd * 0.1, y - h * 0.1)], AMBER, z + 0.003, 0.35)
-    for bn, row in (('chest', [(-150, -56, 44, 40, 14), (-115, -76, 92, 62, 26), (-60, -84, 120, 76, 34), (-14, -84, 104, 66, 30), (-85, -78, 66, 48, 10), (-35, -80, 60, 40, -8)]),
-                    ('pelvis', [(-150, -84, 112, 72, 30), (-100, -84, 92, 64, 34), (-50, -80, 76, 56, 26), (0, -72, 64, 50, 28), (40, -52, 50, 40, 22), (-125, -84, 60, 40, -10)]),
-                    ('neck', [(-20, -50, 34, 30, 10), (-55, -40, 22, 22, 8)])):
-        for x, y, h, wd, ln in row:
-            plate(bn, x, y, h, wd, ln, 0.4 if bn != 'neck' else 0.35)
-    for i, (n, L) in enumerate(tails):
-        hh = 44 - i * 6
-        plate(n, L * 0.5, -22 + i * 3, hh, 22 - i * 2, 14, -0.3 + i * 0.01)
-    p.shape('tail5', [(40, -6), (78, -30), (60, 4)], glass, -0.2, 0.8)
-    p.shape('tail5', [(44, 2), (80, 14), (58, 8)], glass, -0.2, 0.8)
-    return p.finalize()
-
-
-def pose_glassback(t, walk_until=1.5, raise_t0=1.6, raise_dur=1.0, flick_t=2.4):
-    """stalk walk -> stop -> head raise -> tongue flick; tail sway throughout"""
-    speed = 1.6
-    wk = clamp01(1 - (t - walk_until) / 0.4) if t > walk_until else 1.0
-    ph = t * speed * TAU * 0.5
-    pose = {}
-    for side, off in (('near', 0.0), ('far', math.pi)):
-        a = ph + off
-        b = ph + off + math.pi  # hind diagonal
-        sw_f, sw_h = S(a) * wk, S(b) * wk
-        lift_f, lift_h = max(0, math.cos(a)) * wk, max(0, math.cos(b)) * wk
-        pose[f'fu_{side}'] = 125 + 24 * sw_f
-        pose[f'fl_{side}'] = -70 - 25 * lift_f
-        pose[f'ff_{side}'] = 180 - (pose[f'fu_{side}'] + pose[f'fl_{side}'])
-        pose[f'hu_{side}'] = 50 - 22 * sw_h
-        pose[f'hl_{side}'] = 55 - 28 * lift_h
-        pose[f'hf_{side}'] = 180 - (pose[f'hu_{side}'] + pose[f'hl_{side}'])
-    r = ease_io((t - raise_t0) / raise_dur)
-    bob = 3 * S(ph * 2) * wk
-    pose['pelvis'] = (0.8 * S(ph * 2) * wk, 1, 1, 0, bob)
-    pose['chest'] = -1.5 * r
-    pose['neck'] = 4 * r + 1.5 * S(ph) * wk
-    pose['head'] = (8 * r, 1.3, 1.3)
-    pose['jaw'] = -(6 * ease_io((t - flick_t + 0.15) / 0.2) * (1 - ease_io((t - flick_t - 0.45) / 0.25)))
-    fl = ease_io((t - flick_t) / 0.12) * (1 - ease_io((t - flick_t - 0.3) / 0.15))
-    pose['tongue'] = (S(t * 40) * 6 * fl, 0.15 + 0.85 * fl, 1)
-    for i in range(6):
-        pose[f'tail{i}'] = 5 * S(t * 1.6 - i * 0.7) + (2 if i > 2 else 0)
+# ================================================================= IK + planted-foot gait
+def ik2(p, pose, b1, b2, L1, L2, target, bend=1, ext=()):
+    """2-bone IK in root space: b1,b2 rotate so the end of b2 reaches `target`.
+    ext: [(bone, world_angle_deg)] bones after b2 held at a fixed world angle (feet, cannons, paws).
+    Writes local angles into pose."""
+    T = p.world(pose)
+    par = p.bones[b1][0]
+    Tp = T[par]
+    pa = math.degrees(math.atan2(Tp[1, 0], Tp[0, 0]))
+    hx, hy = T[b1][0, 2], T[b1][1, 2]
+    dx, dy = target[0] - hx, target[1] - hy
+    d = max(1e-3, min(math.hypot(dx, dy), (L1 + L2) * 0.999, ))
+    d = max(d, abs(L1 - L2) + 1e-3)
+    a = math.degrees(math.atan2(dy, dx))
+    c1 = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)
+    th1 = a - bend * math.degrees(math.acos(max(-1, min(1, c1))))
+    kx, ky = hx + L1 * math.cos(math.radians(th1)), hy + L1 * math.sin(math.radians(th1))
+    th2 = math.degrees(math.atan2(target[1] - ky, target[0] - kx))
+    pose[b1] = th1 - pa - p.bones[b1][3]
+    pose[b2] = th2 - th1 - p.bones[b2][3]
+    prev = th2
+    for b, wa in ext:
+        pose[b] = wa - prev - p.bones[b][3]
+        prev = wa
     return pose
 
 
+def gait_foot(s, stride, phase, duty=0.8, lift=20.0):
+    """planted-foot step cycle. s = distance walked (body travels -x). Returns (dx, dy) of the foot
+    relative to its neutral spot under the hip: constant in world space during stance, eased swing."""
+    g = s / stride + phase
+    c = math.floor(g)
+    u = g - c
+    plant = lambda k: stride * (k - phase + duty / 2)
+    if u < duty:
+        x, y = plant(c), 0.0
+    else:
+        k = ease_io((u - duty) / (1 - duty))
+        x = plant(c) + stride * k
+        y = -lift * math.sin(math.pi * k)
+    return -(x - s), y
+
+
+def walk_distance(t, speed, t_stop, stride, ease_t=0.5):
+    """distance walked: constant speed, then eased to a stop on a value where every foot is planted
+    (duty 0.8, phases 0/.25/.5/.75 -> all planted when s/stride = k + 0.02)."""
+    raw = speed * t_stop
+    k = math.floor(raw / stride)
+    s_end = stride * (k + 0.02)
+    if s_end < raw * 0.8:
+        s_end += stride
+    return _wd(t, speed, t_stop, ease_t, s_end)
+
+
+def _wd(t, speed, t_stop, ease_t, s_end):
+    # piecewise: linear up to t1, then quadratic ease-out reaching s_end at t_stop
+    t1 = t_stop - ease_t
+    v = s_end / (t1 + ease_t / 2)
+    if t <= t1:
+        return v * t
+    if t >= t_stop:
+        return s_end
+    u = t - t1
+    return v * t1 + v * u - v * u * u / (2 * ease_t)
+
+
+# ================================================================= shingle hide helper
+def inside(poly, x, y):
+    c = cv2.pointPolygonTest(np.asarray(poly, np.float32).reshape(-1, 1, 2), (float(x), float(y)), False)
+    return c >= 0
+
+
+def shingles(p, bone, region, cols, z, rng, step=(30, 26), length=(34, 64), width=(22, 34), slant=8, alpha=1.0):
+    """matted hide: overlapping jagged strips pointing down, laid in rows over a region polygon"""
+    xs = [q[0] for q in region]; ys = [q[1] for q in region]
+    y = min(ys)
+    row = 0
+    while y < max(ys):
+        x = min(xs) + (row % 2) * step[0] * 0.5
+        while x < max(xs):
+            jx, jy = x + rng.uniform(-6, 6), y + rng.uniform(-5, 5)
+            if inside(region, jx, jy):
+                L = rng.uniform(*length)
+                w = rng.uniform(*width)
+                sl = rng.uniform(-slant, slant)
+                col = cols[int(rng.integers(0, len(cols)))]
+                p.shape(bone, [(jx - w / 2, jy), (jx + w / 2, jy - 3), (jx + w * 0.3 + sl * 0.5, jy + L * 0.6),
+                               (jx + sl, jy + L), (jx - w * 0.2 + sl * 0.3, jy + L * 0.55), (jx - w * 0.45, jy + L * 0.7)],
+                        col, z + row * 0.0005, alpha)
+            x += step[0]
+        y += step[1]
+        row += 1
+
+
+def tiles(p, bone, region, cols, seam, z, rng, size=24):
+    """reptile scales: irregular polygon tiles with dark seams"""
+    xs = [q[0] for q in region]; ys = [q[1] for q in region]
+    p.shape(bone, region, seam, z)
+    y = min(ys)
+    row = 0
+    while y < max(ys) + size:
+        x = min(xs) + (row % 2) * size * 0.5
+        while x < max(xs) + size:
+            cx, cy = x + rng.uniform(-4, 4), y + rng.uniform(-4, 4)
+            if inside(region, cx, cy):
+                r = size * rng.uniform(0.42, 0.55)
+                n = int(rng.integers(5, 7))
+                a0 = rng.uniform(0, 1)
+                pts = [(cx + r * rng.uniform(0.8, 1.15) * math.cos(a0 + TAU * i / n), cy + r * 0.85 * rng.uniform(0.8, 1.15) * math.sin(a0 + TAU * i / n)) for i in range(n)]
+                p.shape(bone, pts, cols[int(rng.integers(0, len(cols)))], z + 0.001)
+            x += size
+        y += size * 0.8
+        row += 1
+
+
+# ================================================================= THE GLASSBACK
+G_GROUND = 128.0
+
+
+def build_glassback():
+    p = Puppet()
+    rng = np.random.default_rng(3)
+    base, dark, lite = hexc('#3a3d42'), hexc('#26282c'), hexc('#55595f')
+    seam = hexc('#1b1c1f')
+    tones = [hexc('#3a3d42'), hexc('#44474c'), hexc('#4d5156'), hexc('#55595f'), hexc('#33363a')]
+    belly = [hexc('#5e4a3c'), hexc('#6c5646'), hexc('#54423a')]
+    glass, glass_l, glass_d = hexc('#9aabb2'), hexc('#d9e4e8'), hexc('#56656d')
+    p.bone('pelvis', None, 0, 0)
+    p.bone('chest', 'pelvis', -170, -6)
+    p.bone('neck', 'chest', -150, -12)
+    p.bone('head', 'neck', -92, 6)
+    p.bone('jaw', 'head', -22, 18)
+    p.bone('tongue', 'jaw', -120, -4)
+    tails = []
+    prev, x0 = 'pelvis', 70
+    for i, L in enumerate((85, 80, 74, 66, 58, 50, 44)):
+        n = f'tail{i}'
+        p.bone(n, prev, x0, -2 if i == 0 else 0, 3)
+        tails.append((n, L))
+        prev, x0 = n, L
+    # legs: upper/lower solved by IK, foot held flat (world angle 180 = claws forward)
+    for side, z in (('far', -2.0), ('near', 3.0)):
+        p.bone(f'fu_{side}', 'chest', -70, 44)
+        p.bone(f'fl_{side}', f'fu_{side}', 62, 0)
+        p.bone(f'ff_{side}', f'fl_{side}', 56, 0)
+        p.bone(f'hu_{side}', 'pelvis', -30, 46)
+        p.bone(f'hl_{side}', f'hu_{side}', 68, 0)
+        p.bone(f'hf_{side}', f'hl_{side}', 58, 0)
+        dim = 0.7 if side == 'far' else 1.0
+        b, d, l = shade(base, dim), shade(dark, dim), shade(lite, dim)
+        for up, lo, ft, L1, L2, w in ((f'fu_{side}', f'fl_{side}', f'ff_{side}', 62, 56, 1.0), (f'hu_{side}', f'hl_{side}', f'hf_{side}', 68, 58, 1.1)):
+            limb_shapes(p, up, L1, 86 * w, 62 * w, b, d, z, None if side == 'far' else l)
+            limb_shapes(p, lo, L2, 58 * w, 44 * w, b, d, z + 0.1, None if side == 'far' else l)
+            for k in range(4):   # knuckle scales on the limbs
+                p.shape(lo, [(L2 * 0.2 + k * 9, -14), (L2 * 0.2 + k * 9 + 8, -16), (L2 * 0.2 + k * 9 + 7, -2)], shade(d, 0.9), z + 0.11)
+            # foot: thick pad + 4 long hooked pale claws pointing forward (+x of the foot bone)
+            p.shape(ft, [(-14, -18), (30, -10), (40, 14), (-10, 16)], d, z + 0.2)
+            for k in range(4):
+                cy = -12 + k * 7
+                cx = 30 - abs(k - 1.5) * 4
+                cc = shade(hexc('#d2c8b4'), dim)
+                p.shape(ft, [(cx, cy - 3), (cx + 16, cy - 2), (cx + 30, cy + 8), (cx + 14, cy + 4)], cc, z + 0.25)
+    # body silhouette: thick, low-slung barrel; scale tiles over it, a brown belly band
+    body_p = [(90, -46), (30, -92), (-80, -100), (-180, -98), (-300, -84), (-345, -46), (-340, 40), (-260, 74), (-100, 82), (40, 70), (95, 30)]
+    p.shape('pelvis', body_p, base, 0)
+    tiles(p, 'pelvis', [(85, -44), (30, -88), (-80, -96), (-180, -94), (-300, -80), (-340, -44), (-336, 10), (-200, 18), (-60, 22), (88, 8)], tones, seam, 0.01, rng, 26)
+    tiles(p, 'pelvis', [(-336, 12), (-200, 20), (-60, 24), (88, 10), (92, 30), (40, 68), (-100, 80), (-260, 72), (-338, 40)], belly, hexc('#3a2e28'), 0.02, rng, 22)
+    p.shape('pelvis', [(-180, -98), (-300, -84), (-320, -66), (-180, -84)], lite, 0.03)
+    # neck + head
+    neck_p = [(20, -84), (-60, -66), (-100, -44), (-104, 40), (-40, 56), (20, 70)]
+    p.shape('neck', neck_p, base, 0.2)
+    tiles(p, 'neck', [(15, -78), (-60, -62), (-98, -40), (-100, 8), (15, 14)], tones, seam, 0.21, rng, 22)
+    tiles(p, 'neck', [(-100, 10), (15, 16), (18, 66), (-40, 52), (-102, 38)], belly, hexc('#3a2e28'), 0.215, rng, 20)
+    p.shape('head', [(14, -52), (-30, -58), (-90, -44), (-140, -22), (-150, -4), (-144, 12), (-30, 20), (14, 34)], base, 0.3)
+    tiles(p, 'head', [(10, -48), (-30, -54), (-90, -40), (-136, -20), (-140, 4), (10, 8)], tones, seam, 0.31, rng, 18)
+    p.shape('head', [(-30, -58), (-90, -44), (-140, -22), (-80, -36), (-20, -44)], lite, 0.32)
+    p.shape('head', [(-14, -42), (-54, -46), (-60, -36), (-18, -32)], dark, 0.33)        # heavy brow ridge
+    p.shape('head', [(-40, -36), (-30, -40), (-24, -32), (-34, -28)], hexc('#111111'), 0.34)
+    p.shape('head', [(-37, -35), (-31, -37), (-28, -32), (-34, -30)], AMBER, 0.35)
+    p.shape('head', [(-148, -6), (-152, -2), (-146, 0)], hexc('#111111'), 0.34)
+    for k in range(9):
+        x = -140 + k * 14
+        p.shape('head', [(x, 11), (x + 6, 11), (x + 3, 22)], hexc('#d8ccb4'), 0.36)
+    p.shape('jaw', [(6, -6), (-112, -6), (-126, 2), (-104, 14), (6, 22)], dark, 0.28)
+    p.shape('jaw', [(6, -6), (-112, -6), (-108, 0), (6, 4)], hexc('#3a1a18'), 0.285)
+    for k in range(8):
+        x = -112 + k * 14
+        p.shape('jaw', [(x, -4), (x + 6, -4), (x + 3, -14)], hexc('#d8ccb4'), 0.29)
+    p.shape('tongue', [(0, -2), (-62, -3), (-78, -13), (-66, -2), (-80, 7), (-62, 2), (0, 3)], hexc('#9a4a52'), 0.27)
+    p.glow('head', -33, -33, 5, AMBER, 1.1, 'eye')
+    p.glow('head', -33, -33, 16, AMBER, 0.35, 'eye')
+    # tail: thick tapering, tiled, with large spikes toward the tip
+    w = 120
+    for i, (n, L) in enumerate(tails):
+        w1 = max(14, w * 0.76)
+        poly = [(0, -w / 2), (L + 6, -w1 / 2), (L + 6, w1 / 2), (0, w / 2)]
+        p.shape(n, poly, base, -0.5 + i * 0.01)
+        tiles(p, n, [(0, -w / 2), (L + 6, -w1 / 2), (L + 6, w1 * 0.1), (0, w * 0.1)], tones, seam, -0.495 + i * 0.01, rng, max(12, 22 - i * 2))
+        p.shape(n, [(0, w * 0.1), (L + 6, w1 * 0.1), (L + 6, w1 / 2), (0, w / 2)], shade(dark, 0.95), -0.494 + i * 0.01)
+        w = w1
+
+    # crystal plates: irregular fractured translucent prisms, graded by size (largest mid-back)
+    def plate(bn, x, y, h, wd, lean, z):
+        j = rng.uniform(-0.18, 0.18)
+        tip = (x + lean, y - h)
+        sh = (x + wd * (0.3 + j), y - h * (0.55 - j))
+        sl = (x - wd * (0.3 - j), y - h * (0.65 + j * 0.5))
+        p.shape(bn, [(x - wd / 2, y + 8), sl, tip, sh, (x + wd / 2, y + 8)], glass, z, 0.6)
+        p.shape(bn, [sl, tip, (x + lean * 0.4, y - h * 0.2), (x - wd * 0.25, y + 4)], glass_l, z + 0.001, 0.5)
+        p.shape(bn, [tip, sh, (x + wd / 2, y + 8), (x + lean * 0.4, y - h * 0.2)], glass_d, z + 0.002, 0.62)
+        for _ in range(2):   # fractures
+            u0, u1 = rng.uniform(0.1, 0.5), rng.uniform(0.5, 0.9)
+            ax, ay = x - wd * 0.3 + rng.uniform(0, wd * 0.6), y - h * u0
+            bx, by = x + lean * u1 + rng.uniform(-6, 6), y - h * u1
+            p.shape(bn, [(ax, ay), (bx, by), (bx + 1.6, by), (ax + 1.6, ay)], hexc('#2c3236'), z + 0.003, 0.55)
+        p.shape(bn, [(x - wd * 0.1, y - h * 0.3), (x + wd * 0.1, y - h * 0.45), (x + wd * 0.12, y - h * 0.2)], AMBER, z + 0.004, 0.3)
+    rows = [('pelvis', x, -88 - 6 * math.sin((x + 340) / 430 * math.pi), h) for x, h in
+            [(-330, 40), (-300, 62), (-270, 86), (-240, 104), (-205, 120), (-170, 128), (-135, 118), (-100, 108), (-65, 98), (-30, 84), (5, 70), (40, 56), (70, 44)]]
+    for bn, x, y, h in rows:
+        hh = h * rng.uniform(0.8, 1.15)
+        plate(bn, x + rng.uniform(-6, 6), y, hh, hh * rng.uniform(0.45, 0.62), hh * rng.uniform(0.15, 0.4), 0.4 + rng.uniform(0, 0.01))
+        if h > 70:   # a second, smaller, offset plate makes irregular rows
+            h2 = h * rng.uniform(0.45, 0.6)
+            plate(bn, x + rng.uniform(10, 18), y + 6, h2, h2 * 0.55, h2 * 0.3, 0.405)
+    for x, h in ((-10, 36), (-40, 26), (-70, 18)):
+        plate('neck', x, -76 + (x + 10) * -0.1, h, h * 0.6, h * 0.2, 0.25)
+    for i, (n, L) in enumerate(tails):
+        hh = 34 + i * 5 if i < 5 else 52
+        plate(n, L * 0.5, -(120 * 0.76 ** i) / 2 + 6, hh, 20 + i, 18 + i * 2, -0.3 + i * 0.01)
+    return p.finalize()
+
+
+def pose_glassback(p, t, walk_stop=1.6, raise_t0=1.6, raise_dur=1.0, flick_t=2.45, speed=70.0):
+    """IK stalk walk (planted feet) -> stop -> head raise -> tongue flick; tail sway throughout.
+    Returns (pose, s) where s = distance walked (local units) for moving the root."""
+    stride = 95.0
+    s = walk_distance(t, speed, walk_stop, stride)
+    moving = 1.0 if t < walk_stop else 0.0
+    r = ease_io((t - raise_t0) / raise_dur)
+    ph = s / stride * TAU
+    pose = {'pelvis': (0.8 * math.sin(ph * 2) * moving, 1, 1, 0, 2.5 * math.sin(ph * 2) * moving)}
+    pose['chest'] = -1.5 * r + 1.2 * math.sin(ph) * moving
+    pose['neck'] = 4 * r + 2 * math.sin(ph) * moving
+    pose['head'] = (8 * r, 1.0, 1.0)
+    pose['jaw'] = -(7 * ease_io((t - flick_t + 0.15) / 0.2) * (1 - ease_io((t - flick_t - 0.45) / 0.25)))
+    fl = ease_io((t - flick_t) / 0.12) * (1 - ease_io((t - flick_t - 0.32) / 0.15))
+    pose['tongue'] = (math.sin(t * 40) * 6 * fl, 0.12 + 0.88 * fl, 1)
+    for i in range(7):
+        pose[f'tail{i}'] = 4 * math.sin(t * 1.6 - i * 0.7 + s * 0.02) + (1.5 if i > 2 else 0)
+    # lateral-sequence walk: near-hind 0, near-front .25, far-hind .5, far-front .75
+    for side, oh, of, dxn in (('near', 0.0, 0.25, 0.0), ('far', 0.5, 0.75, 22.0)):
+        for leg, ph0, hipb, L1, L2, Lf, b1, b2, b3 in (('f', of, 'chest', 62, 56, 56, f'fu_{side}', f'fl_{side}', f'ff_{side}'),
+                                                       ('h', oh, 'pelvis', 68, 58, 58, f'hu_{side}', f'hl_{side}', f'hf_{side}')):
+            T = p.world(pose)
+            hx = T[b1][0, 2]
+            fx, fy = gait_foot(s, stride, ph0, 0.8, 22)
+            # neutral foot spot: slightly forward of / outside the hip, ankle at ground minus pad height
+            ax = hx - 18 + fx + dxn * 0.3
+            ay = G_GROUND - 18 + fy
+            ik2(p, pose, b1, b2, L1, L2, (ax, ay), bend=-1 if leg == 'f' else 1, ext=[(b3, 180.0 + (-10 * (fy < -1)))])
+    return pose, s
+
+
+
+
 # ================================================================= THE WEEPING MOTHER
+M_GROUND = 330.0
+
+
 def build_mother():
     p = Puppet()
     rng = np.random.default_rng(7)
-    hide, hide_d, hide_l = hexc('#3e302c'), hexc('#211915'), hexc('#5a4842')
-    fun, fun_d = hexc('#cfc0a8'), hexc('#8c7b66')
+    hide, hide_d, hide_l, hide_m = hexc('#4a3834'), hexc('#2a1f1c'), hexc('#6a524c'), hexc('#3a2b28')
+    hides = [hide, hide_d, hide_l, hide_m, hide]
+    fun, fun_d, fun_l = hexc('#cdbfa6'), hexc('#8c7b66'), hexc('#e8dcc6')
     bone_c = hexc('#d8ccb4')
     p.bone('torso', None, 0, 0)
-    p.bone('neck', 'torso', -150, -40)
-    p.bone('head', 'neck', -80, 30)
-    p.bone('jaw_far', 'head', -40, 34)
-    p.bone('jaw', 'head', -36, 38)
+    p.bone('neck', 'torso', -150, 10)
+    p.bone('head', 'neck', -90, 40)
+    p.bone('jaw_far', 'head', -40, 26)
+    p.bone('jaw', 'head', -36, 30)
     p.bone('jaw2', 'jaw', -62, 4)
-    for side, z, dim in (('far', -2.0, 0.65), ('near', 3.0, 1.0)):
-        p.bone(f'fa_{side}', 'torso', -130, 40)
+    # limbs: fore = upper/fore (IK) + paw; hind = thigh/shin (IK) + paw; fore ~1.4x hind
+    for side, z, dim, dx in (('far', -2.0, 0.62, 24), ('near', 3.0, 1.0, 0)):
+        p.bone(f'fa_{side}', 'torso', -120 + dx, 10)
         p.bone(f'fb_{side}', f'fa_{side}', 170, 0)
-        p.bone(f'fp_{side}', f'fb_{side}', 160, 0)
-        p.bone(f'ha_{side}', 'torso', 150, 85)
-        p.bone(f'hb_{side}', f'ha_{side}', 140, 0)
-        p.bone(f'hp_{side}', f'hb_{side}', 130, 0)
-        b, d = shade(hide, dim), shade(hide_d, dim)
-        limb_shapes(p, f'fa_{side}', 170, 112, 78, b, d, z, hide_l if side == 'near' else None)
-        limb_shapes(p, f'fb_{side}', 160, 76, 50, b, d, z + 0.1, hide_l if side == 'near' else None)
-        limb_shapes(p, f'ha_{side}', 140, 100, 64, b, d, z - 0.5)
-        limb_shapes(p, f'hb_{side}', 130, 60, 42, b, d, z - 0.4)
-        # shaggy fringes hanging off the limbs
-        for bn, L, w in ((f'fa_{side}', 170, 112), (f'fb_{side}', 160, 76), (f'ha_{side}', 140, 100)):
-            for u in (0.15, 0.35, 0.55, 0.75):
-                for sgn in (1, -1):
-                    hl = rng.uniform(18, 42)
-                    p.shape(bn, [(L * u - 12, sgn * w * 0.38), (L * u + 16, sgn * w * 0.38), (L * u + 10 + hl * 0.3, sgn * (w * 0.38 + hl))], d if sgn > 0 else b, z + 0.05)
-        # paws with long claws (paw bone points down the limb)
-        for pb, sc in ((f'fp_{side}', 1.0), (f'hp_{side}', 0.75)):
-            p.shape(pb, [(-10, -26 * sc), (24 * sc, -30 * sc), (34 * sc, 20 * sc), (-4, 26 * sc)], b, z + 0.2)
+        p.bone(f'fp_{side}', f'fb_{side}', 158, 0)
+        p.bone(f'ha_{side}', 'torso', 150 + dx, 70)
+        p.bone(f'hb_{side}', f'ha_{side}', 125, 0)
+        p.bone(f'hp_{side}', f'hb_{side}', 112, 0)
+        b, d, l = shade(hide, dim), shade(hide_d, dim), shade(hide_l, dim)
+        limb_shapes(p, f'fa_{side}', 170, 104, 70, b, d, z, None if side == 'far' else l)
+        limb_shapes(p, f'fb_{side}', 158, 70, 46, b, d, z + 0.1, None if side == 'far' else l)
+        limb_shapes(p, f'ha_{side}', 125, 120, 74, b, d, z - 0.5, None if side == 'far' else l)
+        limb_shapes(p, f'hb_{side}', 112, 70, 48, b, d, z - 0.4)
+        # matted fur on the limbs
+        for bn, L, w in ((f'fa_{side}', 170, 104), (f'fb_{side}', 158, 70), (f'ha_{side}', 125, 120), (f'hb_{side}', 112, 70)):
+            for u in np.linspace(0.08, 0.85, 5):
+                for sg in (1, -1):
+                    hl = rng.uniform(16, 38)
+                    p.shape(bn, [(L * u - 12, sg * w * 0.36), (L * u + 14, sg * w * 0.36), (L * u + 18 + hl * 0.4, sg * (w * 0.36 + hl))],
+                            shade(hides[int(rng.integers(0, 4))], dim), z + 0.05 + (0.06 if bn.startswith('fa') else 0))
+        # paws: knuckled pad + 4 long hooked claws pointing along the paw bone (+x)
+        for pb, sc in ((f'fp_{side}', 1.0), (f'hp_{side}', 0.8)):
+            p.shape(pb, [(-14, -30 * sc), (44 * sc, -24 * sc), (54 * sc, 20 * sc), (-10, 30 * sc)], b, z + 0.2)
+            p.shape(pb, [(-14, 0), (54 * sc, 0), (54 * sc, 20 * sc), (-10, 30 * sc)], d, z + 0.21)
             for k in range(4):
-                y0 = (-22 + k * 14) * sc
-                p.shape(pb, [(26 * sc, y0), (30 * sc, y0 + 6 * sc), (82 * sc, y0 - 22 * sc + k * 6 * sc), (70 * sc, y0 - 10 * sc + k * 5)],
-                        shade(bone_c, 0.85 * dim), z + 0.25)
-    # torso: emaciated with a huge hump, belly drawn in
-    p.shape('torso', [(-170, -20), (-120, -150), (-30, -215), (60, -190), (150, -120), (210, -30), (200, 70), (120, 90), (20, 60), (-80, 80), (-160, 60)], hide, 0)
-    p.shape('torso', [(-80, 80), (20, 60), (120, 90), (200, 70), (210, -30), (150, -20), (60, 20), (-60, 30)], hide_d, 0.01)
-    p.shape('torso', [(-120, -150), (-30, -215), (20, -200), (-60, -140)], hide_l, 0.02)
-    # visible ribs on the emaciated flank
+                y0 = (-20 + k * 13) * sc
+                cc = shade(bone_c, 0.85 * dim)
+                p.shape(pb, [(46 * sc, y0 - 5), (50 * sc, y0 + 5), (88 * sc, y0 + 10), (110 * sc, y0 + 34 * sc), (86 * sc, y0 + 18), (60 * sc, y0 + 6)], cc, z + 0.25)
+    # torso: hump highest over the shoulders, emaciated tapering waist, narrow hip
+    torso = [(-185, 40), (-180, -60), (-130, -190), (-60, -250), (20, -235), (90, -185), (160, -110), (215, -30), (220, 50), (175, 105),
+             (110, 70), (40, 40), (-40, 70), (-120, 110), (-170, 90)]
+    p.shape('torso', torso, hide, 0)
+    shingles(p, 'torso', [(-178, 40), (-172, -60), (-126, -180), (-60, -238), (20, -224), (88, -176), (156, -104), (208, -30), (212, 46),
+                          (172, 92), (110, 58), (40, 28), (-40, 56), (-120, 96), (-168, 82)],
+             [hide, hide_d, hide_l, hide_m, hide_m], 0.01, rng, step=(30, 26), length=(36, 70), width=(24, 34))
+    # emaciated rib shadows on the flank
     for k in range(4):
-        x = -40 + k * 38
-        p.shape('torso', [(x, -60), (x + 10, -62), (x + 22, 40), (x + 12, 42)], hide_d, 0.03)
-    # torn hide strips hanging under the belly / chest (separate sway bones)
-    for i, (x, y, L) in enumerate([(-150, 50, 60), (-110, 70, 70), (-60, 76, 55), (0, 60, 64), (60, 80, 50), (120, 86, 58), (170, 74, 48)]):
-        bn = p.bone(f'strip{i}', 'torso', x, y, 90)
-        p.shape(bn, [(0, -14), (L, -4), (L + 10, 2), (L * 0.6, 8), (0, 12)], hide_d if i % 2 else hide, 0.04)
-    # jagged fur fringe along the hump
-    for k in range(10):
-        x = -150 + k * 34
-        y = -150 - 60 * math.sin(clamp01((x + 150) / 360) * math.pi) - 10
-        p.shape('torso', [(x - 14, y + 20), (x + 2, y - 26 - rng.uniform(0, 20)), (x + 18, y + 22)], hide if k % 2 else hide_l, 0.05)
-    # shelf fungus on the hump/back and chest (each a flat shelf with an underside shadow)
-    def shelf(bn, x, y, s, z):
-        p.shape(bn, [(x - 30 * s, y), (x - 20 * s, y - 12 * s), (x + 22 * s, y - 14 * s), (x + 34 * s, y - 2 * s), (x + 20 * s, y + 6 * s), (x - 20 * s, y + 6 * s)], fun, z)
-        p.shape(bn, [(x - 30 * s, y), (x + 34 * s, y - 2 * s), (x + 20 * s, y + 8 * s), (x - 20 * s, y + 8 * s)], fun_d, z + 0.001)
-        p.shape(bn, [(x - 18 * s, y - 11 * s), (x + 10 * s, y - 13 * s), (x - 4 * s, y - 6 * s)], hexc('#e8dcc6'), z + 0.002)
-    for i, (x, y, s) in enumerate([(-80, -190, 1.1), (-30, -212, 1.3), (30, -196, 1.0), (80, -170, 1.2), (130, -130, 0.9), (-10, -175, 0.8), (60, -150, 0.7)]):
+        x = -40 + k * 34
+        p.shape('torso', [(x, -40), (x + 9, -42), (x + 22, 36), (x + 12, 40)], hide_d, 0.3)
+    # 20 hanging hide strips on sway bones along the chest, belly and rump
+    strip_spots = [(-178, 30), (-168, 60), (-150, 90), (-125, 105), (-100, 95), (-70, 80), (-40, 66), (-10, 54), (20, 45), (50, 46),
+                   (80, 60), (110, 72), (140, 90), (170, 100), (195, 80), (212, 40), (215, 0), (205, -40), (-160, 0), (-150, -40)]
+    for i, (x, y) in enumerate(strip_spots):
+        bn = p.bone(f'strip{i}', 'torso', x, y, 92 + rng.uniform(-10, 10))
+        L = rng.uniform(40, 78)
+        col = hides[i % 4]
+        p.shape(bn, [(0, -12), (L * 0.6, -8), (L, -3), (L + 10, 2), (L * 0.7, 6), (L * 0.8, 10), (0, 12)], col, 0.4)
+    # shelf fungus on the hump/back and chest
+    def shelf(bn, s, z):
+        p.shape(bn, [(-32 * s, 0), (-22 * s, -12 * s), (24 * s, -15 * s), (36 * s, -3 * s), (22 * s, 7 * s), (-22 * s, 7 * s)], fun, z)
+        p.shape(bn, [(-32 * s, 0), (36 * s, -3 * s), (22 * s, 9 * s), (-22 * s, 9 * s)], fun_d, z + 0.001)
+        p.shape(bn, [(-20 * s, -11 * s), (12 * s, -14 * s), (-4 * s, -6 * s)], fun_l, z + 0.002)
+    for i, (x, y, s) in enumerate([(-100, -215, 1.1), (-50, -246, 1.35), (10, -236, 1.2), (60, -205, 1.0), (110, -160, 1.15), (150, -115, 0.85),
+                                   (-20, -205, 0.8), (40, -180, 0.7), (-75, -185, 0.75), (85, -150, 0.6)]):
         bn = p.bone(f'fung{i}', 'torso', x, y)
-        shelf(bn, 0, 0, s, 0.3)
-    for i, (x, y, s) in enumerate([(-150, -10, 0.9), (-140, 20, 1.0), (-120, 0, 0.7), (-130, 45, 0.8)]):
+        shelf(bn, s, 0.5 + i * 0.001)
+    for i, (x, y, s) in enumerate([(-176, -20, 0.95), (-170, 10, 1.05), (-160, 40, 0.85), (-150, -50, 0.8), (-140, 66, 0.7)]):
         bn = p.bone(f'cfung{i}', 'torso', x, y)
-        shelf(bn, 0, 0, s, 3.5)
-    # neck
-    p.shape('neck', [(20, -70), (-90, -10), (-80, 60), (20, 60)], hide, 3.6)
-    p.shape('neck', [(-80, 30), (-80, 60), (20, 60), (20, 30)], hide_d, 3.61)
-    for k in range(4):
-        p.shape('neck', [(-70 + k * 22, 50), (-56 + k * 22, 50), (-62 + k * 22, 88)], hide_d, 3.62)
+        shelf(bn, s, 3.6 + i * 0.001)
+    # neck (low, thrust forward) with shingled hide
+    neck = [(30, -90), (-40, -60), (-100, -10), (-110, 70), (-40, 90), (30, 80)]
+    p.shape('neck', neck, hide, 3.5)
+    shingles(p, 'neck', [(25, -84), (-40, -54), (-96, -6), (-104, 60), (-40, 80), (25, 70)], [hide, hide_d, hide_m, hide_l], 3.51, rng,
+             step=(26, 22), length=(30, 52), width=(20, 28))
     # mouth interior (visible as the jaw splits)
-    p.shape('head', [(-30, 20), (-110, 30), (-100, 80), (-30, 70)], hexc('#140b0b'), 3.65)
-    # jaw segments (far, then near + front segment), fangs pointing up
+    p.shape('head', [(-24, 10), (-112, 22), (-104, 80), (-30, 64)], hexc('#140b0b'), 3.65)
+    # segmented jaw: far mandible, near mandible, and the near front segment, fangs up
     for bn, sc, col, z in (('jaw_far', 0.9, shade(hide_d, 0.9), 3.66), ('jaw', 1.0, hide, 3.9)):
         p.shape(bn, [(6, -6), (-62 * sc, -2), (-62 * sc, 20), (6, 22)], col, z)
         p.shape(bn, [(6, 10), (-62 * sc, 12), (-62 * sc, 20), (6, 22)], hide_d, z + 0.001)
         for k in range(3):
             x = -14 - k * 17
-            p.shape(bn, [(x, -2), (x - 8, -2), (x - 6, -26 - k * 4)], shade(bone_c, 0.9), z + 0.002)
-    p.shape('jaw2', [(0, -8), (-52, -4), (-60, 6), (-50, 18), (0, 20)], hide, 3.91)
-    p.shape('jaw2', [(0, 8), (-52, 10), (-50, 18), (0, 20)], hide_d, 3.911)
+            p.shape(bn, [(x, -2), (x - 8, -2), (x - 6, -28 - k * 4)], shade(bone_c, 0.9), z + 0.002)
+    p.shape('jaw2', [(0, -8), (-54, -4), (-62, 6), (-52, 18), (0, 20)], hide_m, 3.91)
+    p.shape('jaw2', [(0, 8), (-54, 10), (-52, 18), (0, 20)], hide_d, 3.911)
     for k in range(3):
         x = -8 - k * 15
-        p.shape('jaw2', [(x, -6), (x - 7, -6), (x - 2, -34 - k * 3)], bone_c, 3.912)
-    # skull: brow, ears, long snout; upper fangs hang down
-    p.shape('head', [(30, -40), (10, -62), (-40, -56), (-90, -30), (-130, -6), (-132, 14), (-100, 26), (-20, 30), (30, 28)], hide, 4.0)
-    p.shape('head', [(-90, -30), (-130, -6), (-132, 14), (-100, 4)], hide_l, 4.01)
-    p.shape('head', [(-20, 30), (-100, 26), (-132, 14), (-100, 18), (-20, 18)], hide_d, 4.01)
-    p.shape('head', [(-130, -8), (-140, 0), (-134, 12), (-124, 4)], hexc('#151010'), 4.02)
-    p.shape('head', [(10, -62), (2, -96), (-18, -58)], hide, 3.99)
-    p.shape('head', [(28, -46), (34, -86), (12, -52)], hide_d, 3.98)
-    p.shape('head', [(-30, -40), (-56, -30), (-40, -22), (-22, -30)], hexc('#1a1212'), 4.03)
-    p.shape('head', [(-42, -34), (-36, -32), (-40, -27)], hexc('#f0e0c0'), 4.04)
-    p.shape('head', [(-20, -52), (-64, -40), (-60, -34), (-22, -44)], hide_d, 4.05)
+        p.shape('jaw2', [(x, -6), (x - 7, -6), (x - 2, -36 - k * 3)], bone_c, 3.912)
+    # skull: heavy brow, ragged ears, long snout, upper fangs hanging
+    p.shape('head', [(30, -46), (10, -66), (-40, -60), (-90, -34), (-134, -8), (-136, 14), (-104, 24), (-20, 26), (34, 24)], hide, 4.0)
+    p.shape('head', [(-90, -34), (-134, -8), (-136, 14), (-100, 2)], hide_l, 4.01)
+    p.shape('head', [(-20, 26), (-104, 24), (-136, 14), (-100, 16), (-20, 14)], hide_d, 4.01)
+    shingles(p, 'head', [(30, -40), (10, -60), (-20, -56), (-20, 10), (30, 18)], [hide, hide_d, hide_m], 4.015, rng,
+             step=(18, 16), length=(18, 30), width=(14, 20))
+    p.shape('head', [(-134, -10), (-144, 0), (-138, 12), (-126, 4)], hexc('#151010'), 4.02)
+    p.shape('head', [(8, -64), (-4, -104), (-22, -60)], hide, 3.99)
+    p.shape('head', [(26, -50), (34, -92), (12, -56)], hide_d, 3.98)
+    p.shape('head', [(-34, -42), (-60, -32), (-44, -22), (-24, -30)], hexc('#1a1212'), 4.03)
+    p.shape('head', [(-46, -36), (-40, -34), (-44, -28)], hexc('#f0e0c0'), 4.04)
+    p.shape('head', [(-20, -56), (-68, -42), (-64, -34), (-22, -46)], hide_d, 4.05)
     for k in range(5):
-        x = -112 + k * 20
-        p.shape('head', [(x, 18), (x + 8, 18), (x + 2, 46 + (k % 2) * 12)], bone_c, 4.06)
-    p.glow('head', -39, -31, 4, hexc('#f0e0c0'), 0.9, 'eye')
-    p.glow('head', -39, -31, 12, hexc('#f0e0c0'), 0.25, 'eye')
+        x = -118 + k * 20
+        p.shape('head', [(x, 16), (x + 8, 16), (x + 2, 46 + (k % 2) * 14)], bone_c, 4.06)
+    p.glow('head', -43, -32, 4, hexc('#f0e0c0'), 0.9, 'eye')
+    p.glow('head', -43, -32, 12, hexc('#f0e0c0'), 0.25, 'eye')
     return p.finalize()
 
 
-def pose_mother(t, cry_t0=0.6, cry_dur=1.3):
-    br = S(t * TAU / 2.4)
+def pose_mother(p, t, cry_t0=1.3, cry_dur=1.2, walk_stop=1.2, speed=80.0):
+    """slow planted-foot advance -> stops -> breathing, weight shift, head lifts as the jaw splits ~35 deg"""
+    stride = 120.0
+    s = walk_distance(t, speed, walk_stop, stride)
+    moving = 1.0 if t < walk_stop else 0.0
+    br = math.sin(t * TAU / 2.4)
     c = ease_io((t - cry_t0) / cry_dur)
-    pose = {'torso': (4 + 1.0 * br - 2 * c, 1.0, 1 + 0.015 * br, 0, -4 * c)}
-    pose['neck'] = -6 + 2 * br + 10 * c
-    pose['head'] = 6 + 12 * c
+    ph = s / stride * TAU
+    pose = {'torso': (4 + 1.0 * br - 3 * c + 1.5 * math.sin(ph) * moving, 1.0, 1 + 0.015 * br, 0, -6 * c + 4 * math.sin(ph * 2) * moving)}
+    pose['neck'] = -4 + 2 * br + 12 * c
+    pose['head'] = 4 + 12 * c
     pose['jaw'] = -35 * c
     pose['jaw2'] = -18 * c
     pose['jaw_far'] = (-24 * c, 1, 1, 10 * c, 0)
-    for side, o, dx in (('near', 0, 0), ('far', 0.6, 30)):
-        fa = 104 + (6 if side == 'far' else 0) + 2 * S(t + o) - 4 * c
-        fb = -14 + 3 * c
-        pose[f'fa_{side}'] = (fa, 1, 1, dx, 0)
-        pose[f'fb_{side}'] = fb
-        pose[f'fp_{side}'] = 160 - (fa + fb) - 12 * c * (1 if side == 'near' else 0.5)
-        ha = 64 + (8 if side == 'far' else 0)
-        pose[f'ha_{side}'] = (ha, 1, 1, dx, 0)
-        pose[f'hb_{side}'] = 34
-        pose[f'hp_{side}'] = 175 - (ha + 34)
-    for i in range(7):
-        pose[f'strip{i}'] = 6 * S(t * 2.0 + i * 0.9) + 4 * c
-    for i in range(7):
-        pose[f'fung{i}'] = (0, 1 + 0.03 * S(t * 3 + i), 1 + 0.03 * S(t * 3 + i))
-    return pose
+    for i in range(20):
+        pose[f'strip{i}'] = 7 * math.sin(t * 2.0 + i * 0.9) + 4 * c + 6 * math.sin(ph + i) * moving
+    for i in range(10):
+        k = 1 + 0.03 * math.sin(t * 3 + i)
+        pose[f'fung{i}'] = (0, k, k)
+    for side, oh, of in (('near', 0.0, 0.25), ('far', 0.5, 0.75)):
+        for leg, ph0, L1, L2, b1, b2, b3, fwa in (('f', of, 170, 158, f'fa_{side}', f'fb_{side}', f'fp_{side}', 150.0),
+                                                  ('h', oh, 125, 112, f'ha_{side}', f'hb_{side}', f'hp_{side}', 160.0)):
+            T = p.world(pose)
+            hx = T[b1][0, 2]
+            fx, fy = gait_foot(s, stride, ph0, 0.8, 30)
+            if leg == 'f':
+                ax = hx - 95 + fx - 8 * c * (side == 'near')
+                ay = M_GROUND - 52 + fy
+                # 3-joint forelimb with a bend: elbow points back
+                ik2(p, pose, b1, b2, L1, L2, (ax, ay), bend=-1, ext=[(b3, fwa - 6 * c)])
+            else:
+                ax = hx + 10 + fx
+                ay = M_GROUND - 40 + fy
+                ik2(p, pose, b1, b2, L1, L2, (ax, ay), bend=1, ext=[(b3, fwa)])
+    return pose, s
+
+
 
 
 # ================================================================= THE LANTERN WIDOW
@@ -479,141 +627,161 @@ def pose_widow(t, desc_t0=0.0, desc_dur=1.8, drop=260):
 
 
 # ================================================================= THE HOLLOW STAG
+S_GROUND = 372.0
+
+
 def antler(p, bn, z, col, col_d, rng, scale=1.0, flip=1):
-    """recursive twisted branching antler from the bone origin, growing up/back"""
-    def branch(x, y, ang, L, w, depth):
-        if depth == 0 or L < 14:
+    """huge twisted branching antler: a main beam sweeping up and back with tines, recursive forks"""
+    def branch(x, y, ang, L, w, depth, curl):
+        if depth == 0 or L < 12:
             return
-        segs = 3
+        segs = 4
         for s in range(segs):
-            a = ang + rng.uniform(-14, 14)
+            a = ang + curl * s + rng.uniform(-10, 10)
             ex, ey = x + L / segs * math.cos(math.radians(a)), y + L / segs * math.sin(math.radians(a))
-            w2 = w * 0.85
+            w2 = w * 0.86
             nx, ny = -math.sin(math.radians(a)), math.cos(math.radians(a))
             p.shape(bn, [(x + nx * w / 2, y + ny * w / 2), (ex + nx * w2 / 2, ey + ny * w2 / 2), (ex - nx * w2 / 2, ey - ny * w2 / 2), (x - nx * w / 2, y - ny * w / 2)], col, z)
             p.shape(bn, [(x + nx * w / 2, y + ny * w / 2), (ex + nx * w2 / 2, ey + ny * w2 / 2), (ex, ey), (x, y)], col_d, z + 0.001)
-            if s == 1 or (s == 2 and depth > 1):
-                side = rng.choice([-1, 1])
-                branch(ex, ey, a + side * rng.uniform(35, 55) * flip, L * rng.uniform(0.45, 0.6), w2 * 0.7, depth - 1)
+            p.shape(bn, [(ex + nx * w2 * 0.6, ey + ny * w2 * 0.6), (ex - nx * w2 * 0.6, ey - ny * w2 * 0.6), (ex + nx * w2 * 0.1, ey + ny * w2 * 0.1 + 2)], col, z + 0.0005)
+            if s in (1, 2, 3) and depth > 1:
+                side = -1 if (s % 2) else 1
+                branch(ex, ey, a + side * rng.uniform(40, 62), L * rng.uniform(0.38, 0.55), w2 * 0.66, depth - 1, -side * rng.uniform(4, 9))
             x, y, w = ex, ey, w2
-        p.shape(bn, [(x - w / 2, y), (x + w / 2, y), (x + 8 * math.cos(math.radians(ang)), y + 14 * math.sin(math.radians(ang)) - 6)], col, z)
-    branch(0, 0, -95 - 32 * flip, 215 * scale, 24 * scale, 4)
+        p.shape(bn, [(x - w / 2, y), (x + w / 2, y), (x + 10 * math.cos(math.radians(ang + curl * 4)), y + 10 * math.sin(math.radians(ang + curl * 4)))], col, z)
+    # main beam: up, sweeping back (+x) with a twist
+    branch(0, 0, -112 + 14 * flip, 330 * scale, 30 * scale, 4, 9 * flip)
 
 
 def build_stag():
     p = Puppet()
     rng = np.random.default_rng(5)
-    hide, hide_d, hide_g = hexc('#4e3d34'), hexc('#2b211c'), hexc('#7c7268')
+    hide, hide_d, hide_g, hide_l = hexc('#4a3a32'), hexc('#2a201b'), hexc('#7a6f66'), hexc('#5e4c42')
+    hides = [hide, hide_d, hide_g, hide_l]
     bone_c, bone_d, bone_l = hexc('#b3a998'), hexc('#7a7266'), hexc('#d2c8b6')
-    ant, ant_d = hexc('#8a7666'), hexc('#57483c')
-    legc, legc_d = hexc('#3e302a'), hexc('#241b17')
+    ant, ant_d = hexc('#7e6a5a'), hexc('#4e4036')
+    legc, legc_d = hexc('#3e302a'), hexc('#221a16')
     p.bone('body', None, 0, 0)
-    p.bone('neck', 'body', -140, -60)
-    p.bone('skull', 'neck', -105, -125)
-    p.bone('ant_far', 'skull', 18, -36)
-    p.bone('ant_near', 'skull', 6, -40)
-    # legs: long and reverse-jointed (knee/hock bends backward), hooves
-    for side, z, dim in (('far', -3.0, 0.62), ('near', 3.0, 1.0)):
-        for leg, x0 in (('f', -110), ('h', 120)):
-            a = p.bone(f'{leg}1_{side}', 'body', x0, 50)
-            b = p.bone(f'{leg}2_{side}', a, 105, 0)
-            c = p.bone(f'{leg}3_{side}', b, 110, 0)
-            d = p.bone(f'{leg}4_{side}', c, 85, 0)
+    p.bone('neck', 'body', -150, -40)
+    p.bone('skull', 'neck', -95, -150)
+    p.bone('ant_far', 'skull', 22, -40)
+    p.bone('ant_near', 'skull', 8, -44)
+    # long legs: upper + lower solved by IK, cannon + hoof held at fixed world angles (reverse joint)
+    for side, z, dim, dx in (('far', -3.0, 0.62, 26), ('near', 3.0, 1.0, 0)):
+        for leg, x0, y0 in (('f', -120 + dx, 60), ('h', 135 + dx, 30)):
+            a = p.bone(f'{leg}1_{side}', 'body', x0, y0)
+            b = p.bone(f'{leg}2_{side}', a, 110 if leg == 'h' else 100, 0)
+            c = p.bone(f'{leg}3_{side}', b, 115 if leg == 'h' else 110, 0)
+            d = p.bone(f'{leg}4_{side}', c, 110 if leg == 'h' else 100, 0)
             lc, ld = shade(legc, dim), shade(legc_d, dim)
-            limb_shapes(p, a, 105, 64 if leg == 'h' else 52, 32, lc, ld, z, None if side == 'far' else shade(hide_g, 0.8))
-            limb_shapes(p, b, 110, 28, 20, lc, ld, z + 0.1)
-            limb_shapes(p, c, 85, 20, 15, shade(hide_g, 0.6 * dim), ld, z + 0.2)
-            p.shape(d, [(-6, -10), (24, -12), (28, 12), (-4, 10)], hexc('#1a1412'), z + 0.3)
-            # torn strips hanging off the thigh
-            for u in (0.3, 0.7):
-                p.shape(a, [(120 * u - 8, 18), (120 * u + 10, 18), (120 * u + 2, 54)], hide_d if side == 'far' else hide, z + 0.05)
-    # torso: hollow ribcage core with amber glow, spine ridge, hide over shoulders and rump
-    p.shape('body', [(-170, -70), (-120, -100), (150, -92), (195, -50), (190, 40), (120, 70), (-100, 80), (-170, 40)], hexc('#1a1210'), 0)
-    p.glow('body', 0, -5, 60, AMBER, 0.6, 'core')
-    p.glow('body', 0, -5, 140, AMBER, 0.18, 'core')
-    for i, (x, y, r) in enumerate([(-20, 0, 18), (20, 10, 14), (0, -25, 12), (40, -15, 10), (-40, 20, 10)]):
+            L1, L2, L3 = (110, 115, 110) if leg == 'h' else (100, 110, 100)
+            limb_shapes(p, a, L1, 74 if leg == 'h' else 56, 34, lc, ld, z, None if side == 'far' else shade(hide_g, 0.75))
+            limb_shapes(p, b, L2, 30, 20, lc, ld, z + 0.1)
+            limb_shapes(p, c, L3, 20, 15, shade(hide_g, 0.55 * dim), ld, z + 0.2)
+            p.shape(d, [(-6, -11), (22, -13), (28, 12), (-4, 11)], hexc('#151110'), z + 0.3)
+            for u in (0.2, 0.5, 0.8):     # torn strips off the upper leg
+                p.shape(a, [(L1 * u - 8, 14), (L1 * u + 10, 14), (L1 * u + 4, 14 + rng.uniform(26, 50))], hides[int(rng.integers(0, 4))] * dim, z + 0.05)
+    # tapered barrel: deep chest in front, narrowing waist, haunch
+    body = [(-200, -40), (-150, -100), (-40, -108), (90, -96), (190, -80), (225, -30), (205, 40), (140, 50), (60, 30), (-40, 70), (-140, 110), (-200, 60)]
+    p.shape('body', body, hexc('#140e0c'), 0)
+    # hollow ribcage (front half, open) with the amber core
+    p.glow('body', -70, 0, 60, AMBER, 0.7, 'core')
+    p.glow('body', -70, 0, 150, AMBER, 0.2, 'core')
+    for i, (x, y, r) in enumerate([(-90, 10, 20), (-50, 20, 15), (-70, -20, 13), (-30, -5, 11), (-110, 40, 11), (-60, 50, 10)]):
         bn = p.bone(f'core{i}', 'body', x, y)
         p.shape(bn, [(r * math.cos(a), r * math.sin(a)) for a in np.linspace(0, TAU, 7)[:-1]], hexc('#f0b040'), 0.1)
-    # ribs: curved bone strips (near side) from spine down
-    for k in range(7):
-        x = -95 + k * 30
-        pts_l = [(x, -72), (x - 10, -30), (x - 6, 20), (x + 8, 52)]
-        pts_r = [(x + 12, 50), (x + 6, 20), (x + 2, -30), (x + 12, -72)]
+        p.shape(bn, [(r * 0.5 * math.cos(a) - r * 0.2, r * 0.5 * math.sin(a) - r * 0.2) for a in np.linspace(0, TAU, 6)[:-1]], hexc('#ffe39a'), 0.11)
+    for k in range(7):     # curved ribs, deepest at the front
+        x = -170 + k * 24
+        depth = 150 - k * 9
+        top = -96
+        pts_l = [(x, top), (x - 16, top + depth * 0.35), (x - 10, top + depth * 0.75), (x + 6, top + depth)]
+        pts_r = [(x + 16, top + depth), (x + 4, top + depth * 0.75), (x - 2, top + depth * 0.35), (x + 12, top)]
         p.shape('body', pts_l + pts_r, bone_c, 1.0)
-        p.shape('body', [(x + 4, -70), (x - 2, -30), (x + 2, 20), (x + 10, 50), (x + 12, 50), (x + 6, 20), (x + 2, -30), (x + 12, -72)], bone_d, 1.01)
-    p.shape('body', [(-150, -90), (160, -80), (160, -60), (-150, -66)], bone_d, 1.02)
-    # hide: shoulder mantle + rump cover with ragged hanging edges (strip bones sway)
-    p.shape('body', [(-180, -90), (-90, -96), (-70, -30), (-110, 40), (-170, 30)], hide, 1.1)
-    p.shape('body', [(-120, -96), (-90, -96), (-70, -30), (-100, -10)], hide_g, 1.11)
-    p.shape('body', [(110, -86), (190, -70), (200, 20), (130, 40), (100, -20)], hide, 1.1)
-    p.shape('body', [(150, -82), (190, -70), (200, 20), (170, 26)], hide_d, 1.11)
-    for i, (x, y, L) in enumerate([(-170, 20, 70), (-140, 30, 90), (-110, 30, 70), (-80, -20, 60), (110, 20, 70), (140, 36, 90), (170, 30, 80), (195, 10, 60), (0, -80, 40), (60, -78, 50)]):
-        bn = p.bone(f'strip{i}', 'body', x, y, 90)
-        col = [hide, hide_d, hide_g][i % 3]
-        p.shape(bn, [(0, -12), (L, -6), (L + 12, 0), (L * 0.7, 6), (L + 4, 10), (0, 12)], col, 1.2)
+        p.shape('body', [(x + 5, top), (x - 6, top + depth * 0.35), (x, top + depth * 0.75), (x + 12, top + depth), (x + 16, top + depth),
+                         (x + 4, top + depth * 0.75), (x - 2, top + depth * 0.35), (x + 12, top)], bone_d, 1.01)
+    p.shape('body', [(-200, -110), (210, -92), (210, -74), (-200, -90)], bone_d, 1.02)    # spine
+    # layered torn hide: shoulder mantle, back, rump (leaves the ribcage open)
+    mantle = [(-210, -110), (-130, -118), (-150, -60), (-185, 40), (-215, 20)]
+    back = [(-40, -116), (230, -94), (232, -20), (40, -40), (-20, -70)]
+    rump = [(60, -50), (232, -30), (215, 46), (140, 56), (70, 30)]
+    for poly in (mantle, back, rump):
+        p.shape('body', poly, hide, 1.1)
+    shingles(p, 'body', mantle, hides, 1.11, rng, step=(24, 24), length=(40, 80), width=(16, 26), slant=4)
+    shingles(p, 'body', back, hides, 1.12, rng, step=(26, 22), length=(36, 70), width=(18, 26), slant=4)
+    shingles(p, 'body', rump, hides, 1.13, rng, step=(24, 22), length=(40, 76), width=(18, 26), slant=4)
+    strip_spots = [(-200, 20), (-185, 50), (-165, 70), (-20, -60), (10, -50), (40, -40), (80, 10), (110, 30), (150, 48), (185, 44), (215, 30), (225, 0)]
+    for i, (x, y) in enumerate(strip_spots):
+        bn = p.bone(f'strip{i}', 'body', x, y, 90 + rng.uniform(-8, 8))
+        L = rng.uniform(55, 100)
+        col = hides[i % 4]
+        p.shape(bn, [(0, -11), (L * 0.5, -7), (L, -2), (L + 12, 1), (L * 0.75, 5), (L * 0.85, 9), (0, 11)], col, 1.2)
     # fibrous tendrils along the back
-    for i, x in enumerate((-60, -10, 40, 90, 130)):
-        bn = p.bone(f'ten{i}', 'body', x, -84, -100 + i * 12)
-        L = 70 + 20 * (i % 2)
-        p.shape(bn, [(0, -3), (L * 0.4, -6), (L * 0.6, 4), (L, 0), (L, 3), (L * 0.6, 8), (L * 0.4, -2), (0, 3)], hexc('#5e554e'), 0.9)
-    # neck with layered hide strips
-    p.shape('neck', [(40, 20), (20, -50), (-70, -150), (-125, -130), (-110, -60), (-40, 50)], hide, 2.0)
-    p.shape('neck', [(-70, -150), (-125, -130), (-110, -60), (-80, -90)], hide_d, 2.01)
-    p.shape('neck', [(20, -50), (-70, -150), (-40, -90)], hide_g, 2.01)
-    for i in range(5):
-        bn = p.bone(f'nstrip{i}', 'neck', -110 + i * 22, -100 + i * 30, 100)
-        p.shape(bn, [(0, -8), (50 + i * 6, -2), (58 + i * 6, 4), (0, 8)], [hide_d, hide_g][i % 2], 2.1)
-    # skull: long bare deer skull, pointing forward-down; sockets with amber eyes
-    p.shape('skull', [(40, -40), (20, -60), (-30, -56), (-70, -20), (-150, 60), (-160, 80), (-140, 86), (-60, 40), (10, 20), (40, 0)], bone_c, 4.0)
-    p.shape('skull', [(-30, -56), (-70, -20), (-150, 60), (-60, 10), (0, -40)], bone_l, 4.01)
-    p.shape('skull', [(10, 20), (-60, 40), (-140, 86), (-100, 50), (-20, 10)], bone_d, 4.01)
-    p.shape('skull', [(-26, -30), (-54, -18), (-46, 2), (-18, -8)], hexc('#120c0a'), 4.02)
-    p.shape('skull', [(-38, -18), (-30, -16), (-34, -8)], AMBER, 4.03)
-    p.shape('skull', [(-110, 30), (-130, 50), (-118, 54), (-100, 38)], hexc('#120c0a'), 4.02)
+    for i, x in enumerate((-90, -40, 10, 60, 110, 160)):
+        bn = p.bone(f'ten{i}', 'body', x, -104, -100 + i * 9)
+        L = 80 + 30 * (i % 2)
+        p.shape(bn, [(0, -3), (L * 0.3, -7), (L * 0.55, 3), (L * 0.8, -4), (L, 0), (L, 3), (L * 0.8, -1), (L * 0.55, 7), (L * 0.3, -3), (0, 3)], hexc('#6a6058'), 0.9)
+    # neck: thick, layered strips
+    neck = [(50, 30), (20, -60), (-60, -170), (-125, -165), (-120, -70), (-40, 60)]
+    p.shape('neck', neck, hide, 2.0)
+    shingles(p, 'neck', [(44, 24), (16, -60), (-58, -162), (-118, -158), (-114, -70), (-40, 50)], hides, 2.01, rng,
+             step=(22, 22), length=(36, 64), width=(16, 24), slant=6)
+    for i in range(6):
+        bn = p.bone(f'nstrip{i}', 'neck', -118 + i * 26, -120 + i * 30, 96)
+        p.shape(bn, [(0, -8), (54 + i * 6, -2), (62 + i * 6, 4), (0, 8)], hides[i % 4], 2.1)
+    # skull: elongated, faceted, pointing forward-down; sockets with amber eyes
+    p.shape('skull', [(44, -44), (22, -66), (-30, -62), (-76, -26), (-160, 64), (-172, 86), (-150, 94), (-64, 44), (10, 22), (44, 2)], bone_c, 4.0)
+    p.shape('skull', [(-30, -62), (-76, -26), (-160, 64), (-64, 10), (0, -44)], bone_l, 4.01)
+    p.shape('skull', [(10, 22), (-64, 44), (-150, 94), (-108, 54), (-22, 12)], bone_d, 4.01)
+    p.shape('skull', [(22, -66), (44, -44), (10, -36)], bone_d, 4.01)
+    p.shape('skull', [(-28, -32), (-58, -20), (-50, 4), (-20, -8)], hexc('#120c0a'), 4.02)
+    p.shape('skull', [(-42, -20), (-33, -18), (-37, -9)], AMBER, 4.03)
+    p.shape('skull', [(-118, 32), (-140, 54), (-126, 58), (-106, 40)], hexc('#120c0a'), 4.02)
+    p.shape('skull', [(-90, 20), (-100, 30), (-80, 30)], bone_d, 4.02)
     for k in range(5):
-        x = -140 + k * 14
-        p.shape('skull', [(x, 72 - k * 7), (x + 7, 68 - k * 7), (x + 6, 82 - k * 7)], bone_l, 4.03)
-    p.shape('skull', [(20, -50), (60, -80), (46, -40)], bone_d, 3.99)
-    p.glow('skull', -34, -14, 6, AMBER, 1.2, 'eye')
-    p.glow('skull', -34, -14, 18, AMBER, 0.4, 'eye')
+        x = -150 + k * 15
+        p.shape('skull', [(x, 78 - k * 7), (x + 8, 74 - k * 7), (x + 7, 90 - k * 7)], bone_l, 4.03)
+    p.shape('skull', [(24, -54), (66, -86), (50, -42)], bone_d, 3.99)
+    p.glow('skull', -37, -15, 6, AMBER, 1.2, 'eye')
+    p.glow('skull', -37, -15, 18, AMBER, 0.4, 'eye')
     antler(p, 'ant_far', 3.5, shade(ant, 0.7), shade(ant_d, 0.7), np.random.default_rng(21), 1.0, 1)
-    antler(p, 'ant_near', 4.5, ant, ant_d, np.random.default_rng(22), 1.08, -1)
+    antler(p, 'ant_near', 4.5, ant, ant_d, np.random.default_rng(22), 1.06, -1)
     return p.finalize()
 
 
-def pose_stag(t, step_until=2.0, turn_t0=1.7, turn_dur=1.2):
-    sp = 0.55
-    wk = clamp01(1 - (t - step_until) / 0.5) if t > step_until else 1.0
-    ph = t * sp * TAU
-    pose = {}
-    for side, off in (('near', 0.0), ('far', math.pi)):
-        for leg, o2 in (('f', 0.0), ('h', math.pi)):
-            a = ph + off + o2
-            sw, lift = S(a) * wk, max(0, math.cos(a)) * wk
-            if leg == 'f':
-                pose[f'f1_{side}'] = 92 + 14 * sw
-                pose[f'f2_{side}'] = -18 - 20 * lift
-                pose[f'f3_{side}'] = 10 + 22 * lift
-                pose[f'f4_{side}'] = -(pose[f'f1_{side}'] + pose[f'f2_{side}'] + pose[f'f3_{side}']) + 90
-            else:
-                # reverse joint: thigh forward-down, shin sharply back, cannon down
-                pose[f'h1_{side}'] = 70 + 12 * sw
-                pose[f'h2_{side}'] = 50 + 14 * lift
-                pose[f'h3_{side}'] = -40 - 22 * lift
-                pose[f'h4_{side}'] = -(pose[f'h1_{side}'] + pose[f'h2_{side}'] + pose[f'h3_{side}']) + 90
+def pose_stag(p, t, walk_stop=2.0, turn_t0=1.9, turn_dur=1.2, speed=75.0):
+    """IK walk on reverse-jointed legs with planted hooves, stops, then turns its skull; strips sway"""
+    stride = 150.0
+    s = walk_distance(t, speed, walk_stop, stride)
+    moving = 1.0 if t < walk_stop else 0.0
+    ph = s / stride * TAU
     tr = ease_io((t - turn_t0) / turn_dur)
-    br = S(t * TAU / 2.6)
-    pose['body'] = (0.8 * S(ph * 2) * wk, 1, 1 + 0.01 * br, 0, 4 * S(ph * 2) * wk)
-    pose['neck'] = 2 * S(ph * 2) * wk + 6 * tr
-    pose['skull'] = (-4 + 16 * tr, 1.12 * (1 - 0.16 * tr), 1.12)
-    pose['ant_far'] = 2 * S(t * 1.3)
-    pose['ant_near'] = -2 * S(t * 1.3)
-    for i in range(10):
-        pose[f'strip{i}'] = 8 * S(t * 2.2 + i * 0.8) * (0.5 + 0.5 * wk)
-    for i in range(5):
-        pose[f'nstrip{i}'] = 7 * S(t * 2.0 + i)
-        pose[f'ten{i}'] = 6 * S(t * 1.4 + i * 1.1)
-    for i in range(5):
-        k = 1 + 0.15 * S(t * 3 + i)
+    br = math.sin(t * TAU / 2.6)
+    pose = {'body': (0.8 * math.sin(ph * 2) * moving, 1, 1 + 0.01 * br, 0, 4 * math.sin(ph * 2) * moving)}
+    pose['neck'] = 2 * math.sin(ph * 2) * moving + 6 * tr
+    pose['skull'] = (-4 + 16 * tr, 1.05 * (1 - 0.16 * tr), 1.05)
+    pose['ant_far'] = 2 * math.sin(t * 1.3)
+    pose['ant_near'] = -2 * math.sin(t * 1.3)
+    for i in range(12):
+        pose[f'strip{i}'] = 8 * math.sin(t * 2.2 + i * 0.8) + 8 * math.sin(ph + i) * moving
+    for i in range(6):
+        pose[f'nstrip{i}'] = 7 * math.sin(t * 2.0 + i)
+        pose[f'ten{i}'] = 6 * math.sin(t * 1.4 + i * 1.1)
+    for i in range(6):
+        k = 1 + 0.15 * math.sin(t * 3 + i)
         pose[f'core{i}'] = (0, k, k)
-    return pose, 0.8 + 0.2 * br
+    for side, oh, of in (('near', 0.0, 0.25), ('far', 0.5, 0.75)):
+        for leg, ph0, L1, L2, L3 in (('f', of, 100, 110, 100), ('h', oh, 110, 115, 110)):
+            b1, b2, b3, b4 = f'{leg}1_{side}', f'{leg}2_{side}', f'{leg}3_{side}', f'{leg}4_{side}'
+            T = p.world(pose)
+            hx = T[b1][0, 2]
+            fx, fy = gait_foot(s, stride, ph0, 0.8, 34)
+            lifting = fy < -1
+            # cannon slants: hind cannon forward-down (reverse-jointed hock behind), front near vertical
+            ca = (100.0 if leg == 'h' else 88.0) - (18 if lifting and leg == 'f' else 0) + (14 if lifting and leg == 'h' else 0)
+            hoof_x = hx + (-20 if leg == 'h' else 0) + fx
+            hoof_y = S_GROUND - 10 + fy
+            jx = hoof_x - L3 * math.cos(math.radians(ca))
+            jy = hoof_y - L3 * math.sin(math.radians(ca))
+            ik2(p, pose, b1, b2, L1, L2, (jx, jy), bend=1 if leg == 'h' else -1, ext=[(b3, ca), (b4, 175.0)])
+    return pose, s, 0.8 + 0.2 * br

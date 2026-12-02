@@ -138,7 +138,7 @@ def face(cv, cx, cy, s, turn=0.0, brow=0.0, eye_open=1.0, mouth=0.0, eyes_closed
             cv.poly([R(exc - ew * 1.05, ey - 0.005), R(exc - ew * 0.4, ey - eh - 0.018), R(exc + ew * 0.5, ey - eh - 0.018), R(exc + ew * 1.05, ey - 0.005), R(exc + ew * 0.5, ey - eh), R(exc - ew * 0.4, ey - eh)], skin_dd)
         # brows: raised + slanted up in the middle for fear
         by = ey - 0.1 - 0.06 * brow
-        inner = by - 0.05 * brow
+        inner = by - 0.07 * brow
         outer = by + 0.01 * brow
         bi, bo = exc - side * 0.02, exc + side * 0.13
         cv.poly([R(bi, inner), R(bo, outer), R(bo, outer + 0.035), R(bi, inner + 0.045)], shade(hair, 0.9))

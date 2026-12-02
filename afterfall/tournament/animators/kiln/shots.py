@@ -762,7 +762,7 @@ def s11a_glass():
     rm = [mat_flat(hexc(h)) for h in ('#3a3c40', '#2c2e33', '#4a4642', '#5d6164')]
     for i in range(60):
         x = rnd.uniform(-14, 14); y = rnd.uniform(-1, 22)
-        if abs(x) < 4 and 4 < y < 8: continue
+        if abs(x) < 7 and y < 10: continue      # keep the Glassback's band clear
         rock('rb', rnd.uniform(0.2, 1.0), (x, y, 0), rnd.choice(rm), seed=i, sub=0, jitter=0.3, squash=(1.3, 1, 0.6))
     for i in range(7):
         box('slab', (rnd.uniform(2, 4), 0.35, rnd.uniform(1.5, 3)), (rnd.uniform(-12, 12), rnd.uniform(9, 20), 0),
@@ -771,26 +771,29 @@ def s11a_glass():
         cone('rebar', 0.02, 0.02, rnd.uniform(1, 2.5), 4, mat_flat(hexc('#5a3a2c')),
              (rnd.uniform(-10, 10), rnd.uniform(8, 18), 0.6), (rnd.uniform(-.8, .8), rnd.uniform(-.8, .8), 0))
     # foreground rubble (parallax layer)
-    for i in range(8):
-        rock('fg', rnd.uniform(0.4, 0.9), (rnd.uniform(-7, -3.8), rnd.uniform(-1.2, 0.2), 0), mat_flat(hexc('#17181b')),
-             seed=50 + i, sub=0, jitter=0.3, squash=(1.4, 1, 0.7))
+    for i in range(6):   # low foreground rubble at the frame edges only
+        rock('fg', rnd.uniform(0.25, 0.45), (rnd.choice((-1, 1)) * rnd.uniform(5.5, 7.5) + 1.0, rnd.uniform(-1.0, 0.5), 0),
+             mat_flat(hexc('#17181b')), seed=50 + i, sub=0, jitter=0.3, squash=(1.4, 1, 0.5))
     # broken sodium street lamp: the one motivated source
     pole = box('pole', (0.14, 0.14, 5.2), (4.2, 6.4, 0), mat_flat(hexc('#1c1d20')), origin='bottom',
                rot=(0, math.radians(-14), 0))
-    lamp = light('SPOT', 'sodium', (3.1, 6.2, 4.9), 900, hexc('#ffb060'), 0.05, spot=math.radians(70))
+    lamp = light('SPOT', 'mercury', (3.1, 6.2, 4.9), 700, hexc('#b8cce0'), 0.05, spot=math.radians(75))
     aim(lamp, (0.5, 6.4, 0))
     for f in range(1, n + 1, 2):
         r = random.Random(f).random()
-        key(lamp.data, 'energy', f, 900 if r > 0.1 else 250, 'CONSTANT')
+        key(lamp.data, 'energy', f, 700 if r > 0.1 else 220, 'CONSTANT')
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=8, radius1=3.6, radius2=0.12, depth=5.0)
     for v in bm.verts: v.co.z -= 2.5
-    beam = mesh_from_bm('beam', bm, mat_beam(hexc('#ffb060'), 0.10, axis='Z', name='lbeam'))
+    beam = mesh_from_bm('beam', bm, mat_beam(hexc('#b8cce0'), 0.08, axis='Z', name='lbeam'))
     beam.location = lamp.location; beam.rotation_euler = (Vector((0.5, 6.4, 0)) - lamp.location).to_track_quat('-Z', 'Y').to_euler()
     # the Glassback: rigged low-poly build, stalking left, head raise + tongue flicks
     G = CR.glassback()
     G['root'].rotation_euler = (0, 0, math.radians(-90))
-    key(G['root'], 'location', 1, Vector((0.6, 6.4, 0)), 'LINEAR'); key(G['root'], 'location', n, Vector((-0.5, 6.4, 0)), 'LINEAR')
-    CR.gait(G['legs'], 1, n, period=1.7, amp=14, lift=26, step=2)
+    v = CR.stride_speed(0.8, 15, 1.8)            # body speed that keeps stance feet planted
+    key(G['root'], 'location', 1, Vector((1.5, 6.4, 0)), 'LINEAR'); key(G['root'], 'location', n, Vector((1.5 - v * (n - 1) / 30, 6.4, 0)), 'LINEAR')
+    CR.gait(G['legs'], 1, n, period=1.8, amp=15, lift=26, step=2, settle=0)
+    rim = light('SUN', 'rim', (0, 0, 0), 1.2, hexc('#9fb6d0'), 0.0)
+    rim.rotation_euler = Vector((0.2, -1.0, -0.5)).to_track_quat('-Z', 'Y').to_euler()
     for f in range(1, n + 1, 2):
         t = f / 30
         CR.rk(G['chest'], f, 1.5 * math.sin(2 * math.pi * t / 2.2), 0, 2 * math.sin(2 * math.pi * t / 1.7), 'LINEAR')
@@ -804,8 +807,8 @@ def s11a_glass():
         tg.scale = (1, v, 1); key(tg, 'scale', f, None, 'BEZIER')
     fog_plane('fog1', 40, 8, (0, 9.5, 2), hexc('#1a2230'), 0.35)
     fog_plane('fog2', 40, 10, (0, 16, 2), hexc('#1a2230'), 0.45)
-    cam, tgt = camera(lens=34)
-    cam_move(cam, tgt, 1, n, (-1.4, -1.8, 1.7), (-0.6, -1.3, 1.6), (0.1, 6.4, 0.85), (0.0, 6.4, 0.95))
+    cam, tgt = camera(lens=28)
+    cam_move(cam, tgt, 1, n, (1.2, -3.6, 1.5), (0.9, -2.9, 1.45), (1.0, 6.4, 0.85), (0.6, 6.4, 0.9))
     return sc
 
 
@@ -825,21 +828,22 @@ def s11b_mother():
     for i in range(6):
         cone('log', 0.06, 0.06, 0.9, 5, mat_flat(hexc('#1e1612')), (-0.6, 3.2, 0.1), (math.radians(90), 0, i * 0.5))
     scatter_tris('coals', 30, ((-1.0, -0.2), (2.9, 3.5), (0.05, 0.2)), 0.05, mat_emit(hexc('#ff7a2a'), 8, name='coal'), seed=2)
-    fire = light('POINT', 'fire', (-0.6, 3.2, 0.5), 160, hexc('#ff8a3a'), 0.15)
+    fire = light('POINT', 'fire', (-0.6, 3.2, 0.5), 90, hexc('#ff9a50'), 0.15)
     for f in range(1, n + 1, 2):
-        key(fire.data, 'energy', f, 140 + 60 * random.Random(f * 7).random(), 'LINEAR')
+        key(fire.data, 'energy', f, 80 + 35 * random.Random(f * 7).random(), 'LINEAR')
+    moon = light('SUN', 'moon', (0, 0, 0), 1.1, hexc('#9fb2c8'), 0.0)   # cold rim so the hump silhouette reads
+    moon.rotation_euler = Vector((0.5, 1.0, -0.45)).to_track_quat('-Z', 'Y').to_euler()
     M = CR.mother()
-    M['root'].rotation_euler = (0, 0, math.radians(-28))
-    key(M['root'], 'location', 1, Vector((1.2, 7.4, 0)), 'BEZIER'); key(M['root'], 'location', 10, Vector((1.2, 7.4, 0)), 'BEZIER')
-    key(M['root'], 'location', 44, Vector((1.05, 7.1, 0)), 'BEZIER')
+    M['root'].rotation_euler = (0, 0, math.radians(-58))
+    M['root'].location = (1.6, 7.0, 0)   # planted: only the reaching forelimb moves
     for f in range(1, n + 1, 2):
         t = f / 30
         CR.rk(M['hump'], f, 2.5 * math.sin(2 * math.pi * t / 2.3), 0, 0, 'LINEAR')
         CR.rk(M['pelvis'], f, 0, 2 * math.sin(2 * math.pi * t / 2.9), 1.5 * math.sin(2 * math.pi * t / 2.9), 'LINEAR')
     # one forelimb steps in (weight shift), the other plants
     arm = M['legs'][2][0]
-    CR.rk(arm[0], 1, 0); CR.rk(arm[0], 10, 0); CR.rk(arm[0], 26, -24); CR.rk(arm[0], 44, -4)
-    CR.rk(arm[1], 1, 0); CR.rk(arm[1], 10, 0); CR.rk(arm[1], 24, 34); CR.rk(arm[1], 44, 4)
+    CR.rk(arm[0], 1, 0); CR.rk(arm[0], 10, 0); CR.rk(arm[0], 26, -30); CR.rk(arm[0], 44, -16)
+    CR.rk(arm[1], 1, 0); CR.rk(arm[1], 10, 0); CR.rk(arm[1], 24, 40); CR.rk(arm[1], 44, 10)
     CR.rk(arm[2], 1, 0); CR.rk(arm[2], 10, 0); CR.rk(arm[2], 24, -20); CR.rk(arm[2], 44, 0)
     # signature: the head lifts and the segmented jaw splits as she "cries"
     CR.rk(M['neck'], 1, 6); CR.rk(M['neck'], 30, 6); CR.rk(M['neck'], 56, -24); CR.rk(M['neck'], n, -26)
@@ -850,7 +854,7 @@ def s11b_mother():
     fog_plane('fog1', 40, 12, (0, 11, 3), hexc('#161c24'), 0.4)
     fog_plane('fog2', 50, 16, (0, 19, 4), hexc('#161c24'), 0.55)
     cam, tgt = camera(lens=32)
-    cam_move(cam, tgt, 1, n, (-0.7, -0.4, 1.3), (-0.45, 0.7, 1.38), (0.7, 7.2, 2.1), (0.7, 7.2, 2.2))
+    cam_move(cam, tgt, 1, n, (-0.9, -0.6, 1.1), (-0.6, 0.5, 1.2), (0.7, 7.2, 1.9), (0.7, 7.2, 2.0))
     return sc
 
 
@@ -950,12 +954,10 @@ def s11d_stag():
     fwd = Vector((math.sin(-yaw) * -1, -math.cos(yaw), 0))
     fwd = Vector((-math.sin(yaw) * -1, 0, 0))
     fwd = Euler((0, 0, yaw)).to_matrix() @ Vector((0, -1, 0))
-    p0 = Vector((2.8, 8.8, 0)); p1 = p0 + fwd * 1.5
-    key(H['root'], 'location', 1, p0, 'LINEAR'); key(H['root'], 'location', 78, p1, 'BEZIER'); key(H['root'], 'location', n, p1, 'LINEAR')
-    CR.gait(H['legs'], 1, 78, period=1.4, amp=16, lift=34, step=2)
-    for lj, ph, kind in H['legs']:
-        for j in lj[:-1]:
-            CR.rk(j, 84, 0, 0, 0)
+    v = CR.stride_speed(1.85, 10, 2.0)
+    p0 = Vector((2.8, 8.8, 0)); p1 = p0 + fwd * v * 77 / 30
+    key(H['root'], 'location', 1, p0, 'LINEAR'); key(H['root'], 'location', 78, p1, 'LINEAR'); key(H['root'], 'location', n, p1, 'LINEAR')
+    CR.gait(H['legs'], 1, 78, period=2.0, amp=10, lift=34, step=2, settle=8)
     for f in range(1, n + 1, 2):
         t = f / 30
         CR.rk(H['withers'], f, 1.2 * math.sin(2 * math.pi * t / 1.4), 0, 0, 'LINEAR')

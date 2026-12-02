@@ -117,70 +117,99 @@ def glow_mat(col, strength, name='glow'):
     return m
 
 
-def gait(legs, f0, f1, period, amp=22, lift=30, step=2, offset=0.0):
-    """legs: list of (joints, phase, kind). kind 'fore' bends the 2nd joint backward-up when lifting,
-    'hind' bends forward (reverse joint). Joint 0 swings fore/aft about body X."""
+def stride_speed(leg_len, amp, period, duty=0.6):
+    """Body speed (m/s) that keeps a stance foot planted: the foot sweeps 2*L*sin(amp) during the stance."""
+    return 2 * leg_len * math.sin(math.radians(amp)) / (duty * period)
+
+
+def gait(legs, f0, f1, period, amp=22, lift=30, step=2, duty=0.6, settle=8):
+    """legs: list of (joints, phase, kind). Swing (1-duty of the cycle): the leg eases back-to-front with the
+    knee lifted. Stance (duty): the hip angle sweeps front-to-back at a constant rate, so with the body moving at
+    stride_speed() the foot stays planted. 'fore' bends the 2nd joint back, 'hind' forward (reverse joint).
+    After f1 the legs settle to rest over `settle` frames."""
+    sw = 1 - duty
     for f in range(f0, f1 + 1, step):
         t = (f - f0) / 30.0
         for joints, ph, kind in legs:
-            p = 2 * math.pi * (t / period + ph) + offset
-            s = math.sin(p)
-            up = max(0.0, math.cos(p))  # swinging forward -> lifted
+            u = (t / period + ph) % 1.0
+            if u < sw:
+                k = u / sw; s = -1 + 2 * (k * k * (3 - 2 * k)); up = math.sin(math.pi * k)
+            else:
+                s = 1 - 2 * (u - sw) / duty; up = 0.0
             rk(joints[0], f, -amp * s, 0, 0, 'LINEAR')
             if len(joints) > 2:
                 rk(joints[1], f, (lift if kind == 'fore' else -lift) * up, 0, 0, 'LINEAR')
             if len(joints) > 3:
                 rk(joints[2], f, (-lift * 0.7 if kind == 'fore' else lift * 0.9) * up, 0, 0, 'LINEAR')
+    if settle:
+        for joints, ph, kind in legs:
+            for j in joints[:-1]:
+                rk(j, f1 + settle, 0, 0, 0)
 
 
 # ---------------------------------------------------------------- THE GLASSBACK
 def glassback(name='gb', seed=1):
+    """Thick, low-slung armoured monitor lizard: charcoal/slate scaled body, graded fractured crystal plates,
+    heavy spiked tail, powerful clawed limbs, forked tongue, small amber eyes."""
     rnd = random.Random(seed)
     R = {}
-    stone = mat_flat(hexc('#55565c')); stone_d = mat_flat(hexc('#3a3b40')); belly = mat_flat(hexc('#6b5646'))
-    claw = mat_flat(hexc('#cfc6b2')); tongue = mat_flat(hexc('#a85a5c')); cry = crystal_mat()
+    stone = mat_flat(hexc('#565b62')); stone_d = mat_flat(hexc('#33363c')); slate = mat_flat(hexc('#454a52'))
+    belly = mat_flat(hexc('#6a625a')); claw = mat_flat(hexc('#d4ccb8')); tongue = mat_flat(hexc('#a85a5c'))
+    cry = crystal_mat()
     root = empty(name); R['root'] = root
-    pel = empty(name + '_pelvis'); pel.parent = root; pel.location = (0, 0, 0.78); R['pelvis'] = pel
-    body = chain(name + '_body', pel, [(0, 0, 0), (0, -1.25, 0.06), (0, -2.35, 0.12), (0, -2.95, 0.3)],
-                 [0.66, 0.7, 0.5, 0.4], stone, sides=7, sx=1.3, sy=0.85, seed=seed)
+    pel = empty(name + '_pelvis'); pel.parent = root; pel.location = (0, 0, 0.98); R['pelvis'] = pel
+    body = chain(name + '_body', pel, [(0, 0, 0), (0, -1.3, 0.08), (0, -2.35, 0.12), (0, -2.9, 0.3)],
+                 [0.92, 0.98, 0.64, 0.46], stone, sides=8, sx=1.0, sy=1.2, jit=0.1, seed=seed)
     R['chest'], R['neck'] = body[1], body[2]
+    # belly band and armour scales along the flanks (2-3 tones)
+    for j, L in ((pel, 1.3), (body[1], 1.1)):
+        bb = bone_mesh(name + '_belly', Vector((0, -L, 0)), 0.75, 0.7, belly, 6, 1.0, 0.5)
+        bb.parent = j; bb.location = (0, 0, -0.55)
+        for k in range(10):
+            sx = rnd.choice((-1, 1))
+            blob(f'{name}_sc{k}', j, (sx * rnd.uniform(0.82, 0.95), -rnd.uniform(0.1, L), rnd.uniform(-0.45, 0.5)),
+                 (0.08, 0.22, 0.16), rnd.choice((stone_d, slate)), sub=0, jit=0.2, seed=k)
     head = empty(name + '_head'); head.parent = body[3]; R['head'] = head
-    bone_mesh(name + '_skull', Vector((0, -1.15, -0.14)), 0.44, 0.12, stone, 5, 1.2, 0.62, 0.12, seed).parent = head
-    blob(name + '_brow', head, (0, -0.25, 0.12), (0.3, 0.3, 0.12), stone_d, sub=1, seed=seed)
-    jaw = empty(name + '_jaw'); jaw.parent = head; jaw.location = (0, 0, -0.14); R['jaw'] = jaw
-    bone_mesh(name + '_jawb', Vector((0, -0.85, -0.08)), 0.3, 0.08, belly, 5, 1.05, 0.45, 0.1, seed + 3).parent = jaw
-    for i in range(6):
+    bone_mesh(name + '_skull', Vector((0, -1.2, -0.16)), 0.46, 0.13, stone, 6, 1.2, 0.6, 0.12, seed).parent = head
+    blob(name + '_brow', head, (0, -0.28, 0.16), (0.34, 0.3, 0.12), stone_d, sub=1, seed=seed)
+    for sx in (-1, 1):
+        blob(f'{name}_ridge{sx}', head, (sx * 0.2, -0.45, 0.13), (0.1, 0.25, 0.08), slate, sub=0, seed=sx)
+    jaw = empty(name + '_jaw'); jaw.parent = head; jaw.location = (0, 0, -0.16); R['jaw'] = jaw
+    bone_mesh(name + '_jawb', Vector((0, -1.05, -0.08)), 0.34, 0.09, belly, 5, 1.1, 0.42, 0.1, seed + 3).parent = jaw
+    for i in range(7):
         for sx in (-1, 1):
-            spike(f'{name}_tooth{i}{sx}', head, (sx * (0.2 - i * 0.025), -0.3 - i * 0.11, -0.16), (0, 0, -0.08), 0.025, claw, 3)
+            spike(f'{name}_tooth{i}{sx}', head, (sx * (0.24 - i * 0.025), -0.32 - i * 0.12, -0.18), (0, 0, -0.1), 0.028, claw, 3)
     for sx in (-1, 1):
-        eye(f'{name}_eye{sx}', head, (sx * 0.24, -0.32, 0.07), 0.045)
-    tg = empty(name + '_tongue'); tg.parent = jaw; tg.location = (0, -0.8, 0.0); R['tongue'] = tg
+        eye(f'{name}_eye{sx}', head, (sx * 0.27, -0.36, 0.09), 0.05, 14)
+    tg = empty(name + '_tongue'); tg.parent = jaw; tg.location = (0, -0.95, 0.0); R['tongue'] = tg
     for sx in (-1, 1):
-        spike(f'{name}_tg{sx}', tg, (0, 0, 0), (sx * 0.08, -0.55, -0.1), 0.022, tongue, 3)
+        spike(f'{name}_tg{sx}', tg, (0, 0, 0), (sx * 0.1, -0.65, -0.12), 0.026, tongue, 3)
     tg.scale = (1, 0.02, 1)
-    tail = chain(name + '_tail', pel, [(0, 0.2, 0), (0, 1.0, -0.05), (0, 1.8, -0.15), (0, 2.6, -0.25), (0, 3.3, -0.3),
-                                       (0, 3.9, -0.28), (0, 4.4, -0.1), (0, 4.75, 0.25)],
-                 [0.6, 0.5, 0.4, 0.31, 0.22, 0.14, 0.07, 0.02], stone, sides=6, sx=1.1, sy=0.9, seed=seed + 10)
+    tail = chain(name + '_tail', pel, [(0, 0.2, -0.05), (0, 0.85, -0.15), (0, 1.5, -0.3), (0, 2.1, -0.42), (0, 2.65, -0.5),
+                                       (0, 3.1, -0.48), (0, 3.5, -0.3), (0, 3.75, 0.05)],
+                 [0.8, 0.62, 0.48, 0.36, 0.26, 0.17, 0.09, 0.02], stone, sides=7, sx=1.1, sy=0.85, seed=seed + 10)
     R['tail'] = tail
-    # crystal plates: irregular translucent rows along back and tail
-    for ji, (j, n, hmax) in enumerate(((pel, 5, 1.0), (body[1], 6, 1.15), (body[2], 3, 0.55))):
+    # graded, irregular, fractured crystal plates: tallest over the shoulders/hips, shrinking to neck and tail
+    for ji, (j, n, hmax, L) in enumerate(((pel, 7, 1.25, 1.3), (body[1], 7, 1.4, 1.1), (body[2], 4, 0.6, 0.6))):
         for k in range(n):
-            y = -k * 0.22 - (0.0 if ji == 0 else 0.05)
-            for sx in (-1, 1) if k % 2 == 0 else (0,):
-                h = hmax * rnd.uniform(0.55, 1.0)
-                spike(f'{name}_cr{ji}{k}{sx}', j, (sx * rnd.uniform(0.15, 0.35), y, 0.45),
-                      (sx * 0.15 + rnd.uniform(-.1, .1), 0.35 * h, h), rnd.uniform(0.12, 0.22), cry, rnd.choice((4, 5)), seed=k)
+            y = -k * L / n
+            grade = 1 - abs(k - n * 0.45) / n
+            for c in range(rnd.choice((1, 2))):
+                sx = rnd.uniform(-1, 1)
+                h = hmax * (0.45 + 0.55 * grade) * rnd.uniform(0.7, 1.0)
+                spike(f'{name}_cr{ji}{k}{c}', j, (sx * 0.35, y + rnd.uniform(-0.08, 0.08), 0.85 - abs(sx) * 0.15),
+                      (sx * 0.3 + rnd.uniform(-.1, .1), 0.5 * h, h), rnd.uniform(0.22, 0.4) * (0.6 + 0.4 * grade), cry, 4, seed=k * 7 + c)
     for i, j in enumerate(tail[:-2]):
-        h = 0.7 * (1 - i / 7) + 0.15
-        spike(f'{name}_tsp{i}', j, (0, 0.25, 0.25 - i * 0.02), (0, 0.35 * h, h), 0.1 * (1 - i / 9) + 0.03, cry, 4, seed=i)
-    # legs: splayed lizard posture
+        for c in (-1, 1) if i < 3 else (0,):
+            h = 0.85 * (1 - i / 7) + 0.18
+            spike(f'{name}_tsp{i}{c}', j, (c * 0.18, 0.2, 0.45 - i * 0.05), (c * 0.15, 0.5 * h, h), 0.16 * (1 - i / 9) + 0.05, cry, 4, seed=i)
     legs = []
     for side in (-1, 1):
-        for (jt, y0, kind, ph) in ((body[1], -0.75, 'fore', 0.0 if side > 0 else 0.5), (pel, -0.1, 'hind', 0.5 if side > 0 else 0.0)):
-            pts = [(side * 0.62, y0, -0.05), (side * 1.12, y0 - 0.1, -0.32), (side * 1.18, y0 - 0.25, -0.7), (side * 1.25, y0 - 0.45, -0.78)]
-            lj = chain(f'{name}_leg{side}{kind}', jt, pts, [0.3, 0.24, 0.16, 0.1], stone_d, sides=5, seed=seed + 20)
-            for c in range(3):
-                spike(f'{name}_claw{side}{kind}{c}', lj[2], ((c - 1) * 0.08, -0.2, -0.05), ((c - 1) * 0.06, -0.22, -0.06), 0.035, claw, 3)
+        for (jt, y0, kind, ph) in ((body[1], -0.8, 'fore', 0.0 if side > 0 else 0.5), (pel, -0.15, 'hind', 0.5 if side > 0 else 0.0)):
+            pts = [(side * 0.75, y0, -0.15), (side * 1.05, y0 - 0.1, -0.55), (side * 1.05, y0 - 0.25, -0.92), (side * 1.12, y0 - 0.5, -0.98)]
+            lj = chain(f'{name}_leg{side}{kind}', jt, pts, [0.38, 0.3, 0.2, 0.13], stone_d, sides=6, seed=seed + 20)
+            for c in range(4):
+                spike(f'{name}_claw{side}{kind}{c}', lj[2], ((c - 1.5) * 0.08, -0.22, -0.04), ((c - 1.5) * 0.05, -0.3, -0.1), 0.04, claw, 3)
             legs.append((lj, ph, kind))
     R['legs'] = legs
     return R
@@ -188,71 +217,81 @@ def glassback(name='gb', seed=1):
 
 # ---------------------------------------------------------------- THE WEEPING MOTHER
 def mother(name='wm', seed=2):
+    """Emaciated, hunched black bear: shoulder hump highest, thin waist with ribs showing, dark matted brown hide
+    in jagged strips, shelf fungus on hump and chest, forelimbs ~1.5x hind with long hooked claws, segmented jaw."""
     rnd = random.Random(seed)
     R = {}
-    hide = [mat_flat(hexc(h)) for h in ('#4b3a34', '#3a2c28', '#5a4840')]
-    bone = mat_flat(hexc('#cbbfa8')); fung = [mat_flat(hexc(h)) for h in ('#cdbca2', '#b7a68e', '#e0d2b8')]
-    muzzle = mat_flat(hexc('#8a7364'))
+    hide = [mat_flat(hexc(h)) for h in ('#3b2e2a', '#2f2522', '#4a3a34')]
+    light_ = [mat_flat(hexc(h)) for h in ('#6b5a50', '#5a4840')]
+    bone = mat_flat(hexc('#cbbfa8')); rib = mat_flat(hexc('#7d6c60'))
+    fung = [mat_flat(hexc(h)) for h in ('#d2c2a6', '#bcab92', '#e3d6bc')]
+    muzzle = mat_flat(hexc('#6e5d52'))
     root = empty(name); R['root'] = root
-    pel = empty(name + '_pelvis'); pel.parent = root; pel.location = (0, 1.0, 1.55); R['pelvis'] = pel
-    sp = chain(name + '_spine', pel, [(0, 0, 0), (0, -0.85, 0.95), (0, -1.6, 0.8), (0, -2.0, 0.55)],
-               [0.55, 0.9, 0.72, 0.45], hide[0], sides=7, sx=1.05, sy=1.15, seed=seed)
-    R['hump'], R['shoulder'], R['neck'] = sp[0], sp[1], sp[2]
-    head = empty(name + '_head'); head.parent = sp[3]; R['head'] = head
-    bone_mesh(name + '_skull', Vector((0, -0.75, -0.18)), 0.36, 0.14, muzzle, 5, 1.0, 0.8, 0.12, seed).parent = head
-    blob(name + '_crown', head, (0, -0.1, 0.12), (0.34, 0.3, 0.24), hide[1], sub=1, seed=seed)
+    pel = empty(name + '_pelvis'); pel.parent = root; pel.location = (0, 1.15, 1.25); R['pelvis'] = pel
+    sp = chain(name + '_spine', pel, [(0, 0, 0), (0, -0.65, 0.42), (0, -1.15, 1.42), (0, -1.6, 1.12), (0, -2.0, 0.72)],
+               [0.55, 0.44, 0.92, 0.62, 0.38], hide[0], sides=7, sx=0.95, sy=1.1, jit=0.12, seed=seed)
+    R['waist'], R['hump'], R['shoulder'], R['neck'] = sp[0], sp[1], sp[2], sp[3]
+    # emaciated flank: ribs over the thin waist
+    for k in range(5):
+        for sx in (-1, 1):
+            spike(f'{name}_rib{k}{sx}', sp[0], (sx * 0.3, -0.15 - k * 0.11, 0.25 + k * 0.08), (sx * 0.05, -0.04, -0.5), 0.035, rib, 4)
+    head = empty(name + '_head'); head.parent = sp[4]; R['head'] = head
+    bone_mesh(name + '_skull', Vector((0, -0.78, -0.2)), 0.36, 0.14, muzzle, 5, 1.0, 0.8, 0.12, seed).parent = head
+    blob(name + '_crown', head, (0, -0.1, 0.12), (0.36, 0.32, 0.26), hide[1], sub=1, seed=seed)
     for sx in (-1, 1):
-        spike(f'{name}_ear{sx}', head, (sx * 0.22, 0.0, 0.25), (sx * 0.08, 0.05, 0.22), 0.08, hide[1], 3)
-        eye(f'{name}_eye{sx}', head, (sx * 0.17, -0.42, 0.06), 0.04, 10)
-    # upper fangs
+        spike(f'{name}_ear{sx}', head, (sx * 0.24, 0.0, 0.26), (sx * 0.08, 0.05, 0.24), 0.09, hide[1], 3)
+        eye(f'{name}_eye{sx}', head, (sx * 0.17, -0.44, 0.06), 0.042, 12)
     for i in range(5):
         for sx in (-1, 1):
-            spike(f'{name}_uf{i}{sx}', head, (sx * (0.15 - i * 0.025), -0.35 - i * 0.09, -0.2), (0, -0.02, -0.18 - (0.1 if i == 1 else 0)), 0.03, bone, 3)
-    # segmented jaw: two mandible halves + a chin plate, each a jointed piece with its own fangs
+            spike(f'{name}_uf{i}{sx}', head, (sx * (0.15 - i * 0.025), -0.36 - i * 0.09, -0.22), (0, -0.02, -0.2 - (0.12 if i == 1 else 0)), 0.03, bone, 3)
     jaws = []
     for sx in (-1, 1):
-        jj = empty(f'{name}_mand{sx}'); jj.parent = head; jj.location = (sx * 0.14, -0.05, -0.2)
-        bone_mesh(f'{name}_mandb{sx}', Vector((sx * 0.02, -0.68, -0.18)), 0.12, 0.05, muzzle, 4, 1.0, 0.8, 0.1, seed).parent = jj
+        jj = empty(f'{name}_mand{sx}'); jj.parent = head; jj.location = (sx * 0.14, -0.05, -0.22)
+        bone_mesh(f'{name}_mandb{sx}', Vector((sx * 0.02, -0.7, -0.18)), 0.12, 0.05, muzzle, 4, 1.0, 0.8, 0.1, seed).parent = jj
         for i in range(4):
-            spike(f'{name}_lf{sx}{i}', jj, (sx * 0.02, -0.25 - i * 0.12, -0.04 - i * 0.04), (0, 0, 0.2 + (0.08 if i == 0 else 0)), 0.028, bone, 3)
+            spike(f'{name}_lf{sx}{i}', jj, (sx * 0.02, -0.25 - i * 0.12, -0.04 - i * 0.04), (0, 0, 0.22 + (0.08 if i == 0 else 0)), 0.028, bone, 3)
         jaws.append((jj, sx))
-    chin = empty(name + '_chin'); chin.parent = head; chin.location = (0, -0.1, -0.28)
+    chin = empty(name + '_chin'); chin.parent = head; chin.location = (0, -0.1, -0.3)
     bone_mesh(name + '_chinb', Vector((0, -0.55, -0.2)), 0.1, 0.04, hide[2], 4, seed=seed).parent = chin
     R['jaws'] = jaws; R['chin'] = chin
-    # long forelimbs, shorter hind legs
     legs = []
     for side in (-1, 1):
-        fl = chain(f'{name}_arm{side}', sp[1], [(side * 0.62, 0.05, -0.15), (side * 0.78, -0.45, -1.25), (side * 0.72, -0.85, -2.25),
-                                                (side * 0.72, -1.1, -2.42)], [0.33, 0.24, 0.16, 0.12], hide[2], sides=6, seed=seed + 5)
-        for c in range(4):
-            spike(f'{name}_claw{side}{c}', fl[2], ((c - 1.5) * 0.08, -0.2, -0.12), ((c - 1.5) * 0.05, -0.45, -0.12), 0.035, bone, 3)
-        hl = chain(f'{name}_hleg{side}', pel, [(side * 0.45, 0.05, -0.1), (side * 0.5, -0.35, -0.85), (side * 0.5, 0.15, -1.3),
-                                                (side * 0.5, -0.15, -1.52)], [0.36, 0.24, 0.16, 0.12], hide[0], sides=6, seed=seed + 7)
+        fl = chain(f'{name}_arm{side}', sp[2], [(side * 0.55, -0.25, -0.4), (side * 0.78, -0.55, -1.45), (side * 0.72, -0.95, -2.55),
+                                                (side * 0.72, -1.2, -2.68)], [0.38, 0.27, 0.17, 0.13], hide[2], sides=6, seed=seed + 5)
+        for c in range(4):  # long hooked claws: forward, then curling down
+            base = Vector(((c - 1.5) * 0.08, -0.22, -0.1))
+            a1 = spike(f'{name}_claw{side}{c}', fl[2], tuple(base), ((c - 1.5) * 0.04, -0.42, -0.02), 0.04, bone, 3)
+            spike(f'{name}_hook{side}{c}', fl[2], tuple(base + Vector(((c - 1.5) * 0.04, -0.38, -0.02))), (0, -0.06, -0.2), 0.025, bone, 3)
+        hl = chain(f'{name}_hleg{side}', pel, [(side * 0.42, 0.0, -0.1), (side * 0.48, -0.4, -0.72), (side * 0.48, 0.12, -1.08),
+                                                (side * 0.48, -0.18, -1.23)], [0.34, 0.22, 0.14, 0.11], hide[0], sides=6, seed=seed + 7)
         legs.append((fl, 0.0 if side > 0 else 0.5, 'fore')); legs.append((hl, 0.5 if side > 0 else 0.0, 'hind'))
     R['legs'] = legs
-    # matted hide: hanging shards on spine joints (sway with the body); a few on their own sway joints
+    # jagged, matted hide strips (dark with lighter shards); every 4th on its own sway pivot
     sways = []
-    for ji, j in enumerate(sp[:3]):
-        for k in range(22):
-            a = rnd.uniform(0, 2 * math.pi)
-            r = (0.6, 0.85, 0.7)[ji]
-            loc = (math.cos(a) * r * 0.95, rnd.uniform(-0.75, 0.0), math.sin(a) * r * 0.9 - 0.05)
-            if loc[2] > 0.55 * r and ji == 1: continue
+    for ji, (j, rr, L, n) in enumerate(((sp[0], 0.48, 0.65, 16), (sp[1], 0.9, 0.95, 36), (sp[2], 0.66, 0.5, 22))):
+        for k in range(n):
+            a = rnd.uniform(-0.2, math.pi + 0.2)  # upper half and sides
+            loc = (math.cos(a) * rr, -rnd.uniform(0.0, L), math.sin(a) * rr * 0.9)
             holder = j
-            if k % 5 == 0:
+            if k % 4 == 0:
                 holder = empty(f'{name}_sw{ji}{k}'); holder.parent = j; holder.location = loc; loc = (0, 0, 0); sways.append(holder)
-            shard(f'{name}_fur{ji}{k}', holder, loc, rnd.uniform(0.15, 0.3), rnd.uniform(0.35, 0.8), rnd.choice(hide),
-                  (rnd.uniform(-15, 15), 0, math.degrees(a) + 90))
+            shard(f'{name}_fur{ji}{k}', holder, loc, rnd.uniform(0.16, 0.34), rnd.uniform(0.5, 1.2),
+                  rnd.choice(hide + hide + light_), (rnd.uniform(-12, 12), 0, math.degrees(a) + 90))
+    for side_legs in (legs[0][0], legs[2][0]):  # shaggy upper arms
+        for k in range(10):
+            shard(f'{name}_armfur{k}{id(side_legs) % 97}', side_legs[0], (rnd.uniform(-0.2, 0.2), rnd.uniform(-0.3, 0.1), rnd.uniform(-0.9, -0.1)),
+                  0.18, rnd.uniform(0.4, 0.7), rnd.choice(hide + light_), (rnd.uniform(-10, 10), 0, rnd.uniform(0, 180)))
     R['sways'] = sways
-    # shelf fungus on the chest and along the hump
-    for k in range(16):
+    # shelf fungus: tiers on the hump and a cluster on the chest
+    for k in range(14):
         on_hump = k < 9
-        j = sp[0] if on_hump else sp[1]
-        loc = ((rnd.uniform(-0.35, 0.35), rnd.uniform(-0.8, -0.1), rnd.uniform(0.55, 0.85)) if on_hump else
-               (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.6, -0.2), rnd.uniform(-0.75, -0.35)))
-        s = rnd.uniform(0.12, 0.24)
-        cone(f'{name}_fg{k}', s, s * 0.85, s * 0.3, 6, rnd.choice(fung), loc,
-             (rnd.uniform(-.4, .4), rnd.uniform(-.4, .4), 0)).parent = j
+        j = sp[1] if on_hump else sp[2]
+        loc = ((rnd.uniform(-0.4, 0.4), rnd.uniform(-0.95, -0.35), rnd.uniform(0.62, 0.92)) if on_hump else
+               (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.45, -0.1), rnd.uniform(-0.62, -0.35)))
+        s_ = rnd.uniform(0.2, 0.36)
+        rot = (rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), 0) if on_hump else (math.radians(-70) + rnd.uniform(-.2, .2), 0, rnd.uniform(-.3, .3))
+        cone(f'{name}_fg{k}', s_, s_ * 0.8, s_ * 0.28, 6, rnd.choice(fung), loc, rot).parent = j
+    root.scale = (1.15, 1.15, 1.15)
     return R
 
 
@@ -269,9 +308,9 @@ def widow(name='lw', seed=3):
         eye(f'{name}_eye{i}', root, (x, -0.62 + (0.05 if i < 4 else 0), z), 0.032 if i in (1, 2) else 0.024, 10)
     for sx in (-1, 1):
         spike(f'{name}_fang{sx}', root, (sx * 0.1, -0.66, -0.05), (sx * 0.03, -0.12, -0.32), 0.06, dark, 4)
-    ab = empty(name + '_abd'); ab.parent = root; ab.location = (0, 0.55, 0.25); R['abd'] = ab
+    ab = empty(name + '_abd'); ab.parent = root; ab.location = (0, 0.4, 0.6); R['abd'] = ab
     gm = glow_mat(hexc('#ffc040'), 2.0, name='abdomen'); R['abd_mat'] = gm
-    shell = blob(name + '_shell', ab, (0, 0.85, 0.45), (0.95, 1.15, 1.0), gm, sub=2, jit=0.04, seed=seed)
+    shell = blob(name + '_shell', ab, (0, 0.85, 0.45), (1.08, 1.25, 1.12), gm, sub=2, jit=0.04, seed=seed)
     R['shell'] = shell
     orb_m = mat_emit(hexc('#ffd060'), 6.0, name='orb'); R['orb_mat'] = orb_m
     for k in range(7):
@@ -315,7 +354,7 @@ def antler(name, parent, base, d, length, depth, mat, rnd, r=0.06):
             t = 0.45 + 0.4 * k / 2
             p = Vector(base) + (tip - Vector(base)) * t
             nd = Vector(d).normalized() + Vector((rnd.uniform(-.6, .6), rnd.uniform(-.7, .3), rnd.uniform(0.2, 0.9)))
-            antler(f'{name}_{k}', parent, tuple(p), tuple(nd), length * rnd.uniform(0.45, 0.6), depth - 1, mat, rnd, r * 0.65)
+            antler(f'{name}_{k}', parent, tuple(p), tuple(nd), length * rnd.uniform(0.55, 0.7), depth - 1, mat, rnd, r * 0.7)
         antler(f'{name}_c', parent, tuple(tip), tuple(Vector(d).normalized() + Vector((0, 0.1, 0.4))), length * 0.5, depth - 1, mat, rnd, r * 0.6)
 
 
@@ -340,7 +379,7 @@ def stag(name='hs', seed=4):
         blob(f'{name}_sock{sx}', head, (sx * 0.12, -0.22, -0.02), (0.06, 0.06, 0.05), socket, sub=1, jit=0)
         eye(f'{name}_eye{sx}', head, (sx * 0.135, -0.24, -0.02), 0.03, 12)
         spike(f'{name}_ear{sx}', head, (sx * 0.15, 0.02, 0.08), (sx * 0.28, 0.05, 0.08), 0.06, hide[1], 3)
-        antler(f'{name}_ant{sx}', head, (sx * 0.1, 0.0, 0.13), (sx * 0.6, 0.3, 1.0), 0.95, 3, ant, rnd, 0.07)
+        antler(f'{name}_ant{sx}', head, (sx * 0.1, 0.0, 0.13), (sx * 0.9, 0.45, 0.8), 1.45, 3, ant, rnd, 0.085)
     # hollow ribcage: arched ribs left and right, open in the middle, amber core inside
     for k in range(7):
         y = -0.15 - k * 0.17
@@ -356,15 +395,15 @@ def stag(name='hs', seed=4):
              (0.12, 0.12, 0.12), core_m, sub=1, jit=0.2, seed=k)
     # torn, layered hide hanging in strips from the spine (leaves the ribs exposed mid-body)
     sways = []
-    for k in range(26):
-        y = rnd.uniform(-1.3, 0.3)
+    for k in range(40):
+        y = rnd.uniform(-1.35, 0.35)
         mid = -1.0 < y < -0.3
         for sx in (-1, 1):
             if mid and rnd.random() < 0.6: continue
             h = rnd.uniform(0.4, 0.95)
             holder = empty(f'{name}_hs{k}{sx}'); holder.parent = sp[0] if y < 0 else pel
             holder.location = (sx * 0.22, y if y < 0 else y - 0.0, 0.3)
-            shard(f'{name}_strip{k}{sx}', holder, (0, 0, 0), rnd.uniform(0.14, 0.26), h, rnd.choice(hide), (0, sx * rnd.uniform(15, 30), 0))
+            shard(f'{name}_strip{k}{sx}', holder, (0, 0, 0), rnd.uniform(0.16, 0.3), h, rnd.choice(hide), (0, sx * rnd.uniform(10, 25), 90 + rnd.uniform(-20, 20)))
             sways.append(holder)
     R['sways'] = sways
     # fibrous tendrils along the back

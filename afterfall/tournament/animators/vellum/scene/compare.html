@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><title>VELLUM rig vs sheet</title></head>
+<body style="margin:0;background:#1d2127"><svg id="s" xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700">
+<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="blur8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter><filter id="blur20" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter><filter id="blur45" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="45"/></filter><filter id="blur3"><feGaussianBlur stdDeviation="2.5"/></filter></defs>
+<g id="c"></g></svg>
+<script src="lib.js"></script><script>function bg(f){return rect(-60,-60,1400,840,f);}</script><script src="rigs.js"></script>
+<script>
+// neutral turnaround-like poses for side-by-side checks against the sheets
+const POSE = {
+  glassback: t => T(520, 470, 0, glassback({ t, ph: 0.3, walk: 0, headUp: 4, eyes: 1 }), 0.78, 0.78),
+  mother:    t => T(470, 660, 0, weepingMother({ t, split: 0.35, step: 0 }), 1.0, 1.0),
+  widow:     t => T(450, 330, 0, lanternWidow({ t, flex: 0.2, pulse: 0.8 }), 0.85, 0.85),
+  stag:      t => T(470, 680, 0, hollowStag({ t, ph: 0.2, walk: 0, turn: 0.25, eye: 0.6 }), 0.72, 0.72),
+};
+window.frame = (name, t) => { document.getElementById('c').innerHTML = bg('#1d2127') + POSE[name](t); };
+window.READY = true;
+</script></body></html>

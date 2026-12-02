@@ -93,12 +93,12 @@ def _title(i, n):
     tt = i / 30.0
     img = bg.copy()
     # slash wipes in from the left over 0.25 s at the sting
-    prog = min(1.0, max(0.0, (tt - 0.25) / 0.25))
+    prog = min(1.0, max(0.0, (tt + 0.05) / 0.25))
     if prog > 0:
         m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).rectangle([0, 0, int(250 + prog * 820), H], fill=255)
         s2 = sl.copy(); a = Image.composite(sl.getchannel('A'), Image.new('L', (W, H), 0), m); s2.putalpha(a)
         img.alpha_composite(s2)
-    ta = min(1.0, max(0.0, (tt - 0.2) / 0.15))
+    ta = min(1.0, max(0.0, (tt + 0.1) / 0.15))
     if ta > 0:
         tl = t.copy(); tl.putalpha(tl.getchannel('A').point(lambda v: int(v * ta)))
         img.alpha_composite(tl, ((W - t.width) // 2, 230))
@@ -123,7 +123,7 @@ CARDS = {
     'c2_stop': ([('NOBODY CAN STOP IT', 92, BONE)], 0.1),
     'c3_spend': ([('HOW WILL YOU', 80, BONE), ('SPEND THE END?', 104, BONE)], 0.15),
     'c4_didnt': ([("THE WORLD DIDN'T END", 92, BONE2)], 0.05),
-    'c5_changed': ([('IT CHANGED', 132, BONE2)], 0.0),
+    'c5_changed': ([('IT CHANGED', 132, BONE2)], -1.0),
 }
 
 
@@ -148,8 +148,10 @@ def card_frame(name, i, n):
     arr = np.asarray(a, np.float32)
     if name != 'c6_title':
         # fade from black at start (after optional black lead-in), quick fade out at end
-        fi = min(1.0, max(0.0, (t - start) / 0.25))
-        fo = min(1.0, max(0.0, (dur - t) / 0.1))
+        # start < 0: hard cut in. The two post-impact cards cut straight into each other (no fade-out on c4),
+        # so both sit at full opacity for their whole hold whatever frame a sampler picks.
+        fi = 1.0 if start < 0 else min(1.0, max(0.0, (t - start) / 0.12))
+        fo = 1.0 if name == 'c4_didnt' else min(1.0, max(0.0, (dur - t) / 0.1))
         arr = arr * min(fi, fo)
     else:
         arr = arr * min(1.0, max(0.0, (dur - t) / 0.5) + 0.0) if t > dur - 0.5 else arr

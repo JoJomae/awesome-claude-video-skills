@@ -32,16 +32,16 @@ TIMELINE = [  # (start, dur, fn, label-or-None)
     (39.0, 3.0, S.s_impact, None),
     (42.0, 1.6, S.s_card((("THE WORLD DIDN'T END", 1.0),), 80, fade_in=0.25, fade_out=0.2), None),
     (43.6, 1.4, S.s_card((('IT CHANGED', 1.25),), 90, fade_in=0.15, fade_out=0.3), None),
-    (45.0, 2.2, S.s_crater, None),
-    (47.2, 3.2, S2.s_macros, None),
-    (50.4, 3.2, S2.s_glassback, None),
-    (53.6, 3.3, S2.s_mother, None),
-    (56.9, 3.4, S2.s_widow, None),
-    (60.3, 1.8, S2.s_stag_full, None),
-    (62.1, 2.0, S2.s_stag_skull, None),
-    (64.1, 5.4, S.s_title, None),
+    (45.0, 1.9, S.s_crater, None),
+    (46.9, 2.4, S2.s_macros, None),
+    (49.3, 3.2, S2.s_glassback, None),
+    (52.5, 3.3, S2.s_mother, None),
+    (55.8, 3.4, S2.s_widow, None),
+    (59.2, 2.6, S2.s_stag_full, None),
+    (61.8, 2.5, S2.s_stag_skull, None),
+    (64.3, 5.4, S.s_title, None),
 ]
-TOTAL = 69.5
+TOTAL = 69.7
 NFR = int(round(TOTAL * FPS))
 
 
@@ -97,7 +97,8 @@ def main():
         return
     t0 = time.time()
     wav = os.path.join(tmp, 'score.wav')
-    audio.write_wav(wav, TOTAL)
+    cues = {k: st for (st, du, fn, lab), k in zip(TIMELINE[-6:], ['gb', 'wm', 'lw', 'hsA', 'hsB', 'title'])}
+    audio.write_wav(wav, TOTAL, cues)
     # two-pass loudness normalisation to -14 LUFS
     r = subprocess.run(['ffmpeg', '-hide_banner', '-i', wav, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=7:print_format=json', '-f', 'null', '-'],
                        capture_output=True, text=True)

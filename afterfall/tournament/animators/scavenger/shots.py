@@ -370,12 +370,15 @@ def s_rooftop(t, d):
     # woman (left, head on his chest, eyes closed: love)
     jacket(cv, [(170, 760), (230, 560), (330, 500), (460, 520), (540, 610), (560, 760)], (70, 52, 60),
            [(170, 760), (230, 560), (300, 520), (290, 760)], (44, 32, 40))
-    face(cv, 450, 392, 190, turn=0.55, eyes_closed=True, female=True, tilt=0.32, light=-1, hair=(40, 24, 20), brow=0.6)
+    # she looks up at him, then one slow blink that she holds closed, brow pinched (love + dread)
+    closed = (t > 1.15)
+    face(cv, 450, 392, 190, turn=0.55, eyes_closed=closed, female=True, tilt=0.32 + 0.06 * ease((t - 1.15) / 0.5), light=-1, hair=(40, 24, 20),
+         brow=1.0, eye_open=1.15, mouth=0.12 if not closed else 0.0, look=(0.6, -0.8))
     # man (right, 3/4 to the left)
     jacket(cv, [(540, 760), (580, 520), (700, 455), (860, 470), (960, 560), (1000, 760)], (44, 48, 56),
            [(820, 470), (860, 470), (960, 560), (1000, 760), (840, 760)], (28, 30, 36))
     cv.poly([(660, 470), (730, 440), (760, 480), (690, 500)], (34, 36, 42))
-    face(cv, 735, 300 - 18 * e, 225, turn=-0.45, brow=0.25 + 0.75 * e, eye_open=1.0 + 0.35 * e, mouth=0.25 * e,
+    face(cv, 735, 300 - 18 * e, 225, turn=-0.45, brow=0.5 + 0.9 * e, eye_open=1.1 + 0.5 * e, mouth=0.2 + 0.55 * e,
          tilt=lerp(0.28, -0.12, e), light=-1, look=(lerp(-0.3, -0.6, e), lerp(0.6, -0.9, e)), hair=(28, 22, 20))
     # his hand on her back
     hand(cv, 330, 600, 60, lerp(1.9, 1.75, e), P['skin'], P['skinmid'])

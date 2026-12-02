@@ -80,7 +80,7 @@ def mother(t, dur):
     """Rung 2, medium close: hunched over in the campfire light, head lifts, the jaw splits as she cries."""
     f = cached(('wmbg4',), mother_bg).copy()
     f = f + radial(W, H, 1150, 760, 700, 1.6)[..., None] * np.array([0.42, 0.22, 0.08], np.float32)
-    B, info = K.mother(t, 640, 790, 1.08, open_t=0.9)
+    B, info = K.mother3(t, 720, 690, 0.95, open_t=0.9)
     f = B.comp(f)
     a = B.alpha()
     f = f + rim_light(a, (7, 5), (0.95, 0.55, 0.22), 1.0, 1.6)   # campfire, low right
@@ -93,8 +93,7 @@ def mother(t, dur):
 def widow(t, dur):
     """Rung 3, close: descends on silk from the warehouse roof, legs flexing, abdomen pulsing."""
     f = cached(('lwbg2',), V.lw_bg).copy()
-    drop = 110 * ease(t / 2.4)
-    B, G, info = K.widow(t, 700, 360 + drop, 1.0)
+    B, G, info = K.widow3(t, 680, 215, 1.0)
     acx, acy = info['abdomen']
     pulse = info['pulse']
     f = f * (0.75 + 0.9 * radial(W, H, acx, acy + 120, 700, 1.3)[..., None] * (0.7 + 0.3 * pulse))
@@ -103,7 +102,7 @@ def widow(t, dur):
     cv2.ellipse(pl, (int(acx), 660), (330, 45), 0, 0, 360, 1.0, -1, cv2.LINE_AA)
     f = f + blur(pl, 20)[..., None] * np.array([0.35, 0.24, 0.06], np.float32) * (0.6 + 0.4 * pulse)
     f = B.comp(f)
-    f = f + rim_light(B.alpha(), (0, -6), (1.0, 0.7, 0.3), 0.8, 1.2)
+    f = f + rim_light(B.alpha(), (0, 6), (1.0, 0.7, 0.3), 0.45, 1.5)
     f = add_glow(f, G, 40, 0.8)
     f = eye_glow(f, info['eyes'], (1.0, 0.6, 0.1), 2.5, 1.6)
     f = ash(f, t, 91, 60, color=(1, 0.8, 0.45), speed=12, alpha=0.4, glow=True)
@@ -116,7 +115,7 @@ def stag(t, dur):
     flick = 1.0 if (int(t * 30) % 37) not in (3, 4, 20) else 0.55
     f = light_cone(f, (1090, 78), (560, 720), (1280, 720), (190, 185, 150), 0.22 * flick)
     f = add_glow(f, radial(W, H, 1090, 74, 40, 1.0)[..., None] * np.array([1, 0.95, 0.75], np.float32), 12, 1.2 * flick)
-    B, info = K.stag(t, 830, 705, 0.74, turn_t=(1.4, 2.3))
+    B, info = K.stag(t, 830, 705, 0.66, turn_t=(1.4, 2.3))
     f = B.comp(f)
     f = f + rim_light(B.alpha(), (6, -5), (0.85, 0.82, 0.65), 0.9 * flick, 1.2)
     g = np.zeros((H, W, 3), np.float32)

@@ -138,7 +138,7 @@ def groan(d, f0=48, seed=9):
     return np.tanh(x * 1.5) * env(len(t), 0.4, d * 0.4, d * 0.3)
 
 
-def build(total):
+def build(total, cues):
     out = np.zeros(int(total * SR) + SR)
 
     def put(x, at, g=1.0):
@@ -190,23 +190,23 @@ def build(total):
     put(metallic(5.5, 160, 7), 45.0, 0.1)
     put(hiss(5.0), 45.0, 0.05)
     # 11 creature stings
-    put(drone(14.0, 32.7, 300, 5), 50.4, 0.22)
-    for i, at in enumerate([50.4, 53.6, 56.9, 60.3, 62.1]):
-        put(sub_hit(2.4, 60, 26), at, 0.75)
-        put(noise_burst(0.5, 2500, 9, seed=20 + i), at, 0.25)
-    put(hiss(1.0, 11), 52.0, 0.22)          # glassback hiss as the head rises
-    put(clicks(0.5, 30, 3), 52.8, 0.2)      # tongue flick
-    put(wail(1.8, 560), 54.8, 0.25)         # weeping mother "cry" on the jaw split
-    put(wail(1.4, 690, 7), 55.2, 0.12)
-    put(clicks(2.8), 57.0, 0.25)            # widow clicks while she drops
-    put(noise_burst(0.3, 1200, 10, 44), 58.4, 0.3)  # silk snaps taut
-    put(groan(2.2), 60.5, 0.5)              # stag groan
-    put(riser(2.0, 5), 62.1, 0.3)
-    # 12 title: big braam + final sting, ring out to the end
-    put(braam(5.4, 36.7, 4), 64.1, 0.75)
-    put(metallic(5.0, 110, 9), 64.1, 0.12)
-    put(sub_hit(2.0, 80, 30), 64.7, 0.5)  # slash sting
-    put(noise_burst(0.4, 8000, 12, 33), 64.7, 0.2)
+    c = cues
+    put(drone(total - c['gb'], 32.7, 300, 5), c['gb'], 0.22)
+    for i, k in enumerate(['gb', 'wm', 'lw', 'hsA', 'hsB']):
+        put(sub_hit(2.4, 60, 26), c[k], 0.75)
+        put(noise_burst(0.5, 2500, 9, seed=20 + i), c[k], 0.25)
+    put(hiss(1.0, 11), c['gb'] + 1.6, 0.22)          # glassback hiss as the head rises
+    put(clicks(0.5, 30, 3), c['gb'] + 2.4, 0.2)      # tongue flick
+    put(wail(1.8, 560), c['wm'] + 1.2, 0.25)         # weeping mother "cry" on the jaw split
+    put(wail(1.4, 690, 7), c['wm'] + 1.6, 0.12)
+    put(clicks(2.8), c['lw'] + 0.1, 0.25)            # widow clicks while she drops
+    put(noise_burst(0.3, 1200, 10, 44), c['lw'] + 1.5, 0.3)  # silk snaps taut
+    put(groan(2.2), c['hsA'] + 0.3, 0.5)             # stag groan
+    put(riser(c['title'] - c['hsB'], 5), c['hsB'], 0.3)
+    put(braam(total - c['title'], 36.7, 4), c['title'], 0.75)
+    put(metallic(5.0, 110, 9), c['title'], 0.12)
+    put(sub_hit(2.0, 80, 30), c['title'] + 0.6, 0.5)  # slash sting
+    put(noise_burst(0.4, 8000, 12, 33), c['title'] + 0.6, 0.2)
     out = out[:int(total * SR)]
     # hard silence exactly at the impact cut
     out[int(41.0 * SR):int(42.0 * SR)] = 0
@@ -216,8 +216,8 @@ def build(total):
     return out
 
 
-def write_wav(path, total):
-    x = build(total)
+def write_wav(path, total, cues):
+    x = build(total, cues)
     st = np.stack([x, x], 1)
     # tiny stereo width: delay right channel by 7 ms on the bed only
     pcm = (np.clip(st, -1, 1) * 32767).astype('<i2')

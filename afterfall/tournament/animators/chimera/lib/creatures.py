@@ -25,8 +25,8 @@ def ease(x):
 # =====================================================================================
 # THE GLASSBACK: mutated monitor lizard. Low-slung, crystalline plates, spiked tail.
 # =====================================================================================
-GB = dict(dorsal=hexc('#55565a'), flank=hexc('#45464b'), belly=hexc('#6e5c48'), dark=hexc('#2b2c30'),
-          claw=hexc('#c9bfa8'), crystal=hexc('#b8c2c4'), crystal_d=hexc('#7f8b90'), tongue=hexc('#8c3a3c'))
+GB = dict(dorsal=hexc('#5d5853'), flank=hexc('#4a4744'), belly=hexc('#6e5c48'), dark=hexc('#2b2c30'),
+          claw=hexc('#c9bfa8'), crystal=hexc('#b9b8ae'), crystal_d=hexc('#74766f'), tongue=hexc('#8c3a3c'))
 
 
 def glassback(t, ox, oy, s=1.0, walk=38.0, raise_t=(1.2, 2.0), flick=((1.9, 2.2), (2.35, 2.6))):
@@ -36,8 +36,8 @@ def glassback(t, ox, oy, s=1.0, walk=38.0, raise_t=(1.2, 2.0), flick=((1.9, 2.2)
     X = lambda pts: [(ox + x * s, oy + y * s) for x, y in pts]
     bx = -walk * min(t, raise_t[0] + 0.3)  # walks, then stops to raise its head
     br = 2.5 * math.sin(t * 2.4)  # breathing
-    S = (bx, -112 + br * 0.6)  # shoulder
-    P = (bx + 250, -104 + br * 0.3)  # pelvis
+    S = (bx, -138 + br * 0.6)  # shoulder
+    P = (bx + 250, -126 + br * 0.3)  # pelvis
     period, duty, stride = 1.7, 0.68, walk * 1.7
     tw = min(t, raise_t[0] + 0.3)
 
@@ -58,7 +58,7 @@ def glassback(t, ox, oy, s=1.0, walk=38.0, raise_t=(1.2, 2.0), flick=((1.9, 2.2)
     # far legs first (darker)
     def leg(root, ft, front, far):
         col = shade(GB['flank'], 0.72 if far else 1.0)
-        l1, l2 = 76, 70
+        l1, l2 = 92, 84
         knee = ik2(root, (ft[0] + (10 if front else -10), ft[1] - 14), l1, l2, bend=-1 if front else 1)
         seg(B_draw, X([root])[0], X([knee])[0], 52 * s, 36 * s, col, 0.6, 1)
         wrist = (ft[0] + (10 if front else -10), ft[1] - 14)
@@ -107,7 +107,7 @@ def glassback(t, ox, oy, s=1.0, walk=38.0, raise_t=(1.2, 2.0), flick=((1.9, 2.2)
         tip = (b[0] + math.cos(ang0) * L_, b[1] + math.sin(ang0) * L_)
         Cr.p(X([(b[0] - 6, b[1] + 3), tip, (b[0] + 8, b[1] + 2)]), GB['crystal'] if k % 2 == 0 else GB['crystal_d'])
     # ---- torso: thick, low-slung
-    top = [(S[0] - 50, S[1] - 20), (S[0] + 10, S[1] - 60), (S[0] + 90, S[1] - 78 - br), (S[0] + 170, S[1] - 74 - br),
+    top = [(S[0] - 50, S[1] - 24), (S[0] + 10, S[1] - 78), (S[0] + 90, S[1] - 100 - br), (S[0] + 170, S[1] - 96 - br),
            (P[0] + 20, P[1] - 56), (P[0] + 70, P[1] - 26)]
     bot = [(P[0] + 70, P[1] + 34), (P[0] + 10, P[1] + 62), (S[0] + 150, S[1] + 86 + br * 0.5), (S[0] + 60, S[1] + 80),
            (S[0] - 10, S[1] + 60), (S[0] - 56, S[1] + 26)]
@@ -131,15 +131,17 @@ def glassback(t, ox, oy, s=1.0, walk=38.0, raise_t=(1.2, 2.0), flick=((1.9, 2.2)
     for i in range(10):
         u = i / 9 + rng.uniform(-0.03, 0.03)
         x = S[0] - 10 + u * (P[0] + 40 - S[0])
-        ytop = S[1] - 58 - 18 * math.sin(math.pi * u) - br
-        hgt = (40 + 60 * math.sin(math.pi * min(1, u * 1.1))) * rng.uniform(0.6, 1.25)
-        w = rng.uniform(34, 60)
-        lean = rng.uniform(10, 26)
+        ytop = S[1] - 76 - 22 * math.sin(math.pi * u) - br
+        hgt = (36 + 58 * math.sin(math.pi * min(1, u * 1.1))) * rng.uniform(0.6, 1.2)
+        w = rng.uniform(52, 84)
+        lean = rng.uniform(18, 38)
         apex = (x + lean, ytop - hgt)
         b1, b2 = (x - w / 2, ytop + 6), (x + w / 2, ytop + 8)
         mid = (x + rng.uniform(-4, 6), ytop + 2)
         Cr.p(X([b1, apex, mid]), GB['crystal'])
         Cr.p(X([mid, apex, b2]), GB['crystal_d'])
+        # fracture facet with a warm amber core (graded, fractured, glassy)
+        Cr.p(X([((b1[0] + mid[0]) / 2, ytop), apex, (mid[0] + 4, ytop - 6)]), hexc('#9a8c6e'))
         # a second, smaller shard beside it (irregular rows)
         if rng.random() < 0.6:
             x2 = x + rng.uniform(8, 18)
@@ -157,9 +159,9 @@ def glassback(t, ox, oy, s=1.0, walk=38.0, raise_t=(1.2, 2.0), flick=((1.9, 2.2)
     hang = nang + 4 * k
     # head local frame: +x forward (the snout). Heavy wedge skull, separate lower jaw.
     jaw_open = 6 + 8 * k + (10 if any(a_ <= t <= b_ for a_, b_ in flick) else 0)
-    lower = rot_pts([(8, 10), (112, 6), (104, 18), (14, 30)], (8, 12), jaw_open)
+    lower = rot_pts([(8, 14), (118, 8), (110, 24), (14, 40)], (8, 14), jaw_open)
     B.p(X(place(lower, neck_end, hang, mirror=True)), shade(GB['belly'], 0.8))
-    skull = [(-6, -26), (40, -30), (90, -20), (122, -8), (126, 2), (112, 8), (8, 14), (-8, 20)]
+    skull = [(-6, -36), (40, -40), (90, -26), (124, -10), (128, 2), (112, 10), (8, 18), (-8, 26)]
     B.p(X(place(skull, neck_end, hang, mirror=True)), GB['flank'])
     B.p(X(place([(-6, -26), (40, -30), (90, -20), (122, -8), (70, -6), (10, -6)], neck_end, hang, mirror=True)), GB['dorsal'])
     B.p(X(place([(10, 10), (112, 6), (126, 2), (118, 12), (12, 18)], neck_end, hang, mirror=True)), GB['dark'])
@@ -500,8 +502,8 @@ def stag(t, ox, oy, s=1.0, turn_t=(1.4, 2.4), step=True):
         for k in range(5):
             seg(B, X([pts[k]])[0], X([pts[k + 1]])[0], 5 * s, 3 * s, HS['tendril'], 0.7, 1)
     # torso
-    torso = [(chest[0] - 50, chest[1] - 40), (chest[0] + 60, chest[1] - 66), (hip[0] - 20, hip[1] - 60), (hip[0] + 50, hip[1] - 30),
-             (hip[0] + 50, hip[1] + 40), (hip[0] - 30, hip[1] + 70), (chest[0] + 70, chest[1] + 96), (chest[0] - 40, chest[1] + 70)]
+    torso = [(chest[0] - 60, chest[1] - 50), (chest[0] + 60, chest[1] - 80), (hip[0] - 20, hip[1] - 66), (hip[0] + 50, hip[1] - 34),
+             (hip[0] + 50, hip[1] + 40), (hip[0] - 30, hip[1] + 70), (chest[0] + 80, chest[1] + 130), (chest[0] - 50, chest[1] + 110)]
     facet(B, X(torso), HS['hide'], light=(-0.5, -0.85), lit=1.3, dark=0.62)
     # hollow ribcage: dark cavity, amber glow, bone ribs over it
     cav = [(chest[0] + 40, chest[1] - 30), (hip[0] - 50, hip[1] - 26), (hip[0] - 40, hip[1] + 50), (chest[0] + 60, chest[1] + 80)]
@@ -529,42 +531,356 @@ def stag(t, ox, oy, s=1.0, turn_t=(1.4, 2.4), step=True):
     # neck up to the skull
     k = ease((t - turn_t[0]) / (turn_t[1] - turn_t[0]))
     nb = (chest[0] - 20, chest[1] - 40)
-    head = (nb[0] - 150 - 10 * k, nb[1] - 150 + 2 * br)
+    head = (nb[0] - 175 - 10 * k, nb[1] - 105 + 2 * br)
     B.p(X([(nb[0] + 40, nb[1] + 10), (head[0] + 30, head[1] + 10), (head[0] + 10, head[1] + 50), (nb[0] - 40, nb[1] + 60)]), HS['hide'])
     for j in range(5):
         m = (nb[0] + (head[0] - nb[0]) * j / 5, nb[1] + (head[1] - nb[1]) * j / 5)
         sw = 5 * math.sin(t * 1.6 + j)
         B.p(X([(m[0] - 10, m[1] + 10), (m[0] + 12, m[1] + 6), (m[0] + 4 + sw, m[1] + 80)]), HS['hide_d'] if j % 2 else HS['hide_l'])
-    # skull: profile -> three-quarter turn toward camera (interpolate the outline)
-    prof = [(-10, -30), (20, -40), (40, -24), (30, 0), (-60, 30), (-130, 52), (-142, 60), (-120, 70), (-40, 40), (-6, 20)]
-    front = [(-28, -36), (10, -44), (34, -30), (24, 6), (-24, 34), (-70, 70), (-82, 84), (-58, 92), (-30, 50), (-30, 16)]
-    sk = [(a[0] * (1 - k) + b[0] * k, a[1] * (1 - k) + b[1] * k) for a, b in zip(prof, front)]
-    # antlers first (behind skull), spread widens as the head turns toward camera
-    for side, sgn in ((0, -1), (1, 1)):
-        base = (head[0] + 8 + sgn * 8 * k, head[1] - 30)
-        ang = -100 + sgn * (18 + 26 * k)
-        col = HS['antler'] if side else shade(HS['antler'], 0.75)
-        _antler(B, X, base, ang, 150, 7, 40 + side, col, 22 * s)
-    sk = [(x * 1.5, y * 1.5) for x, y in sk]
-    skw = [(head[0] + x, head[1] + y) for x, y in sk]
-    facet(B, X(skw), HS['bone'], light=(-0.4, -0.9), lit=1.12, dark=0.66)
-    # eye sockets with amber eyes, nasal cavity, teeth
-    eyes = []
-    socks = [(-6, -10)] if k < 0.5 else [(-16, -10), (24, -6)]
-    if k >= 0.5:
-        socks = [(-14 - 6 * (1 - k), -12), (18, -8)]
-    for ex, ey in socks:
-        p = (head[0] + ex, head[1] + ey)
-        B.p(X([(p[0] - 13, p[1]), (p[0], p[1] - 11), (p[0] + 13, p[1]), (p[0], p[1] + 12)]), HS['cavity'])
-        B.p(X([(p[0] - 5, p[1]), (p[0], p[1] - 5), (p[0] + 5, p[1]), (p[0], p[1] + 5)]), HS['glow'])
-        eyes.append(X([p])[0])
-    nz = sk[6]
-    B.p(X([(head[0] + nz[0] + 18, head[1] + nz[1] - 14), (head[0] + nz[0] + 34, head[1] + nz[1] - 18), (head[0] + nz[0] + 30, head[1] + nz[1] - 4)]), HS['cavity'])
-    for j in range(5):
-        tx = head[0] + sk[5][0] + 20 + j * 12 * (1 - 0.5 * k)
-        ty = head[1] + sk[5][1] + 4 + j * 4 * (1 - k)
-        B.p(X([(tx, ty), (tx + 7, ty), (tx + 3, ty + 12)]), HS['bone_d'])
+    # v3: thick twisted antlers behind, faceted skull in front (turns toward camera)
+    for side in (-1, 1):
+        base = (head[0] + 18 + side * 10 * k, head[1] - 34)
+        antler3(B, X, base, side, t, s, spread=k, col=HS['antler'] if side > 0 else shade(HS['antler'], 0.72), scale=1.15)
+    eyes = skull3(B, X, head, k, s)
     # near legs on top
     leg((chest[0] + 30, chest[1] + 50), fx_n, fl_n, True, HS['hide'])
     leg((hip[0] + 10, hip[1] + 40), 230, 0, False, HS['hide'])
     return B, dict(eyes=eyes, rib=glow_c, turn=k)
+
+
+# =====================================================================================
+# v3 WEEPING MOTHER: re-proportioned from the sheet's side view. Shoulder hump is the highest
+# point, torso tilts ~30 deg up to the shoulders, forelimbs ~1.4x the hind legs with long
+# hooked claws reaching the ground ahead, head hangs low and forward on a thin neck,
+# emaciated ribs under patchy hide strips, shelf fungus on hump and chest, split jaw.
+# =====================================================================================
+def mother3(t, ox, oy, s=1.0, open_t=0.9):
+    B = Layer()
+    X = lambda pts: [(ox + x * s, oy + y * s) for x, y in pts]
+    br = math.sin(t * 2.0)
+    lean = 10 * ease((t - 0.2) / 0.9)  # weight shifts forward onto the forelimbs
+    if t < open_t:
+        k = 0.0
+    elif t < open_t + 2 / 30:
+        k = -0.15
+    else:
+        x = min(1.0, (t - open_t - 2 / 30) / 1.0)
+        k = 1 - (1 - x) ** 3
+        if x >= 1:
+            k += 0.03 * math.sin(t * 26)
+    head_raise = 22 * ease((t - 0.3) / 1.2)  # head lifts into the "calling" pose
+    hip = (300, -330 - 2 * br)
+    sh = (-80 - lean, -560 - 5 * br)  # shoulder (top of the hump above it)
+    hump = (sh[0] + 40, sh[1] - 50)
+    # ---- far legs (darker)
+    def hind(root, foot, col, far):
+        knee = ik2(root, (foot[0] + 26, foot[1] - 90), 150, 120, bend=-1)
+        hock = (foot[0] + 26, foot[1] - 90)
+        seg(B, X([root])[0], X([knee])[0], 90 * s, 56 * s, col, 0.62, 1)
+        seg(B, X([knee])[0], X([hock])[0], 56 * s, 34 * s, col, 0.62, 1)
+        seg(B, X([hock])[0], X([foot])[0], 34 * s, 30 * s, col, 0.62, 1)
+        B.p(X([(foot[0] - 40, foot[1] - 14), (foot[0] + 16, foot[1] - 18), (foot[0] + 20, foot[1]), (foot[0] - 50, foot[1])]), shade(col, 0.85))
+        for c in range(3):
+            cx0 = foot[0] - 44 + c * 12
+            B.p(X([(cx0, foot[1] - 6), (cx0 - 22, foot[1] + 2), (cx0 + 6, foot[1])]), shade(WM['claw'], 0.8 if not far else 0.6))
+        _fur(B, X, [root, knee], 46, t, 50 + far, shade(WM['hide_d'], 0.9 if far else 1.0), dirv=(0.25, 1))
+
+    def fore(root, foot, col, far):
+        # long, powerful forelimb: upper arm, forearm, long hand with hooked claws reaching ahead
+        wrist = (foot[0] + 40, foot[1] - 50)
+        elbow = ik2(root, wrist, 250, 250, bend=-1)
+        seg(B, X([root])[0], X([elbow])[0], 96 * s, 62 * s, col, 0.62, 1)
+        seg(B, X([elbow])[0], X([wrist])[0], 62 * s, 40 * s, col, 0.62, 1)
+        B.p(X([(wrist[0] - 20, wrist[1] - 18), (wrist[0] + 26, wrist[1] - 10), (foot[0] + 20, foot[1]), (foot[0] - 30, foot[1])]), shade(col, 0.9))
+        curl = 10 * math.sin(t * 1.4 + (1 if far else 0))
+        for c in range(4):
+            cx0 = foot[0] - 30 + c * 16
+            hook = [(cx0, foot[1] - 10), (cx0 - 40, foot[1] - 14 - curl * 0.3), (cx0 - 78 - curl, foot[1] + 2),
+                    (cx0 - 50, foot[1] - 2), (cx0 + 6, foot[1] - 2)]
+            B.p(X(hook), WM['claw'] if not far else shade(WM['claw'], 0.65))
+        _fur(B, X, [root, elbow], 60, t, 60 + far, shade(WM['hide_d'], 0.9 if far else 1.0), dirv=(0.35, 1))
+
+    farc = shade(WM['hide'], 0.66)
+    hind((hip[0] + 20, hip[1] + 20), (390, 0), farc, True)
+    fore((sh[0] + 40, sh[1] + 70), (-310 - lean, 0), farc, True)
+    # ---- torso: hump highest, back slopes down ~30 deg to the hip; thin emaciated waist
+    body = [(sh[0] - 70, sh[1] + 40), (sh[0] - 50, sh[1] - 30), (hump[0] - 30, hump[1] - 4), hump, (hump[0] + 80, hump[1] + 20),
+            (hip[0] - 60, hip[1] - 50), (hip[0] + 40, hip[1] - 30), (hip[0] + 80, hip[1] + 20), (hip[0] + 50, hip[1] + 90),
+            (hip[0] - 40, hip[1] + 100), (170, -250 - 2 * br), (40, -280 - 3 * br), (sh[0] + 20, sh[1] + 250), (sh[0] - 50, sh[1] + 200)]
+    B.p(X(body), WM['hide'])
+    # lit hump/shoulder plane, shadowed flank and haunch
+    B.p(X([(sh[0] - 50, sh[1] - 30), (hump[0] - 30, hump[1] - 4), hump, (hump[0] + 80, hump[1] + 20), (sh[0] + 120, sh[1] + 80),
+           (sh[0] - 20, sh[1] + 90)]), WM['hide_l'])
+    B.p(X([(hip[0] - 40, hip[1] + 100), (hip[0] + 50, hip[1] + 90), (hip[0] + 80, hip[1] + 20), (hip[0] + 10, hip[1] + 20)]), WM['hide_d'])
+    # emaciated: rib bars along the chest/flank, with dark gaps (visible under patchy hide)
+    for r in range(6):
+        x0 = sh[0] + 70 + r * 40
+        y0 = sh[1] + 110 + r * 18
+        B.p(X([(x0, y0), (x0 + 20, y0 - 4), (x0 + 6, y0 + 150 - r * 10), (x0 - 12, y0 + 146 - r * 10)]), shade(WM['hide'], 0.62))
+        B.p(X([(x0 + 20, y0 - 4), (x0 + 34, y0 - 6), (x0 + 22, y0 + 146 - r * 10), (x0 + 8, y0 + 150 - r * 10)]), shade(WM['hide_l'], 0.95))
+    # matted hide in jagged strips: along the back line, the belly and over the flank (patchy)
+    _fur(B, X, [(sh[0] - 50, sh[1] - 30), (hump[0], hump[1]), (hump[0] + 80, hump[1] + 20), (hip[0] - 60, hip[1] - 50), (hip[0] + 40, hip[1] - 30)],
+         70, t, 4, WM['hide_l'], dirv=(0.35, 1))
+    _fur(B, X, [(sh[0] - 50, sh[1] + 200), (sh[0] + 20, sh[1] + 250), (40, -280), (170, -250), (hip[0] - 40, hip[1] + 100)], 80, t, 3, WM['hide_d'])
+    rng2 = np.random.default_rng(12)
+    for i in range(26):
+        x = rng2.uniform(sh[0] - 20, hip[0] + 40)
+        ytop = sh[1] + (x - sh[0]) / (hip[0] - sh[0]) * (hip[1] - sh[1]) - 20
+        y = ytop + rng2.uniform(0, 120)
+        if sh[0] + 60 < x < sh[0] + 300 and y > sh[1] + 100:
+            continue  # leave the ribs bare (patchy hide)
+        ln = rng2.uniform(50, 110)
+        w = rng2.uniform(14, 26)
+        sw = 5 * math.sin(t * 1.5 + i)
+        B.p(X([(x - w, y), (x + w * 0.6, y - 8), (x + 14 + sw, y + ln)]), [WM['hide'], WM['hide_l'], WM['hide_d']][i % 3])
+    # shelf fungus on the hump and the chest (pale, two tones, tremble with the breath)
+    rng = np.random.default_rng(8)
+    spots = [(hump[0] - 70 + i * 32 + rng.uniform(-8, 8), hump[1] + 14 + abs(i - 2.5) * 12 + rng.uniform(-6, 6)) for i in range(7)]
+    spots += [(sh[0] - 40 + rng.uniform(-10, 10), sh[1] + 120 + i * 34) for i in range(4)]
+    for i, (fx, fy) in enumerate(spots):
+        r = rng.uniform(20, 34)
+        fy = fy - 2 * br
+        shelf = [(fx - r, fy), (fx - r * 0.7, fy - r * 0.45), (fx, fy - r * 0.6), (fx + r * 0.7, fy - r * 0.45), (fx + r, fy),
+                 (fx + r * 0.5, fy + r * 0.18), (fx - r * 0.5, fy + r * 0.18)]
+        B.p(X(shelf), WM['fung'])
+        B.p(X([(fx - r, fy), (fx + r, fy), (fx + r * 0.5, fy + r * 0.18), (fx - r * 0.5, fy + r * 0.18)]), WM['fung_d'])
+        B.p(X([(fx - r * 0.2, fy - r * 0.55), (fx + r * 0.1, fy - r * 0.58), (fx + r * 0.05, fy - r * 0.2)]), shade(WM['fung'], 1.12))
+    # ---- thin neck hanging low and forward, then the head
+    nb = (sh[0] - 50, sh[1] + 60)
+    hang = 140 + head_raise + 1.2 * br  # pointing down-left; raises toward horizontal as she calls
+    nlen = 130
+    na = (hang + 8) * D2R
+    hb = (nb[0] + math.cos(na) * nlen, nb[1] + math.sin(na) * nlen)
+    B.p(X([(nb[0] + 30, nb[1] - 40), (hb[0] + 10, hb[1] - 30), (hb[0] + 20, hb[1] + 26), (nb[0] + 40, nb[1] + 50)]), WM['hide'])
+    _fur(B, X, [(nb[0] + 30, nb[1] - 40), (hb[0] + 10, hb[1] - 30)], 40, t, 9, WM['hide_l'], dirv=(0.2, 1))
+    P_ = lambda pts: X(place(pts, hb, hang, 1.25, mirror=True))
+    hinge = (34, 18)
+    B.p(P_([(30, 8), (120, 10), (150, 40), (120, 80), (40, 60)]), WM['throat'])
+    fm = rot_pts([(28, 30), (140, 26), (136, 40), (34, 52)], hinge, 30 * k)
+    fm = [(x + 6 * k, y + 8 * k) for x, y in fm]
+    B.p(P_(fm), shade(WM['bone'], 0.7))
+    for j in range(4):
+        tx = 56 + j * 22
+        B.p(P_(rot_pts([(tx, 28), (tx + 8, 28), (tx + 4, 6)], hinge, 30 * k)), shade(WM['tooth'], 0.75))
+    nm = rot_pts([(28, 26), (146, 20), (140, 36), (30, 50)], hinge, 46 * k)
+    B.p(P_(nm), WM['bone'])
+    B.p(P_(rot_pts([(28, 40), (140, 32), (140, 36), (30, 50)], hinge, 46 * k)), shade(WM['bone'], 0.65))
+    for j in range(5):
+        tx = 46 + j * 21
+        B.p(P_(rot_pts([(tx, 24), (tx + 9, 23), (tx + 4, -8 - (10 if j == 4 else 0))], hinge, 46 * k)), WM['tooth'])
+    # tapered bear snout (not a box): brow, muzzle wedge, nose
+    up = rot_pts([(-4, -42), (60, -44), (120, -26), (156, -10), (160, 4), (120, 14), (30, 16), (-6, 10)], hinge, -12 * k)
+    B.p(P_(up), WM['bone'])
+    B.p(P_(rot_pts([(-4, -42), (60, -44), (120, -26), (156, -10), (100, -14), (10, -12)], hinge, -12 * k)), shade(WM['bone'], 1.25))
+    B.p(P_(rot_pts([(60, 2), (150, -2), (160, 4), (120, 14), (60, 14)], hinge, -12 * k)), shade(WM['bone'], 0.75))
+    B.p(P_(rot_pts([(146, -10), (164, -8), (164, 4), (148, 4)], hinge, -12 * k)), WM['hide_d'])
+    for j in range(5):
+        tx = 40 + j * 22
+        ln = 34 if j in (1, 4) else 20
+        B.p(P_(rot_pts([(tx, 12), (tx + 9, 12), (tx + 4, 12 + ln)], hinge, -12 * k)), WM['tooth'])
+    for sgn, col in ((1, shade(WM['hide'], 1.1)), (-1, shade(WM['hide'], 0.85))):
+        ck = rot_pts([(10, -6), (60, -4), (66, 30), (14, 40)], (14, 0), sgn * 14 * k + 10 * k)
+        B.p(P_(ck), col)
+    # skull cap with jagged fur ruff, small rounded ears
+    B.p(P_([(-60, -62), (30, -66), (60, -44), (20, -26), (-60, -10)]), WM['hide'])
+    for j in range(5):
+        B.p(P_([(-60 + j * 18, -60), (-48 + j * 18, -64), (-70 + j * 14, -80 - 6 * (j % 2))]), WM['hide_d'] if j % 2 else WM['hide_l'])
+    B.p(P_([(-6, -64), (-2, -82), (10, -88), (24, -80), (24, -62)]), WM['hide_d'])
+    B.p(P_([(20, -40), (64, -46), (56, -32), (24, -28)]), shade(WM['hide'], 0.55))
+    eye = P_([(44, -36)])[0]
+    info = dict(eyes=[eye], mouth=P_([(110, 20)])[0], jaw=k)
+    # near legs on top
+    hind((hip[0] - 10, hip[1] + 40), (330, 0), WM['hide'], False)
+    fore((sh[0] + 10, sh[1] + 90), (-240 - lean * 1.5, 0), WM['hide'], False)
+    return B, info
+
+
+# =====================================================================================
+# v3 LANTERN WIDOW: hangs on silk from the beam, abdomen below the cephalothorax; descends.
+# Huntsman crab-spread legs: each bends up at the knee and down to the tip; thorned, tapered,
+# branch-like segments. Translucent abdomen with glowing organisms, pulsing.
+# =====================================================================================
+def _thorn_seg(B, X, a, b, w0, w1, col, side, n=2, s=1.0):
+    seg(B, X([a])[0], X([b])[0], w0 * s, w1 * s, col, 0.55, side)
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    d = math.hypot(dx, dy) + 1e-6
+    nx, ny = -dy / d, dx / d
+    for j in range(n):
+        u = (j + 0.6) / (n + 0.3)
+        m = (a[0] + dx * u, a[1] + dy * u)
+        w = (w0 + (w1 - w0) * u) / 2
+        for sg in (-1, 1):
+            base = (m[0] + sg * nx * w, m[1] + sg * ny * w)
+            tip = (base[0] + sg * nx * (10 + w * 0.6) + dx / d * 8, base[1] + sg * ny * (10 + w * 0.6) + dy / d * 8)
+            B.p(X([(base[0] - dx / d * 5, base[1] - dy / d * 5), tip, (base[0] + dx / d * 5, base[1] + dy / d * 5)]), shade(col, 0.8))
+
+
+def widow3(t, cx, cy, s=1.0, drop_from=-230.0, drop_t=(0.15, 1.65)):
+    """Front view, hanging on silk. (cx, cy) = rest centre of the cephalothorax. Returns (layer, glow, info)."""
+    B = Layer()
+    G = np.zeros((H, W, 3), np.float32)
+    # descent: ease-out drop, small spring settle, then hang breathing on the thread
+    u = (t - drop_t[0]) / (drop_t[1] - drop_t[0])
+    if u < 0:
+        dy = drop_from
+    elif u < 1:
+        dy = drop_from * (1 - u) ** 3
+    else:
+        q = t - drop_t[1]
+        dy = 14 * math.sin(q * 7) * math.exp(-q * 3)
+    vel = 0.0 if not (0 <= u < 1) else 3 * abs(drop_from) * (1 - u) ** 2 / (drop_t[1] - drop_t[0])
+    X = lambda pts: [(cx + x * s, cy + (y + dy) * s) for x, y in pts]
+    pulse = 0.5 + 0.5 * math.sin(t * 2.6 - 1.0)
+    sway = 4 * math.sin(t * 1.1)
+    B.p(X([(-1.5, -2000), (1.5, -2000), (1.5 + sway * 0.3, -40), (-1.5 + sway * 0.3, -40)]), hexc('#d8d0be'))
+    # legs: (attach y, femur angle up-out, knee bend down, tip curl, lengths)
+    legspec = [(-24, -78, 40, 30, (165, 175, 150)), (-8, -52, 62, 40, (185, 195, 160)),
+               (10, 6, 70, 30, (190, 200, 160)), (26, 34, 52, 24, (160, 170, 140))]
+    drag = min(1.0, vel / 400.0)  # legs trail upward while falling (follow-through)
+    far, near = [], []
+    for side in (-1, 1):
+        for i, (ay, a1, a2, a3, lens) in enumerate(legspec):
+            flex = 7 * math.sin(t * 1.7 + i * 0.9 + (0 if side > 0 else 1.4)) + 6 * pulse * (i % 2)
+            a1_ = a1 - 26 * drag + flex * 0.5
+            pts = fk((40, ay), [a1_, a2 - 20 * drag + flex, a3 + flex * 0.4], lens)
+            if side < 0:
+                pts = [(-x, y) for x, y in pts]
+            (far if i in (0, 3) else near).append((pts, side))
+
+    def leg(pts, side, is_far):
+        col = shade(LW['leg'], 0.7 if is_far else 1.0)
+        ws = [30, 22, 14, 5]
+        for j in range(3):
+            _thorn_seg(B, X, pts[j], pts[j + 1], ws[j], ws[j + 1], col, side, n=2 if j < 2 else 1, s=s)
+        for j in (1, 2):
+            jx, jy = pts[j]
+            B.p(X([(jx - 11, jy), (jx, jy - 13), (jx + 11, jy), (jx, jy + 10)]), shade(col, 1.3 if not is_far else 0.95))
+        # tarsus claw tip
+        tx, ty = pts[3]
+        B.p(X([(tx - 3, ty), (tx + side * 6, ty + 16), (tx + 3, ty)]), hexc('#b9ad98'))
+
+    for pts, side in far:
+        leg(pts, side, True)
+    # abdomen below: translucent glowing membrane with organisms
+    ab = (sway * 0.6, 200)
+    rx, ry = 125, 155
+    ring = [(ab[0] + rx * math.cos(a), ab[1] + ry * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 15)[:-1]]
+    B.p(X([(-20, 40), (20, 40), (14, 70), (-14, 70)]), LW['leg_d'])  # pedicel
+    B.p(X(ring), shade(LW['memb_d'], 0.75 + 0.25 * pulse))
+    inner = [(ab[0] - 10 + rx * 0.86 * math.cos(a), ab[1] - 12 + ry * 0.86 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)[:-1]]
+    B.p(X(inner), shade(LW['memb'], 0.85 + 0.3 * pulse))
+    rng = np.random.default_rng(4)
+    for j in range(16):
+        cxj = ab[0] + rng.uniform(-0.6, 0.6) * rx
+        cyj = ab[1] + rng.uniform(-0.6, 0.6) * ry
+        if ((cxj - ab[0]) / rx) ** 2 + ((cyj - ab[1]) / ry) ** 2 > 0.5:
+            continue
+        rr = rng.uniform(22, 42)
+        cell = [(cxj + rr * math.cos(a + j) * rng.uniform(0.8, 1.1), cyj + rr * math.sin(a + j) * rng.uniform(0.8, 1.1)) for a in np.linspace(0, 2 * math.pi, 6)[:-1]]
+        B.p(X(cell), shade(LW['memb'], 0.95 + 0.3 * pulse + 0.15 * (j % 2)))
+    for j in range(8):
+        ox_, oy_ = ab[0] + rng.uniform(-0.55, 0.55) * rx, ab[1] + rng.uniform(-0.55, 0.55) * ry
+        rr = rng.uniform(14, 28) * (0.9 + 0.15 * pulse)
+        B.p(X([(ox_ + rr * math.cos(a), oy_ + rr * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)[:-1]]), shade(LW['org'], 0.9 + 0.2 * pulse))
+        c = X([(ox_, oy_)])[0]
+        cv2.circle(G, (int(c[0]), int(c[1])), int(rr * s * 1.3), (1.0, 0.75, 0.25), -1, cv2.LINE_AA)
+    # branch-like veins over the membrane (two thin dark strips from the pedicel)
+    for sg in (-1, 1):
+        seg(B, X([(ab[0], ab[1] - ry * 0.9)])[0], X([(ab[0] + sg * rx * 0.55, ab[1] + ry * 0.55)])[0], 7 * s, 3 * s, LW['vein'], 0.8, 1)
+    ac = X([ab])[0]
+    cv2.ellipse(G, (int(ac[0]), int(ac[1])), (int(rx * s), int(ry * s)), 0, 0, 360, (1.0, 0.66, 0.18), -1, cv2.LINE_AA)
+    G *= (0.45 + 0.55 * pulse)
+    # cephalothorax: dark, angular, faceted; eyes on the front facing us
+    ceph = [(0, -56), (46, -40), (58, 0), (44, 40), (0, 54), (-44, 40), (-58, 0), (-46, -40)]
+    facet(B, X(ceph), LW['ceph'], light=(0.0, -1.0), lit=1.5, dark=0.6)
+    for pts, side in near:
+        leg(pts, side, False)
+    for sgn in (-1, 1):  # chelicerae / fangs folded under
+        B.p(X([(sgn * 8, 30), (sgn * 26, 34), (sgn * 20, 62), (sgn * 10, 66)]), shade(LW['ceph'], 0.8))
+        B.p(X([(sgn * 10, 62), (sgn * 20, 60), (sgn * 13, 80)]), hexc('#b9ad98'))
+    eyes = []
+    for row, (yy, xs) in enumerate([(-14, (-28, -11, 11, 28)), (4, (-19, -6, 6, 19))]):
+        for ex in xs:
+            r = 6.5 if abs(ex) < 15 and row == 0 else 5
+            B.p(X([(ex - r, yy), (ex, yy - r), (ex + r, yy), (ex, yy + r)]), LW['eye'])
+            eyes.append(X([(ex, yy)])[0])
+    return B, G, dict(eyes=eyes, abdomen=ac, pulse=pulse, dy=dy)
+
+
+# =====================================================================================
+# v3 HOLLOW STAG parts: thick twisted antler beams with 3-4 tine levels; faceted skull.
+# =====================================================================================
+def antler3(B, X, base, side, t, s=1.0, spread=0.0, col=None, scale=1.0):
+    """Main beam rises up-back with a twist (lateral wobble), tines branch forward/up at 4 levels,
+    the crown forks. side = -1 (far) / +1 (near). spread widens the rack as the skull turns."""
+    col = col or HS['antler']
+    L = 92 * scale
+    ang = -62 - side * (8 + 18 * spread)
+    p = base
+    w = 40 * scale
+    for lvl in range(5):
+        twist = 16 * math.sin(lvl * 1.7 + side)
+        a = ang + twist + lvl * 9
+        q = (p[0] + math.cos(a * D2R) * L, p[1] + math.sin(a * D2R) * L)
+        seg(B, X([p])[0], X([q])[0], w * s, w * 0.8 * s, col, 0.62, 1)
+        # tine off the beam, curving forward/up; tines fork once near the crown
+        if lvl >= 1:
+            ta = a - 62 - 10 * math.sin(lvl + side)
+            tl = L * (0.95 - 0.08 * lvl)
+            tq = (q[0] + math.cos(ta * D2R) * tl, q[1] + math.sin(ta * D2R) * tl)
+            seg(B, X([q])[0], X([tq])[0], w * 0.6 * s, w * 0.22 * s, col, 0.62, 1)
+            if lvl >= 3:
+                ta2 = ta + 35
+                tq2 = (tq[0] + math.cos(ta2 * D2R) * tl * 0.5, tq[1] + math.sin(ta2 * D2R) * tl * 0.5)
+                seg(B, X([tq])[0], X([tq2])[0], w * 0.25 * s, w * 0.1 * s, col, 0.62, 1)
+        # back tine (twisted, pointing rearward) on alternate levels
+        if lvl in (2, 4):
+            ba = a + 45
+            bq = (q[0] + math.cos(ba * D2R) * L * 0.55, q[1] + math.sin(ba * D2R) * L * 0.55)
+            seg(B, X([q])[0], X([bq])[0], w * 0.45 * s, w * 0.15 * s, col, 0.62, 1)
+        p = q
+        w *= 0.78
+        L *= 0.9
+
+
+SKULL = [  # (polygon in skull-local coords facing left, tone)
+    ([(0, -30), (30, -38), (48, -20), (40, 4), (10, 10), (-10, -10)], 'lit'),          # cranium
+    ([(-10, -10), (10, 10), (-40, 8), (-52, -12), (-20, -28), (0, -30)], 'base'),      # frontal
+    ([(-52, -12), (-150, 20), (-154, 28), (-60, 6)], 'lit'),                           # nasal bones
+    ([(-60, 6), (-154, 28), (-142, 42), (-52, 30), (-20, 22), (-40, 8)], 'base'),      # maxilla
+    ([(-40, 8), (10, 10), (24, 30), (-20, 30), (-52, 30)], 'mid'),                     # cheek / zygomatic
+    ([(-20, 32), (-132, 46), (-124, 58), (-30, 48), (12, 36)], 'dark'),                # mandible
+]
+
+
+def skull3(B, X, head, k, s=1.0, scale=1.45):
+    """Faceted elongated deer skull; k = turn toward camera (0 profile .. 1 three-quarter)."""
+    tones = dict(lit=shade(HS['bone'], 1.08), base=HS['bone'], mid=shade(HS['bone'], 0.85), dark=HS['bone_d'])
+    sx = scale * (1 - 0.42 * k)   # foreshortens as it turns to us
+    tilt = 18 * k                 # snout dips toward the camera
+    def T(pts):
+        out = []
+        c, sn = math.cos(tilt * D2R), math.sin(tilt * D2R)
+        for x, y in pts:
+            x, y = x * sx, y * scale
+            x, y = x * c - y * sn, x * sn + y * c
+            out.append((head[0] + x, head[1] + y))
+        return X(out)
+    for poly_, tn in SKULL:
+        B.p(T(poly_), tones[tn])
+    # nasal cavity + teeth
+    B.p(T([(-128, 18), (-146, 22), (-136, 30)]), HS['cavity'])
+    for j in range(6):
+        tx = -60 - j * 13
+        B.p(T([(tx, 31 + j * 1.6), (tx - 7, 32 + j * 1.6), (tx - 3, 41 + j * 1.6)]), HS['bone_d'])
+    # eye sockets: one in profile, the far one appears as the skull turns
+    eyes = []
+    sockets = [(-30, -4)] + ([(8 - 40 * (1 - k), -6)] if k > 0.35 else [])
+    for ex, ey in sockets:
+        cpt = T([(ex, ey)])[0]
+        r = 11 * scale * s
+        B.p([(cpt[0] - r, cpt[1]), (cpt[0], cpt[1] - r * 0.9), (cpt[0] + r, cpt[1]), (cpt[0], cpt[1] + r)], HS['cavity'])
+        r2 = r * 0.42
+        B.p([(cpt[0] - r2, cpt[1]), (cpt[0], cpt[1] - r2), (cpt[0] + r2, cpt[1]), (cpt[0], cpt[1] + r2)], HS['glow'])
+        eyes.append(cpt)
+    return eyes

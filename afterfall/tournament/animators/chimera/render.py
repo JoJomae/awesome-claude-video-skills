@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """CHIMERA render entry point.
 
-  python3 render.py                 full render -> submissions/chimera_v<N>.mp4
+  python3 render.py --version N     full pipeline: frames, score, encode -> submissions/chimera_vN.mp4,
+                                    then compare sheets + critique.py self-check (exit 1 if inspector fails)
   python3 render.py --stills        one still per shot -> /tmp/afterfall-chimera/stills/ + contact sheet
   python3 render.py --only 23_glassback [--at 1.5]   preview a single shot (mp4 or still)
 
@@ -154,6 +155,18 @@ def main():
                            '-r', str(FPS), '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-movflags', '+faststart',
                            '-t', str(total), out])
     print('wrote', out, f'{time.time() - t0:.0f}s')
+    # rig-vs-sheet comparison sheets (checking aid only)
+    subprocess.call([sys.executable, os.path.join(HERE, 'compare.py'), f'{TMP}/compare'])
+    # self-check with the Critic's own toolkit; fail the build if the Inspector fails
+    critic = os.path.abspath(os.path.join(HERE, '..', '..', '..', 'critic', 'critique.py'))
+    sc = f'{TMP}/selfcheck_v{a.version}'
+    subprocess.call([sys.executable, critic, out, '--out', sc])
+    st = json.load(open(os.path.join(sc, 'stats.json')))
+    print('inspector_pass:', st['inspector_pass'], 'mean_brightness:', st['mean_brightness'],
+          'true_peak:', st['true_peak_dbfs'], 'size_mb:', st['size_mb'])
+    if not st['inspector_pass']:
+        print('INSPECTOR FAILED:', {k: v for k, v in st['inspector_checks'].items() if not v})
+        sys.exit(1)
 
 
 if __name__ == '__main__':
