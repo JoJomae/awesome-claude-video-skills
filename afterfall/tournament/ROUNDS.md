@@ -29,3 +29,7 @@ Field-wide recurring problems the Critic flagged:
 - The reveal ladder skipped (3 of 5).
 
 Full reports: `critiques/<id>_v1/critique_report.md`.
+
+## Rule change after round 1
+
+From round 2 on there are no more eliminations. Chimera, Vellum, Marrow and Kiln all revise every round through to the final round (round 4, v4). The highest score in the final round wins. Every animator's render is shared after each round. Scavenger's agent, pipeline and v1 output are kept, not deleted.

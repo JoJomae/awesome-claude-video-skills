@@ -51,7 +51,7 @@ def rock(seed, n=11, jag=0.22):
     return [(math.cos(2 * math.pi * i / n) * (1 + r.uniform(-jag, jag)), math.sin(2 * math.pi * i / n) * (1 + r.uniform(-jag, jag))) for i in range(n)]
 
 
-def meteor(cv, x, y, R, ang=200, t=0.0, depth=1.0, heat=1.0, tail=1.0, seed=3, gtarget='glow'):
+def meteor(cv, x, y, R, ang=200, t=0.0, depth=1.0, heat=1.0, tail=1.0, seed=3, gtarget='glow', hotbias=0.0, jag=0.22, core=True):
     """burning rock: dark faceted body, glowing leading facets, flame tail of layered flat polygons.
     ang: direction of travel in degrees (screen space)."""
     a = math.radians(ang)
@@ -77,18 +77,43 @@ def meteor(cv, x, y, R, ang=200, t=0.0, depth=1.0, heat=1.0, tail=1.0, seed=3, g
         cv.poly(pts, c, al * heat, depth)
     cv.glow(x, y, R * 2.2, hexc('#c4521f'), 0.55 * heat, depth, target=gtarget)
     cv.glow(x, y, R * 5, RED, 0.25 * heat, depth, target=gtarget)
-    body = [(x + R * px, y + R * py) for px, py in rock(seed)]
+    shape = rock(seed, 11, jag)
+    body = [(x + R * px, y + R * py) for px, py in shape]
     cv.poly(body, hexc('#2a1d18'), 1, depth)
-    # facets: lit leading side
-    for i in range(len(body)):
-        p0, p1 = body[i], body[(i + 1) % len(body)]
-        mx, my = (p0[0] + p1[0]) / 2 - x, (p0[1] + p1[1]) / 2 - y
-        facing = (mx * dx + my * dy) / (R + 1e-6)
-        if facing > 0.1:
-            cv.poly([(x + dx * R * 0.2, y + dy * R * 0.2), p0, p1], mix(hexc('#7a3a1f'), hexc('#f0b04a'), clamp01(facing)), 1, depth)
-        elif facing > -0.4:
-            cv.poly([(x, y), p0, p1], hexc('#3a2820'), 1, depth)
-    cv.glow(x + dx * R * 0.7, y + dy * R * 0.7, R * 0.6, hexc('#ffd27a'), 0.5 * heat, depth, target=gtarget)
+    # two rings of facets: outer ring + inner ring, each shaded by how much it faces the direction of travel
+    rr = RNG(seed + 1)
+    inner = [(x + R * px * 0.55 + rr.uniform(-0.06, 0.06) * R, y + R * py * 0.55 + rr.uniform(-0.06, 0.06) * R) for px, py in shape]
+    n = len(body)
+    cold, warm, hot = hexc('#1e1411'), hexc('#4a2618'), hexc('#f0b04a')
+    def tone(pts, extra=0.0):
+        mx = sum(p[0] for p in pts) / len(pts) - x
+        my = sum(p[1] for p in pts) / len(pts) - y
+        f = (mx * dx + my * dy) / (R + 1e-6) + extra + hotbias
+        if f > 0.25:
+            return mix(hexc('#a23729'), hot, clamp01((f - 0.25) * 1.6))
+        return mix(cold, warm, clamp01((f + 0.8) / 1.05)) * (0.85 + 0.3 * rr.random())
+    for i in range(n):
+        j = (i + 1) % n
+        q1 = [body[i], body[j], inner[j]]
+        q2 = [body[i], inner[j], inner[i]]
+        cv.poly(q1, tone(q1, 0.05), 1, depth)
+        cv.poly(q2, tone(q2), 1, depth)
+        cv.poly([inner[i], inner[j], (x, y)], tone([inner[i], inner[j], (x, y)], -0.1), 1, depth)
+    # pock-mark craters
+    for k in range(5):
+        cx, cy = x + rr.uniform(-0.45, 0.45) * R, y + rr.uniform(-0.45, 0.45) * R
+        rs = rr.uniform(0.07, 0.14) * R
+        cv.poly([(cx + rs * math.cos(a), cy + rs * 0.8 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 7)[:-1]], hexc('#1a110e'), 0.8, depth)
+    # molten leading rim
+    for i in range(n):
+        j = (i + 1) % n
+        mx, my = (body[i][0] + body[j][0]) / 2 - x, (body[i][1] + body[j][1]) / 2 - y
+        f = (mx * dx + my * dy) / (R + 1e-6)
+        if f > 0.35:
+            ins = [(body[k][0] * 0.9 + x * 0.1, body[k][1] * 0.9 + y * 0.1) for k in (i, j)]
+            cv.poly([body[i], body[j], ins[1], ins[0]], mix(hexc('#e06a2a'), hexc('#ffe0a0'), clamp01((f - 0.35) * 1.5)), 0.95, depth)
+    if core:
+        cv.glow(x + dx * R * 0.7, y + dy * R * 0.7, R * 0.6, hexc('#ffd27a'), 0.5 * heat, depth, target=gtarget)
 
 
 def skyline(cv, y_base, seed, col, depth, h0=120, h1=360, x0=-300, x1=1600, win=None, win_k=0.0):

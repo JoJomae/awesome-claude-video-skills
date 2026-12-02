@@ -126,8 +126,8 @@ dialog{border:1px solid var(--ln);padding:0;max-width:680px;width:calc(100% - 24
 
 <section id="v-tournament" class="view">
 <div class="tbanner">
-<div class="pane"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Last one standing</h2><span class="tag" id="tStatus">Waiting</span></div>
-<p class="small" id="tSub">Five animators render the same trailer. The Critic scores every render out of 100, the lowest is eliminated, and the survivors revise from the critique.</p>
+<div class="pane"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Animation tournament</h2><span class="tag" id="tStatus">Waiting</span></div>
+<p class="small" id="tSub">Five animators rendered the same trailer and the lowest was eliminated after round 1. From round 2 on there are no more eliminations: all four remaining animators revise every round, and the top score after the final round wins.</p>
 <div class="leader" id="leader"></div></div>
 <div class="pane"><h2>Test scene</h2>
 <p style="margin:0 0 8px"><b>The AFTERFALL trailer.</b> A meteor is heading straight for Earth. Nobody saw it coming, nobody can stop it. Some people spend their last moments with the people they love, others steal and scavenge. The meteor hits. Things start to mutate, ending with a cameo from each of the four creatures and the AFTERFALL title.</p>
@@ -280,9 +280,9 @@ function tournament(){
   const T=R.agents.filter(a=>a.tournament);
   const order=T.map(a=>{const e=ents.find(x=>x.id===a.id)||{},s=lastSub(a.id);return{a,e,s,out:e.status==='eliminated',tot:s?s.total:null}}).sort((x,y)=>(x.out-y.out)||((y.tot??-1)-(x.tot??-1))||((y.e.eliminatedRound||0)-(x.e.eliminatedRound||0)));
   const alive=order.filter(o=>!o.out),lastR=rnds.slice().sort((a,b)=>b.n-a.n)[0];
-  const champ=alive.length===1&&rnds.length?alive[0]:null;
+  const fin=rnds.find(r=>r.final&&r.status==='scored'),champ=fin&&fin.winner?order.find(o=>o.a.id===fin.winner):null;
   $('#tStatus').textContent=champ?`Winner: ${champ.a.name}`:lastR?`Round ${lastR.n} · ${lastR.status==='scored'?'scored':'in progress'}`:'Round 1 starting';
-  $('#tSub').textContent=champ?`${champ.a.name} is the last one standing. Its pipeline becomes the AFTERFALL house engine.`:'Five animators render the same trailer. The Critic scores every render out of 100, the lowest is eliminated, and the survivors revise from the critique.';
+  $('#tSub').textContent=champ?`${champ.a.name} has the top score after the final round. Its pipeline becomes the AFTERFALL house engine.`:'Five animators rendered the same trailer and the lowest was eliminated after round 1. From round 2 on there are no more eliminations: all four remaining animators revise every round, and the top score after the final round wins.';
   $('#leader').innerHTML=order.map((o,i)=>`<div class="lrow${o.out?' out':''}"><span class="rk">${o.out?'×':i+1}</span><div><div class="nm">${esc(o.a.name)} ${activeFor(o.a.id)?'<span class="runtag">Working now</span>':''}</div><div class="small">${esc(o.a.approach)}${o.out?` · out in round ${esc(o.e.eliminatedRound)}`:''}</div><div class="bar"><i style="width:${Math.max(0,Math.min(100,o.tot||0))}%"></i></div></div><span class="tot">${o.tot!=null?esc(o.tot):'--'}</span></div>`).join('');
   const RN=rnds.slice().sort((a,b)=>a.n-b.n);
   $('#tTable').innerHTML=`<thead><tr><th>Animator</th>${RN.map(r=>`<th class="c">Round ${esc(r.n)}</th>`).join('')||'<th class="c">Round 1</th>'}<th>Status</th></tr></thead><tbody>${T.map(a=>{const e=ents.find(x=>x.id===a.id)||{};return `<tr><td><b>${esc(a.name)}</b></td>${(RN.length?RN:[{n:1}]).map(r=>{const s=subs.find(x=>x.animator===a.id&&x.round===r.n);return `<td class="num">${s?`${esc(s.total)}${r.eliminated===a.id?' <span class="chip red">out</span>':''}`:(e.status==='eliminated'&&r.n>e.eliminatedRound?'':'<span class="small">pending</span>')}</td>`}).join('')}<td>${e.status==='eliminated'?`<span class="fail">Eliminated, round ${esc(e.eliminatedRound)}</span>`:'<span class="pass">Standing</span>'}</td></tr>`}).join('')}</tbody>`;

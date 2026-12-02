@@ -643,113 +643,170 @@ shot(46.9, 50.0, t => {
   return { svg: s, vig: 'heavy' };
 });
 
-// 11. creature cameos (reveal ladder: silhouette/eyes -> medium -> medium-close -> close-up)
-// 11a. Glassback: low in the rubble, mostly silhouette; eyes ignite, head rises
+// 11. creature cameos: reveal ladder with habitats
+//   silhouette + eyes (Glassback, highway) -> medium (Mother, forest edge) -> close (Widow, warehouse beams)
+//   -> full body then beside a survivor (Stag, overgrown street)
+function lum(hex) { const n = parseInt(hex.slice(1), 16); return 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255); }
+// draw a rotated puppet part plus in-between copies so the wedge opened at the joint stays filled
+function swing(svg, angFn, steps = 3) { let s = ''; for (let i = 1; i <= steps; i++) s += `<g transform="${angFn(i / steps)}">${svg}</g>`; return s; }
+
+// 11a. Glassback: silhouette on a rubble highway; only the eyes lit. Head/neck: 2deg dip, then 15deg up over 1.2 s
 shot(50.0, 53.0, t => {
   const k = seg(t, 50, 53), lt = t - 50;
-  let s = bg('#0e1116') + rect(-60, 300, W + 120, 200, '#141a21');
-  // collapsed highway in the haze
-  s += PS([[-60, 250], [700, 210], [720, 236], [-60, 280]], '#1b222b') + PS([[200, 262], [222, 260], [230, 520], [206, 520]], '#171d25') + PS([[520, 230], [544, 228], [552, 520], [528, 520]], '#171d25');
-  s += PS([[700, 210], [860, 250], [850, 270], [720, 236]], '#1b222b');
-  s += PS([[-60, 520], [1340, 505], [1340, 780], [-60, 780]], '#0f0f12');
-  // light cone from a broken sodium lamp, upper right
-  s += P([[1180, -60], [1240, -60], [1000, 620], [600, 620]], '#9aa7b4', 'opacity="0.06"');
-  const raise = ease(seg(lt, 0.7, 2.2));
-  const gb = creature('glassback',
-    (cx, cy) => (cx < 330 && cy < 330) ? 'head' : 'body',
-    { head: `rotate(${f1(-7 * raise)} 330 250)` }, { darken: 0.62, order: ['body', 'head'], key: 'gbd' });
-  // eyes: extra glow on accent polys
-  const eyeOp = ease(seg(lt, 0.3, 1.0));
-  const eyes = `<g transform="rotate(${f1(-7 * raise)} 330 250)"><circle cx="136" cy="216" r="16" fill="#e0a32a" opacity="${(0.8 * eyeOp).toFixed(2)}" filter="url(#blur8)"/><circle cx="136" cy="216" r="5" fill="#ffd27a" opacity="${eyeOp.toFixed(2)}"/></g>`;
-  // rim light on crystals (lighter facets in the trace catch the lamp)
-  s += g(gb + eyes, `translate(110 318) scale(0.72)`);
-  // rubble foreground
-  s += PS([[-60, 780], [-60, 640], [120, 600], [260, 640], [380, 700], [420, 780]], '#08080a') + PS([[900, 780], [1000, 660], [1100, 640], [1340, 650], [1340, 780]], '#08080a');
-  s += ash(lt, 60, 301, '#6a6c70', 25);
-  s += rect(-60, -60, W + 120, H + 120, '#0a0d12', 'opacity="0.18"');
-  return { svg: g(s, cam(k, 1.0, 1.1, 360, 440, 6, 0)) };
+  let s = bg('#151a22') + rect(-60, 180, W + 120, 200, '#1b222c') + rect(-60, 300, W + 120, 120, '#222a33');
+  // distant burning glow on the horizon (the motivated light, behind: rim + silhouette)
+  s += `<ellipse cx="900" cy="380" rx="420" ry="120" fill="#a0401e" opacity="0.28" filter="url(#blur45)"/>`;
+  // ruined skyline
+  const r = rng(311); let x = -60;
+  while (x < 1340) { const w = 50 + r() * 90, h = 40 + r() * 120; s += P([[x, 400], [x, 400 - h], [x + w * .5, 400 - h * (0.6 + r() * .5)], [x + w, 400 - h * .8], [x + w, 400]], '#161b22'); x += w + 10; }
+  // highway deck in perspective, broken edge, lane marks
+  s += PS([[-60, 470], [1340, 450], [1340, 780], [-60, 780]], '#1f2329');
+  s += PS([[-60, 470], [1340, 450], [1340, 462], [-60, 484]], '#2c323a');
+  for (let i = 0; i < 9; i++) { const u = i / 9; s += P([[lerp(-40, 1300, u), lerp(612, 596, u)], [lerp(-40, 1300, u) + 70, lerp(612, 596, u) - 1], [lerp(-40, 1300, u) + 70, lerp(612, 596, u) + 5], [lerp(-40, 1300, u), lerp(612, 596, u) + 6]], '#4a4d4f', 'opacity="0.6"'); }
+  // cracked slabs + guard rail + overturned car
+  s += PS([[820, 520], [1010, 500], [1060, 560], [860, 590]], '#262b31') + PS([[860, 590], [1060, 560], [1066, 572], [864, 600]], '#15181c');
+  for (let i = 0; i < 14; i++) s += rect(-40 + i * 100, 420 + i * -1.4, 6, 50, '#191d23');
+  s += PS([[-60, 418], [1340, 400], [1340, 410], [-60, 428]], '#2a3038');
+  s += PS([[60, 560], [250, 548], [262, 600], [52, 610]], '#101215') + PS([[90, 548], [120, 520], [210, 516], [230, 546]], '#0c0e10');
+  // creature: near-black silhouette with a faint warm rim on its crystal plates
+  const dip = Math.sin(Math.PI * seg(lt, 0.35, 0.75)) * 2;
+  const up = ease(seg(lt, 0.75, 1.95)) * 15;
+  const ang = up - dip;  // +ve rotates the left-facing head upward
+  const headFn = (cx, cy) => (cx < 430 && cy < 345) ? 'head' : 'body';
+  const dark = creatureParts('glassback', headFn, { darken: 0.13, key: 'gbsil' });
+  const rimFn = (cx, cy, gl, fill) => lum(fill) > 120 ? headFn(cx, cy) : null;
+  const rim = creatureParts('glassback', rimFn, { darken: 0.42, key: 'gbrim' });
+  const piv = '440 255';
+  let cr = dark._base + dark.body + `<g opacity="0.55">${rim.body || ''}</g>`;
+  cr += swing(dark.head, f => `rotate(${f1(ang * f)} ${piv})`);
+  cr += `<g transform="rotate(${f1(ang)} ${piv})" opacity="0.55">${rim.head || ''}</g>`;
+  const eyeOp = ease(seg(lt, 0.15, 0.6));
+  cr += `<g transform="rotate(${f1(ang)} ${piv})"><circle cx="136" cy="216" r="24" fill="#e0a32a" opacity="${(0.75 * eyeOp).toFixed(2)}" filter="url(#blur8)"/><polygon points="126,214 136,208 147,214 136,220" fill="#ffd27a" opacity="${eyeOp.toFixed(2)}"/></g>`;
+  s += g(cr, `translate(330 330) scale(0.56)`);
+  // haze in front + foreground rubble
+  s += rect(-60, 430, W + 120, 120, '#2a3038', 'opacity="0.15"');
+  s += PS([[-60, 780], [-60, 660], [140, 630], [300, 676], [420, 780]], '#07080a') + PS([[980, 780], [1060, 680], [1200, 650], [1340, 670], [1340, 780]], '#07080a');
+  s += ash(lt, 50, 301, '#6a6c70', 25);
+  return { svg: g(s, cam(k, 1.0, 1.08, 520, 470, 4, 0)) };
 });
-// 11b. Weeping Mother: medium shot in a dead forest; jaw splits open
+
+// 11b. Weeping Mother: medium at a forest tree line; jaw splits ~35deg
 shot(53.0, 56.0, t => {
   const k = seg(t, 53, 56), lt = t - 53;
-  let s = bg('#110f12') + rect(-60, 380, W + 120, 200, '#18151a');
+  let s = bg('#14131a') + rect(-60, 250, W + 120, 400, '#1a1820');
+  // forest interior (dark mass) and the tree line edge
+  s += PS([[-60, 140], [160, 110], [330, 150], [520, 100], [760, 130], [980, 90], [1340, 130], [1340, 600], [-60, 600]], '#0e0d12');
   const r = rng(401);
-  for (let i = 0; i < 9; i++) { const x = r() * 1340 - 40, w = 18 + r() * 40; s += PS([[x, -60], [x + w, -60], [x + w * 1.2, 600], [x - w * .2, 600]], i % 2 ? '#1c191d' : '#211c1f'); }
-  s += PS([[-60, 600], [1340, 590], [1340, 780], [-60, 780]], '#120e0f');
-  // moonlight cone from upper left
-  s += P([[100, -60], [380, -60], [900, 640], [420, 640]], '#b8b0c0', 'opacity="0.07"');
-  const split = ease(seg(lt, 0.6, 1.8));
-  const jaw = (cx, cy) => (cx > 110 && cx < 265 && cy > 232 && cy < 325) ? (cx < 190 ? 'jawA' : 'jawB') : 'body';
-  const wm = creature('mother', jaw, { jawA: `rotate(${f1(-20 * split)} 262 200) translate(${f1(-8 * split)} ${f1(6 * split)})`, jawB: `rotate(${f1(-9 * split)} 262 200)` }, { darken: 0.9, order: ['body', 'jawB', 'jawA'], key: 'wm' });
-  // the mouth cavity revealed behind the splitting jaw
-  const cav = P([[152, 234], [240, 214], [260, 202], [248, 270], [205, 298], [162, 284]], '#160809', `opacity="${(0.4 + 0.6 * split).toFixed(2)}"`);
-  const eye = `<circle cx="215" cy="140" r="7" fill="#e0c060" opacity="0.55" filter="url(#blur8)"/>`;
-  s += P([[360, 640], [1080, 630], [1240, 700], [300, 705]], '#000', 'opacity="0.45"');
-  s += g(cav + wm + eye, `translate(350 8) scale(0.86)`);
-  s += PS([[-60, 780], [-60, 660], [200, 640], [300, 780]], '#0a0809');
-  s += ash(lt, 50, 402, '#7a7470', 22);
-  return { svg: g(s, cam(k, 1.0, 1.1, 620, 280, -6, 0)) };
+  for (let i = 0; i < 16; i++) { const x = -40 + i * 88 + (r() - .5) * 50, w = 12 + r() * 26; s += PS([[x, 60], [x + w, 60], [x + w * 1.25, 610], [x - w * .25, 610]], i % 2 ? '#1d1a21' : '#17151b'); }
+  // clearing / ground with long grass wedges
+  s += PS([[-60, 600], [1340, 585], [1340, 780], [-60, 780]], '#1b1a17');
+  for (let i = 0; i < 40; i++) { const x = r() * 1400 - 60, h = 18 + r() * 40; s += P([[x, 640 + r() * 120], [x + 4, 640 - h + r() * 120], [x + 9, 640 + r() * 120]], '#24221c'); }
+  // moonlight cone from the upper left
+  s += P([[60, -60], [380, -60], [980, 660], [440, 660]], '#c0bccc', 'opacity="0.075"');
+  const split = ease(seg(lt, 0.55, 1.55));
+  const jaw = (cx, cy) => (cx > 110 && cx < 268 && cy > 230 && cy < 330) ? (cx < 192 ? 'jawA' : 'jawB') : 'body';
+  const pr = creatureParts('mother', jaw, { darken: 0.95, key: 'wm2' });
+  const piv = '262 200';
+  const cav = P([[150, 228], [240, 212], [262, 198], [258, 300], [200, 340], [150, 310]], '#0e0405', `opacity="${(0.3 + 0.7 * split).toFixed(2)}"`)
+    + P([[170, 250], [235, 232], [248, 290], [205, 315]], '#1c0807', `opacity="${split.toFixed(2)}"`);
+  let m = cav + pr._base + pr.body;
+  m += `<g transform="rotate(${f1(-20 * split)} ${piv})">${pr.jawB || ''}</g>`;
+  m += `<g transform="rotate(${f1(-35 * split)} ${piv}) translate(${f1(-6 * split)} ${f1(4 * split)})">${pr.jawA || ''}</g>`;
+  m += `<circle cx="215" cy="140" r="8" fill="#e8d8a0" opacity="0.6" filter="url(#blur8)"/>`;
+  s += P([[300, 650], [1020, 640], [1200, 700], [240, 708]], '#000', 'opacity="0.45"');
+  s += g(m, `translate(340 0) scale(0.84)`);
+  // foreground trunk overlapping frame right (depth)
+  s += PS([[1130, -60], [1200, -60], [1230, 780], [1110, 780]], '#08080b') + PS([[-60, 700], [140, 660], [260, 780], [-60, 780]], '#0a090c');
+  s += ash(lt, 40, 402, '#7a7470', 22);
+  return { svg: g(s, cam(k, 1.0, 1.1, 560, 260, -6, 0)) };
 });
-// 11c. Lantern Widow: hangs from the warehouse ceiling on web; abdomen pulses
+
+// 11c. Lantern Widow: close, hanging from warehouse beams on a web line; 3deg sway + abdomen pulse
 shot(56.0, 59.0, t => {
   const k = seg(t, 56, 59), lt = t - 56;
-  const pulse = 0.5 + 0.5 * Math.sin(lt * 2.4 - 1.2);
-  let s = bg('#0f0d0b');
-  // ceiling beams in perspective + far wall
-  s += PS([[-60, -60], [1340, -60], [1340, 90], [-60, 120]], '#1a1714');
-  for (let i = 0; i < 7; i++) s += PS([[i * 220 - 80, -60], [i * 220 - 40, -60], [i * 180 + 80, 110], [i * 180 + 60, 112]], '#24201c');
-  s += rect(-60, 120, W + 120, 600, '#14110f');
-  // abdomen light fills the room (the motivated source)
-  s += `<circle cx="640" cy="250" r="${f1(420 + 30 * pulse)}" fill="#e0a32a" opacity="${(0.16 + 0.1 * pulse).toFixed(2)}" filter="url(#blur45)"/>`;
-  const drop = easeOut(seg(lt, 0, 1.2)) * 40;
-  // web threads
-  s += `<g opacity="0.55">` + PS([[638, -60], [642, -60], [642, 120 + drop], [638, 120 + drop]], '#cfc6b0') + PS([[560, -60], [562, -60], [600, 140 + drop], [598, 140 + drop]], '#cfc6b0', 'opacity="0.6"') + PS([[720, -60], [722, -60], [684, 140 + drop], [682, 140 + drop]], '#cfc6b0', 'opacity="0.6"') + `</g>`;
-  const ab = (cx, cy, gl) => gl ? 'glow' : 'body';
-  const pr = creatureParts('widow', ab, { key: 'lw', darken: 0.95 });
-  // translucent abdomen dome backing (membrane that the paper-sheet trace cannot keep)
-  const dome = PS(facetEll(352, 190, 128, 150, 14, 0.1, 0.04, 8), '#6a4a1c') + PS(facetEll(352, 200, 104, 124, 12, 0.2, 0.05, 9), '#a8701e', `opacity="${(0.55 + 0.35 * pulse).toFixed(2)}"`);
-  const glowOrg = `<g opacity="${(0.65 + 0.35 * pulse).toFixed(2)}" filter="url(#glow)">${pr.glow || ''}</g>`;
-  const halo = `<ellipse cx="352" cy="190" rx="150" ry="170" fill="#f0c050" opacity="${(0.25 + 0.3 * pulse).toFixed(2)}" filter="url(#blur20)"/>`;
-  const spider = dome + halo + pr._base + pr.body + glowOrg;
-  const breathe = 1 + 0.015 * pulse;
-  s += g(spider, `translate(${f1(640 - 352 * 1.25)} ${f1(-60 + drop)}) scale(1.25) translate(352 190) scale(${breathe.toFixed(4)}) translate(-352 -190)`);
-  // amber light cone down onto the floor
-  s += P([[560, 420], [720, 420], [1100, 760], [180, 760]], '#e0a32a', `opacity="${(0.05 + 0.04 * pulse).toFixed(2)}"`);
+  const pulse = 0.5 + 0.5 * Math.sin(lt * 2.6 - 1.4);
+  const sway = 3 * Math.sin(lt * 2.0 - 0.6);
+  let s = bg('#100d0b') + rect(-60, 200, W + 120, 600, '#16120f');
+  // far roof trusses
+  for (let i = 0; i < 6; i++) { const x = i * 260 - 100; s += PS([[x, 60], [x + 260, 60], [x + 130, 200]], '#1b1713', 'opacity="0.8"') + PS([[x + 126, 60], [x + 134, 60], [x + 134, 200], [x + 126, 200]], '#1e1915'); }
+  // abdomen light filling the space
+  s += `<circle cx="640" cy="470" r="${f1(430 + 40 * pulse)}" fill="#e0a32a" opacity="${(0.15 + 0.12 * pulse).toFixed(2)}" filter="url(#blur45)"/>`;
+  // the spider (trace origin 950x690; web attaches at trace x~560,y0)
+  const pr = creatureParts('widow_hang', (cx, cy, gl) => gl ? 'glow' : 'body', { key: 'lwh', darken: 1.05 });
+  const sc = 0.92, ax = 560;
+  const halo = `<ellipse cx="560" cy="460" rx="190" ry="220" fill="#f0c050" opacity="${(0.25 + 0.3 * pulse).toFixed(2)}" filter="url(#blur20)"/>`;
+  const glow = `<g opacity="${(0.6 + 0.4 * pulse).toFixed(2)}" filter="url(#glow)">${pr.glow || ''}</g>`;
+  const core = `<ellipse cx="560" cy="430" rx="70" ry="80" fill="#ffe08a" opacity="${(0.2 + 0.35 * pulse).toFixed(2)}" filter="url(#blur20)"/>`;
+  const web = PS([[557, -400], [563, -400], [563, 40], [557, 40]], '#d8d0bc', 'opacity="0.7"');
+  const spider = web + halo + pr._base + pr.body + glow + core;
+  s += g(spider, `translate(${f1(640 - ax * sc)} 70) scale(${sc}) rotate(${f1(sway)} ${ax} -120)`);
+  // steel I-beam the legs grip, across the top of the frame + web sheets
+  s += PS([[-60, 40], [1340, 30], [1340, 84], [-60, 94]], '#2a2420') + PS([[-60, 84], [1340, 74], [1340, 92], [-60, 102]], '#151110') + PS([[-60, 30], [1340, 20], [1340, 36], [-60, 46]], '#3a3029');
+  s += P([[330, 96], [520, 96], [440, 170]], '#d8d0bc', 'opacity="0.10"') + P([[760, 92], [960, 92], [840, 180]], '#d8d0bc', 'opacity="0.10"');
+  // amber cone down onto the floor
+  s += P([[560, 640], [720, 640], [1080, 780], [200, 780]], '#e0a32a', `opacity="${(0.06 + 0.05 * pulse).toFixed(2)}"`);
   s += ash(lt, 40, 501, '#a08a60', 15);
-  return { svg: g(s, cam(k, 1.0, 1.1, 640, 300, 0, 0)), vig: 'heavy' };
+  return { svg: g(s, cam(k, 1.0, 1.08, 640, 300, 0, 0)), vig: 'heavy' };
 });
-// 11d. Hollow Stag: close-up on skull, antlers and the glowing ribcage; slow head turn
-shot(59.0, 62.0, t => {
-  const k = seg(t, 59, 62), lt = t - 59;
-  let s = bg('#0c1013') + rect(-60, 300, W + 120, 500, '#11161a');
-  const r = rng(601);
-  for (let i = 0; i < 7; i++) { const x = r() * 1340 - 40, w = 14 + r() * 30; s += PS([[x, -60], [x + w, -60], [x + w * 1.1, 780], [x - w * .1, 780]], '#151b20'); }
-  s += P([[900, -60], [1100, -60], [700, 760], [300, 760]], '#a0b0b8', 'opacity="0.05"');
-  const turn = ease(seg(lt, 0.5, 2.2));
-  // head region (skull + antlers) in trace coords; neck pivot
+
+// 11d. Hollow Stag: full body (reverse-jointed legs) in an overgrown street, then right beside a survivor's head; head turns 20deg
+function stagPuppet(turn, dark = 0.95) {
   const hp = (cx, cy) => (cy < 225 || (cx < 330 && cy < 470 && cx > 120)) ? 'head' : 'body';
-  const st = creature('stag', hp, { head: `rotate(${f1(6 - 9 * turn)} 300 420) translate(${f1(8 * turn)} 0)` }, { darken: 0.92, order: ['body', 'head'], key: 'hs' });
-  const eye = `<g transform="rotate(${f1(6 - 9 * turn)} 300 420) translate(${f1(8 * turn)} 0)"><circle cx="223" cy="312" r="${f1(12 + 6 * turn)}" fill="#e0a32a" opacity="${(0.5 + 0.4 * turn).toFixed(2)}" filter="url(#blur8)"/></g>`;
-  const rib = `<ellipse cx="300" cy="590" rx="80" ry="70" fill="#e0a32a" opacity="${(0.3 + 0.1 * Math.sin(lt * 3)).toFixed(2)}" filter="url(#blur20)"/>`;
-  s += g(rib + st + eye, `translate(330 -150) scale(1.3)`);
-  s += ash(lt, 40, 602, '#7d8288', 18);
-  return { svg: g(s, cam(k, 1.0, 1.12, 640, 280, -10, 0)) };
+  const pr = creatureParts('stag', hp, { darken: dark, key: 'hs2' + dark });
+  // 20deg turn toward camera: rotation + foreshortening of the snout about the neck
+  const tr = f => `translate(300 420) rotate(${f1(-12 * turn * f)}) scale(${(1 - 0.16 * turn * f).toFixed(3)} 1) translate(-300 -420)`;
+  const rib = `<ellipse cx="300" cy="590" rx="80" ry="70" fill="#e0a32a" opacity="0.4" filter="url(#blur20)"/>`;
+  const eye = `<g transform="${tr(1)}"><circle cx="223" cy="312" r="${f1(12 + 8 * turn)}" fill="#e0a32a" opacity="${(0.55 + 0.4 * turn).toFixed(2)}" filter="url(#blur8)"/><circle cx="223" cy="312" r="4" fill="#ffd27a"/></g>`;
+  return rib + pr._base + pr.body + swing(pr.head, tr, 1) + eye;
+}
+function overgrownStreet(r) {
+  let s = bg('#0f1414') + rect(-60, 250, W + 120, 400, '#141a19');
+  let x = -60;
+  while (x < 1340) { const w = 90 + r() * 140, h = 220 + r() * 220; s += P([[x, 560], [x, 560 - h], [x + w, 560 - h], [x + w, 560]], '#151b1a'); for (let j = 0; j < 4; j++) s += rect(x + 14 + j * (w - 30) / 4, 560 - h + 30, 12, 18, '#0e1212'); s += P([[x, 560 - h], [x + w * .4, 560 - h], [x + w * .2, 560 - h + 120 + r() * 100]], '#1f2a1e'); x += w + 8; }
+  s += PS([[-60, 560], [1340, 552], [1340, 780], [-60, 780]], '#1a1e18');
+  for (let i = 0; i < 70; i++) { const gx = r() * 1400 - 60, gy = 560 + r() * 220, h = 14 + r() * 36; s += P([[gx, gy], [gx + 3, gy - h], [gx + 8, gy]], r() > .5 ? '#253021' : '#1e271b'); }
+  return s;
+}
+shot(59.0, 62.0, t => {
+  const lt = t - 59;
+  if (lt < 0.85) { // full body
+    const k = lt / 0.85, r = rng(611);
+    let s = overgrownStreet(r);
+    s += P([[880, -60], [1080, -60], [760, 700], [420, 700]], '#a0b0b8', 'opacity="0.05"');
+    s += PS([[820, 610], [1040, 600], [1060, 650], [800, 660]], '#0d1010') + P([[840, 600], [880, 570], [990, 566], [1020, 598]], '#101414') + P([[850, 600], [860, 560], [900, 640]], '#24301f');
+    s += P([[420, 700], [700, 696], [760, 712], [400, 716]], '#000', 'opacity="0.4"');
+    s += g(stagPuppet(0), `translate(370 60) scale(0.68)`);
+    // survivor, small, crouched behind the car (foreground)
+    s += PS([[930, 600], [960, 560], [990, 556], [1000, 600]], '#070909') + PS(facetEll(978, 545, 12, 14, 6), '#070909');
+    return { svg: g(s, cam(k, 1.0, 1.03, 560, 400)) };
+  }
+  // close: survivor's head in the foreground, the stag's skull right behind it
+  const k = seg(t, 59.85, 62.0), lt2 = t - 59.85, r = rng(612);
+  let s = overgrownStreet(r);
+  s += P([[900, -60], [1100, -60], [700, 760], [300, 760]], '#a0b0b8', 'opacity="0.06"');
+  const turn = ease(seg(lt2, 0.35, 1.45));
+  s += g(stagPuppet(turn), `translate(560 -210) scale(1.55)`);
+  // survivor (left foreground), facing away from the stag, eyes wide, frozen
+  const sv = head({ fear: 1, open: 0.4, hair: '#1d1612', skin: '#a88272', skin2: '#6e5244', lit: '#c9a898', irisCol: '#2a1e18' });
+  s += g(PS([[-40, 120], [60, 110], [80, 200], [-60, 220]], '#1d2226') + sv, `translate(330 300) scale(-3.4 3.4)`);
+  s += PS([[-60, 780], [-60, 640], [80, 600], [300, 610], [420, 700], [460, 780]], '#121618');
+  return { svg: g(s, cam(k, 1.0, 1.1, 560, 330, -8, 0)) };
 });
 
 // 12. title
 shot(62.0, DUR, t => {
   const lt = t - 62, k = seg(t, 62, DUR);
   let s = bg('#0e1015') + rect(0, 0, W, H, '#161a21', 'opacity="0.6"');
-  const sl = easeOut(seg(lt, 0.25, 0.55));
+  const sl = easeOut(seg(lt, 0.05, 0.3));
   // red slash: parallelogram wiping in from the left
   const x0 = 180, x1 = lerp(180, 1110, sl);
   s += P([[x0, 418], [x1, 384 - (x1 - x0) * 0.0], [x1 + 18, 362], [x0 + 18, 396]].map(([x, y], i) => [x, y - (x - x0) * 0.06]), C.red2);
-  const op = ease(seg(lt, 0.45, 0.9));
-  const settle = 1 + 0.04 * (1 - easeOut(seg(lt, 0.45, 1.2)));
+  const op = ease(seg(lt, 0.15, 0.45));
+  const settle = 1 + 0.04 * (1 - easeOut(seg(lt, 0.15, 1.0)));
   s += g(text('AFTERFALL', 640, 250, 130, C.bone2, { anchor: 'middle', seed: 77, weight: 1.55, jitter: 0.1, rotJit: 1.6 }), `translate(640 315) scale(${settle.toFixed(4)}) translate(-640 -315)`, `opacity="${op.toFixed(3)}"`);
   // little slash marks (the channel's logo accents)
   s += g(P([[1110, 270], [1126, 270], [1106, 320], [1090, 320]], C.red2) + P([[1136, 270], [1152, 270], [1132, 320], [1116, 320]], C.red2), '', `opacity="${op.toFixed(3)}"`);
-  const op2 = ease(seg(lt, 1.8, 2.6));
+  const op2 = ease(seg(lt, 1.3, 2.0));
   s += text('SURVIVAL WAS ONLY THE BEGINNING', 640, 470, 30, C.bone, { anchor: 'middle', seed: 88, weight: 1.5, spacing: 3.0, rotJit: 1.2 }).replace('<g ', `<g opacity="${op2.toFixed(3)}" `);
   return { svg: g(s, cam(k, 1.0, 1.05, 640, 360)), bright: 1.12, fade: lt > 4.75 ? clamp((lt - 4.75) / 0.25) * 0.0 : 0 };
 });

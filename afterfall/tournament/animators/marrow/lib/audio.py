@@ -308,6 +308,6 @@ def build(path, shots, total):
     af = (f"loudnorm=I=-14:TP=-2:LRA=11:measured_I={ms['input_i']}:measured_TP={ms['input_tp']}:measured_LRA={ms['input_lra']}:"
           f"measured_thresh={ms['input_thresh']}:offset={ms['target_offset']}:linear=true,"
           # true-peak safety: limit at -2 dBFS on a 4x oversampled signal (the impact boom was the culprit in v1)
-          f"aresample=192000,alimiter=limit=0.79:attack=1:release=60:level=disabled,aresample=48000")
+          f"aresample=192000,alimiter=limit=0.70:attack=1:release=60:level=disabled,aresample=48000")
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, '-af', af, '-ar', '48000', path], check=True)
     print('audio ->', path, 'input I', ms['input_i'])

@@ -162,12 +162,13 @@ add(wail(2.3, 560, 0.18), 53.55)
 add(growl(1.5, 70, 0.2), 54.2)
 n = int(3 * SR); add(sine(110, n) * (0.5 + 0.5 * np.sin(2.4 * np.arange(n) / SR - 1.2)) * 0.12, 56.0)
 add(clicks(2.8, 12, 0.35), 56.1, 1.0, 0.3)
-add(bellow(2.2, 0.35), 59.5)
+add(sub_hit(1.2, 60, 30), 59.85, 0.45)
+add(bellow(2.0, 0.35), 60.2)
 add(riser(2.0, 120, 1500, 0.3), 60.4)
 # 12 title: silence gap then sting
-gap0, gap1 = int(62.0 * SR), int(62.25 * SR)
-add(sting(4.75), 62.25, 0.6)
-add(boom()[:int(2.5 * SR)], 62.25, 0.3)
+gap0, gap1 = int(62.0 * SR), int(62.05 * SR)
+add(sting(4.9), 62.05, 0.6)
+add(boom()[:int(2.5 * SR)], 62.05, 0.3)
 
 # ---- master ----
 mix = np.stack([L, R], 1)
@@ -188,12 +189,23 @@ from scipy.ndimage import maximum_filter1d
 from scipy.signal import lfilter
 for _ in range(3):
     pk = maximum_filter1d(np.abs(mix).max(1), int(0.01 * SR))
-    gr = np.minimum(1, 0.8 / np.maximum(pk, 1e-9))
+    gr = np.minimum(1, 0.62 / np.maximum(pk, 1e-9))
     a = np.exp(-1 / (0.25 * SR)); gs = lfilter([1 - a], [1, -a], gr)
     gr = np.minimum(gr, gs)
     mix *= gr[:, None]
     mix *= 10 ** ((-14.0 - meter.integrated_loudness(mix)) / 20)
-mix = np.clip(mix, -0.89, 0.89)
+# true-peak guard: 4x oversampled peak must sit at or below -2 dBTP (AAC adds some overshoot; target -1.5 after encode)
+from scipy.signal import resample_poly
+tp = max(np.abs(resample_poly(mix[:, c], 4, 1)).max() for c in range(2))
+lim = 10 ** (-2.2 / 20)
+if tp > lim:
+    over = np.abs(resample_poly(mix, 4, 1, axis=0))[::4].max(1)
+    g2 = np.minimum(1, lim / np.maximum(maximum_filter1d(over, int(0.004 * SR)), 1e-9))
+    a = np.exp(-1 / (0.08 * SR)); g2 = np.minimum(g2, lfilter([1 - a], [1, -a], g2))
+    mix *= g2[:, None]
+tp = max(np.abs(resample_poly(mix[:, c], 4, 1)).max() for c in range(2))
+mix *= min(1, lim / tp)
+print('true peak dBTP', 20 * np.log10(max(np.abs(resample_poly(mix[:, c], 4, 1)).max() for c in range(2))))
 print('loudness', lou, '->', meter.integrated_loudness(mix), 'peak', np.abs(mix).max())
 out = (mix * 32767).astype(np.int16)
 with wave.open(sys.argv[1], 'wb') as w:

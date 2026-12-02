@@ -422,7 +422,8 @@ def s_watchers(t, dur):
     # burning halo behind the rock
     cv.glow(mx, my, R * 1.25, hexc('#ff5a20'), 0.28, 0.15, target='img')
     cv.glow(mx, my, R * 2.6, RED, 0.12, 0.15, target='img')
-    meteor(cv, mx, my, R, ang=118, t=t * 0.35, depth=0.15, tail=0.9, heat=0.8, seed=9, gtarget='img')
+    cv.glow(mx, my, R * 1.05, hexc('#ff7a30'), 0.35, 0.15, target='img')
+    meteor(cv, mx, my, R, ang=118, t=t * 0.35, depth=0.15, tail=0.9, heat=0.8, seed=4, gtarget='img', hotbias=0.25, jag=0.1, core=False)
     ash(cv, t, 3, 50, hexc('#ffb070'), 0.3, fall=20, k=0.45, size=(0.8, 1.8))
     cv.poly([(-200, 600), (300, 545), (700, 528), (1100, 552), (1500, 600), (1500, 900), (-200, 900)], hexc('#0b0606'), 1, 0.8)
     sil = hexc('#050304')
@@ -432,7 +433,7 @@ def s_watchers(t, dur):
     pull = ramp(t, 1.7, 2.8)
     figure(cv, aff(520, 545 - 255 * 0.47) @ aff(0, 0, 0, 1.25, 1), dict(armL=6, armR=-6 - 30 * pull, foreR=26 * pull, lean=5 * pull, neck=8 * pull),
            h=255, sil=sil, back=True)
-    cx = 640 - 62 * pull
+    cx = 655 - 62 * pull
     figure(cv, aff(cx, 545 - 150 * 0.47) @ aff(0, 0, 0, 1.2, 1), dict(armL=10 + 20 * pull, armR=-4, lean=-8 * pull, neck=-12 * pull), h=150, sil=sil, back=True)
     return cv.finish(grade=hexc('#a0451e'), grade_k=0.3, vignette=0.6, grain=GR(13), exposure=fade(t, dur, 0.15, 0))
 

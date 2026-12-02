@@ -45,4 +45,18 @@ Edit list is `timeline.py`; per-shot render step (twos/threes) is the `@shot(ste
   ~2.5 min for edit/encode. Slow shots are rendered on threes and fast ones on twos, with blended in-betweens.
 
 ## Versions
-- v1: first cut. 69.0 s, 8.3 MB, -13.2 LUFS integrated, mean brightness ~45.
+- v1: first cut. 69.0 s, 8.3 MB, -13.2 LUFS integrated, mean brightness ~45. Critic: 67.0 (REVISION REQUIRED).
+- v2 (round-1 critique):
+  - Faceted head rig for every person (`head_rig` / `expr` in kiln_lib.py): shadow-tone skull and jaw blocks,
+    an angled light-tone face plane, almond eyes with irises, upper-lid wedges, brow wedges, nose wedge,
+    mouth polygon, hair slabs. Expressions are keyed (eye openness, brow fear/anger, mouth, gaze).
+  - 00:21 couple recut as a medium close-up: her eyes closed against him, his brows up in fear, his face
+    lifting to the sky. 00:36 new close-up of a child's face lit by the meteor (eyes widen, mouth opens).
+    00:29 scream close-up rebuilt on the same rig.
+  - Impact rebuilt: 4 frames of full white, then a ring of dust puffs and flying debris sweeping toward
+    camera, buildings tilting as the ring passes, 3D shake, hard cut to black.
+  - Hollow Stag restaged in an overgrown street: low full-body angle (reverse-jointed legs), then an eased
+    push to the skull past a survivor's face in the foreground (last rung of the reveal ladder). 4.2 s.
+  - Cards: one cap height, ±4% size, ±2° rotation, ±2 px baseline. 'THE WORLD DIDN'T END' holds ~1.5 s
+    at full opacity. Title card trimmed to 4.7 s to keep 69 s total.
+  - Glassback head raise 15°, Weeping Mother jaw split ~35°.
