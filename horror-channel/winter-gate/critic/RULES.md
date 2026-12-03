@@ -102,7 +102,7 @@ Added after Wesley's legs were seen bending the wrong way in the v1 walk. These 
 47. **Narration is intelligible.** The voice is never masked by the bed. The bed sits about 12–18 LU under the voice. There are no clipped words, no cuts in mid-word and no TTS artefacts (garbled words, wrong stress on names). Unintelligible narration is Major. A missing line is Critical.
 48. **Loudness:** integrated **−16 LUFS ±1** (EBU R128 / BS.1770, measured with pyloudnorm and cross-checked with ffmpeg ebur128). Out of range: Major.
 49. **True peak ≤ −1 dBTP** (4× oversampled). Over: Major.
-50. **Sound design stays in the channel palette.** The palette is wind, room tone, drone, spot effects and silence. No downloaded music. Silence is used on purpose for dip-to-black time jumps.
+50. **Sound design stays in the channel palette.** The palette is wind, room tone, drone, spot effects, the channel's original score (section M) and silence. No downloaded or unlicensed music. Silence is used on purpose for dip-to-black time jumps.
 
 ## L. Channel style lock (new; details in the two style references)
 51. **Low-key brightness.** The mean brightness of the whole render is **45–70 / 255** (QA measures it). Each sequence stays low-key: night 15–60, gatehouse interior 50–75, morning ≤ 85. Documents and the end card may run brighter. Out of band for the whole render: Major. A non-document shot over 90: Minor.
@@ -112,6 +112,13 @@ Added after Wesley's legs were seen bending the wrong way in the v1 walk. These 
 55. **Shot length follows the narration.** One shot per sentence-pair, normally 8–15 s and **never over 15 s**. Cuts land on a new sentence (about 0.2 s before it) and never in mid-sentence. Shots under 4 s are only for shock or dread beats. At most **one quick-cut cluster** (about 1–1.5 s per cut) per ~3 minutes.
 56. **Transitions.** Hard cut by default. A 0.5–1 s dissolve between related ideas. A dip to black for time jumps. Fade from black only to open. No wipes, spins or zooms between shots.
 57. **Limited animation.** About two-thirds of frames are held. Each shot has one eased character action and then holds, and the camera drift carries the rest. Lettering appears only on objects and cards, in the hand-lettered caps alphabet. No burned-in subtitles.
+
+## M. Music (new)
+58. **Original or cleared music only.** The score is the channel's own code-synthesised music, or a track whose licence allows monetised YouTube use and is recorded in the shot notes. Music with an unknown licence: Critical.
+59. **The voice always wins.** While the narrator speaks, the music sits **15–20 dB under the voice** and ducks smoothly with no pumping, zipper noise or clicks. Music that masks a word: Major. Music that masks a sync click or sting: Minor.
+60. **Music follows the story beats.** Cues change on narration beats: sparse cold open, the motif on the title, building tension, a held chord on a stop, a swell on a reveal. A cue that fights the mood (an upbeat or resolved cadence over dread): Major.
+61. **Silence is a tool.** Declared dread beats (for example "I couldn't hear an engine.") drop the music out entirely. Music playing through a declared silence beat: Major.
+62. **The motif is consistent.** The series motif (notes and rhythm, defined in CHANNEL_STYLE.md) keeps the same identity across episodes. It may be re-orchestrated, slowed or darkened, but not replaced without a style-bible change.
 
 ## How Warden scores (100 points)
 | Key in scores.json | Category | Rules | Weight |
