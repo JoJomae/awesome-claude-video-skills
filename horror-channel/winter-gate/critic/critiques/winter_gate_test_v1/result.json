@@ -1,0 +1,43 @@
+{
+ "series": "winter_gate_test",
+ "version": 1,
+ "animator": "Vellum",
+ "render": "/tmp/claude-0/-home-user-awesome-claude-video-skills/481fd814-9625-59e6-bbbe-1b1b2a3b9f2d/scratchpad/test3min/winter_gate_test_v1.mp4",
+ "raw": 62.5,
+ "score": 59.0,
+ "decision": "REJECTED",
+ "critical": 1,
+ "major": 9,
+ "minor": 6,
+ "tags": [
+  "arm-length",
+  "car-continuity",
+  "click-no-visual",
+  "elk-depth",
+  "hand-claw",
+  "hand-prop-perched",
+  "morning-no-key-light",
+  "morning-too-bright",
+  "no-own-tracks",
+  "shadow-direction",
+  "snowmobile-readability",
+  "walk-foot-slide",
+  "walk-no-gait-phases",
+  "walk-prop-and-arms",
+  "walk-reverse-knee",
+  "writing-locked-arm"
+ ],
+ "recurring": [],
+ "category": {
+  "physical": 3,
+  "character": 5,
+  "atmosphere": 8,
+  "cinematography": 8,
+  "lighting": 7,
+  "environment": 7,
+  "storytelling": 7,
+  "pacing": 8
+ },
+ "inspector_pass": false,
+ "at": "2026-12-03T01:14:11Z"
+}

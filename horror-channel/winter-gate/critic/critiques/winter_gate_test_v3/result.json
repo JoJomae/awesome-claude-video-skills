@@ -1,0 +1,33 @@
+{
+ "series": "winter_gate_test",
+ "version": 3,
+ "animator": "Vellum",
+ "render": "/tmp/claude-0/-home-user-awesome-claude-video-skills/481fd814-9625-59e6-bbbe-1b1b2a3b9f2d/scratchpad/test3min/winter_gate_test_v3.mp4",
+ "raw": 80.8,
+ "score": 80.8,
+ "decision": "APPROVED WITH MINOR FIXES",
+ "critical": 0,
+ "major": 1,
+ "minor": 2,
+ "tags": [
+  "dread-hand-mitten",
+  "snowmobile-no-skis-lamp",
+  "walk-foot-slide"
+ ],
+ "recurring": [
+  "dread-hand-mitten",
+  "walk-foot-slide"
+ ],
+ "category": {
+  "physical": 7,
+  "character": 8,
+  "atmosphere": 8.5,
+  "cinematography": 8,
+  "lighting": 8.5,
+  "environment": 8,
+  "storytelling": 9,
+  "pacing": 9
+ },
+ "inspector_pass": true,
+ "at": "2026-12-03T02:57:23Z"
+}

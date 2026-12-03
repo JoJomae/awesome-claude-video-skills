@@ -1,0 +1,207 @@
+{
+ "voice": "am_michael",
+ "speed": 0.92,
+ "sr": 24000,
+ "lead": 2.4,
+ "total": 190.876,
+ "paras": [
+  {
+   "i": 0,
+   "start": 2.4,
+   "end": 5.36,
+   "dur": 2.96,
+   "pause_after": 0.7,
+   "text": "My job is to count what comes down the mountain.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p00.wav"
+  },
+  {
+   "i": 1,
+   "start": 6.06,
+   "end": 24.778,
+   "dur": 18.718,
+   "pause_after": 0.7,
+   "text": "That's it. That's the whole job. From the first real snow in November until the thaw in April, the road over Calder Pass is closed, and I sit in a gatehouse at the bottom of it with a logbook and a little brass counter. And every time something comes down that road, I click it.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p01.wav"
+  },
+  {
+   "i": 2,
+   "start": 25.478,
+   "end": 29.109,
+   "dur": 3.631,
+   "pause_after": 1.6,
+   "text": "Elk. Snowmobiles. A lost cross-country skier, once.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p02.wav"
+  },
+  {
+   "i": 3,
+   "start": 30.709,
+   "end": 37.829,
+   "dur": 7.12,
+   "pause_after": 0.7,
+   "text": "By the end of my first winter, the count was supposed to be thirty-seven. It was thirty-six for a long time.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p03.wav"
+  },
+  {
+   "i": 4,
+   "start": 38.529,
+   "end": 51.506,
+   "dur": 12.977,
+   "pause_after": 5.2,
+   "text": "And the night it finally changed, I was sitting in the dark with the lights off, exactly like the rules told me to, watching a pair of headlights come down a road that nobody had driven since November.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p04.wav"
+  },
+  {
+   "i": 5,
+   "start": 56.706,
+   "end": 61.491,
+   "dur": 4.785,
+   "pause_after": 0.7,
+   "text": "The first headlights came on January ninth, a little after one in the morning.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p05.wav"
+  },
+  {
+   "i": 6,
+   "start": 62.191,
+   "end": 74.038,
+   "dur": 11.847,
+   "pause_after": 0.7,
+   "text": "I was reading. I looked up because the snow outside the window had changed color. It was bluer. Brighter. And up on the third switchback, two lights were coming around the bend.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p06.wav"
+  },
+  {
+   "i": 7,
+   "start": 74.738,
+   "end": 79.81,
+   "dur": 5.072,
+   "pause_after": 0.9,
+   "text": "My first thought was, someone's stuck up there. My second thought was Rule Three.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p07.wav"
+  },
+  {
+   "i": 8,
+   "start": 80.71,
+   "end": 86.475,
+   "dur": 5.766,
+   "pause_after": 0.9,
+   "text": "If headlights come down after dark, turn off every light in the gatehouse and let them come.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p08.wav"
+  },
+  {
+   "i": 9,
+   "start": 87.375,
+   "end": 97.854,
+   "dur": 10.478,
+   "pause_after": 0.7,
+   "text": "I felt stupid doing it. I turned off the lamp, the stove light, the little light over the sink. I sat at the desk in the dark with the counter in my hand.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p09.wav"
+  },
+  {
+   "i": 10,
+   "start": 98.554,
+   "end": 106.008,
+   "dur": 7.454,
+   "pause_after": 0.7,
+   "text": "The car came slowly. Much too slowly. It came around the second switchback like it was being lowered on a rope.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p10.wav"
+  },
+  {
+   "i": 11,
+   "start": 106.708,
+   "end": 108.088,
+   "dur": 1.38,
+   "pause_after": 2.2,
+   "text": "I couldn't hear an engine.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p11.wav"
+  },
+  {
+   "i": 12,
+   "start": 110.288,
+   "end": 119.413,
+   "dur": 9.125,
+   "pause_after": 0.7,
+   "text": "It was an older car, long and boxy, with that square front end they made in the eighties. The headlights were the old yellowish kind.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p12.wav"
+  },
+  {
+   "i": 13,
+   "start": 120.113,
+   "end": 123.149,
+   "dur": 3.036,
+   "pause_after": 0.7,
+   "text": "About a hundred yards above the gate, it stopped.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p13.wav"
+  },
+  {
+   "i": 14,
+   "start": 123.849,
+   "end": 135.604,
+   "dur": 11.755,
+   "pause_after": 0.7,
+   "text": "It sat there. Lights on. No engine sound. The snow kept falling through the beams. I kept thinking, any second a door's going to open and someone's going to wave at me.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p14.wav"
+  },
+  {
+   "i": 15,
+   "start": 136.304,
+   "end": 145.601,
+   "dur": 9.297,
+   "pause_after": 2.3,
+   "text": "The headlights dimmed. They didn't switch off. They went the way a flashlight goes when the batteries die. White, to yellow, to orange, to nothing.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p15.wav"
+  },
+  {
+   "i": 16,
+   "start": 147.901,
+   "end": 150.134,
+   "dur": 2.233,
+   "pause_after": 1.4,
+   "text": "Then there was just the dark, and the snow.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p16.wav"
+  },
+  {
+   "i": 17,
+   "start": 151.534,
+   "end": 156.116,
+   "dur": 4.582,
+   "pause_after": 1.3,
+   "text": "I didn't click the counter. Some won't reach the gate. Don't log those.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p17.wav"
+  },
+  {
+   "i": 18,
+   "start": 157.416,
+   "end": 160.262,
+   "dur": 2.846,
+   "pause_after": 0.7,
+   "text": "In the morning, I walked up the road with a shovel.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p18.wav"
+  },
+  {
+   "i": 19,
+   "start": 160.962,
+   "end": 170.1,
+   "dur": 9.138,
+   "pause_after": 0.7,
+   "text": "There was no car. There were no tracks. A hundred yards above the gate, the snow lay perfectly smooth, all the way up into the trees.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p19.wav"
+  },
+  {
+   "i": 20,
+   "start": 170.8,
+   "end": 176.583,
+   "dur": 5.783,
+   "pause_after": 0.7,
+   "text": "I went back down and wrote in the log: January ninth. Headlights. Did not reach gate.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p20.wav"
+  },
+  {
+   "i": 21,
+   "start": 177.283,
+   "end": 186.376,
+   "dur": 9.093,
+   "pause_after": 4.5,
+   "text": "And under it, in Ostby's handwriting, on the same date the year before, and the year before that, and the year before that, was the same entry.",
+   "wav": "/home/user/afterfall-src/winter-gate/test3min/vellum/vo/p21.wav"
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "series": "winter_gate_test",
+ "version": 2,
+ "animator": "Vellum",
+ "render": "/tmp/claude-0/-home-user-awesome-claude-video-skills/481fd814-9625-59e6-bbbe-1b1b2a3b9f2d/scratchpad/test3min/winter_gate_test_v2.mp4",
+ "raw": 79.0,
+ "score": 79.0,
+ "decision": "REVISION REQUIRED",
+ "critical": 0,
+ "major": 1,
+ "minor": 5,
+ "tags": [
+  "counter-thumb-oversized",
+  "dread-hand-mitten",
+  "morning-too-bright",
+  "shovel-low-contrast",
+  "snowmobile-readability",
+  "walk-foot-slide"
+ ],
+ "recurring": [
+  "morning-too-bright",
+  "snowmobile-readability",
+  "walk-foot-slide"
+ ],
+ "category": {
+  "physical": 7,
+  "character": 7.5,
+  "atmosphere": 8.5,
+  "cinematography": 8,
+  "lighting": 8,
+  "environment": 7.5,
+  "storytelling": 9,
+  "pacing": 9
+ },
+ "inspector_pass": true,
+ "at": "2026-12-03T01:59:40Z"
+}

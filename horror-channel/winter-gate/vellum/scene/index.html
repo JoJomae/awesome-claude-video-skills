@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>THE WINTER GATE (VELLUM)</title>
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden}svg{display:block}</style>
+</head><body>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="blur8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+  <filter id="blur20" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+  <filter id="blur45" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="45"/></filter>
+  <filter id="blur3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
+  <radialGradient id="vig" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="0.72"/></radialGradient>
+  <radialGradient id="vigHeavy" cx="50%" cy="50%" r="62%"><stop offset="35%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="0.95"/></radialGradient>
+  <radialGradient id="halo"><stop offset="0%" stop-color="#fff" stop-opacity="1"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#000" opacity="0.35"/></pattern>
+</defs>
+<g id="content" style="filter:brightness(1.28)"></g>
+<rect id="vigr" width="1280" height="720" fill="url(#vig)"/>
+<image id="grain" href="grain.png" width="1280" height="720" style="mix-blend-mode:overlay" opacity="0.55"/>
+<image id="specks" href="specks.png" width="1280" height="720" opacity="0.8"/>
+<rect id="fade" width="1280" height="720" fill="#000" opacity="0"/>
+</svg>
+<script src="lib.js"></script>
+<script src="timing.js"></script>
+<script src="cues.js"></script>
+<script src="assets.js"></script>
+<script src="wesley.js"></script>
+<script src="sets.js"></script>
+<script src="shots.js"></script>
+<script>
+  const content = document.getElementById('content');
+  window.frame = (t) => {
+    UID = 0; const r = renderScene(t);
+    content.innerHTML = r.svg;
+    content.style.filter = `brightness(${r.bright ?? 1.28})`;
+    document.getElementById('vigr').setAttribute('fill', r.vig === 'heavy' ? 'url(#vigHeavy)' : 'url(#vig)');
+    document.getElementById('vigr').setAttribute('opacity', r.vigOp ?? 1);
+    document.getElementById('grain').setAttribute('opacity', r.grain ?? 0.55);
+    document.getElementById('specks').setAttribute('opacity', r.specks ?? 0.8);
+    document.getElementById('fade').setAttribute('opacity', r.fade ?? 0);
+    const gx = (Math.floor(t * 2) % 3) - 1;  // grain re-registers twice a second (paper, not boil)
+    document.getElementById('grain').setAttribute('x', gx); document.getElementById('specks').setAttribute('x', 0);
+    return true;
+  };
+  Promise.all([...document.images].map(i => i.decode ? i.decode().catch(() => 0) : 0)).then(() => { window.READY = true; });
+  setTimeout(() => { window.READY = true; }, 1500);
+</script>
+</body></html>
